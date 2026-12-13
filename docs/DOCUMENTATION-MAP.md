@@ -9,7 +9,7 @@ This map separates authored product guidance from examples, benchmark evidence, 
 3. [Hello World](HELLO-WORLD.md): exercise all 23 gates one by one.
 4. [Gate map](GATES.md): open one gate.
 5. [Module adoption guide](MODULE-ADOPTION-GUIDE.md): mandatory/optional modules and profiles.
-6. [Architecture](ARCHITECTURE.md): eight PNG figures with detailed explanations.
+6. [Architecture](ARCHITECTURE.md): the system diagrams, redrawn as readable SVGs.
 
 ## Public product guides
 

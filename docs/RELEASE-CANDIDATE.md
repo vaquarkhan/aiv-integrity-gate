@@ -17,7 +17,7 @@ Before choosing a release version, confirm all of the following from the release
 
 - The release notes identify the immutable Action commit SHA.
 - The GitHub release tag and root `pom.xml` use the identical version.
-- All source and packaged presets contain the same explicit 18-gate policy.
+- All source and packaged presets contain the same explicit 23-gate policy.
 - The JEV adapter and Terraform validation suites pass.
 
 ## Required remote operations
@@ -38,7 +38,7 @@ Do not change a published tag or overwrite a release asset. Publish a follow-up 
 
 In a clean sample repository, without Maven or copied AIV source:
 
-1. Add the 18-gate starter `.aiv/config.yaml` from [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md).
+1. Add the 23-gate starter `.aiv/config.yaml` from [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md).
 2. Add the workflow using the released JAR version and immutable Action SHA.
 3. Open a pull request with an objective invariant violation.
 4. Confirm the required check fails, JSON and SARIF exist, and SARIF appears in code scanning.

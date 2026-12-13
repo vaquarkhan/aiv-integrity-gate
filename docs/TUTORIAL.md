@@ -141,7 +141,7 @@ The full lab includes runnable examples for syntax, invariant, dependency, packa
 ## Reference paths
 
 - [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md): which modules/gates to use.
-- [ARCHITECTURE.md](ARCHITECTURE.md): full architecture with eight explained PNG figures.
+- [ARCHITECTURE.md](ARCHITECTURE.md): full architecture with the explained SVG figures.
 - [DEVELOPER-CONFIGURATION.md](DEVELOPER-CONFIGURATION.md): every key/default.
 - [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md): build and extend AIV.
 

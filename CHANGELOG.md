@@ -23,6 +23,7 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **Demos and Pages:** Airflow and Iceberg demo policies, a Gates site section, and GitHub Pages link fixes for pretty URLs.
 - **Benchmark run controls:** `run-e2e-benchmark.py run` accepts `--max-seconds`, `--resume`, and `--case-timeout`. Default `--limit` stays 0 so the published full-corpus reproduce command still scores every case.
 - **Pages:** the home page now explains the problem, the engine, the 23 gates, and then the benchmark. Architecture, catalog, trust, module, and flow diagrams are redrawn as readable SVGs.
+- **Docs:** the tutorial, documentation map, and release checklist now point at the SVG architecture and the 23-gate policy.
 
 ## 2.0.0
 
