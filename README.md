@@ -10,7 +10,7 @@
 <p align="center"><b>Evidence-based PR integrity and triage policy automation.</b><br/>
 Block objective diff defects, replay maintainer policy against PR history, and propose only the actions a team can audit.</p>
 
-> **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli:**3.0.0**` (publish with the Central workflow after tagging `v3.0.0`). Until the jar is visible on repo1, build from source or use the GitHub release asset via `cli-jar-path` / `cli-jar-url`.
+> **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli:**3.0.0**`. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
 
 <p align="center"><img src="docs/images/aiv-architecture.svg" alt="AIV architecture: one deterministic engine called from pre-commit, CI, MCP, AI-DLC, and policy engines" width="900" /></p>
 

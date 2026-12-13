@@ -10,7 +10,7 @@ AIV is a local/CI executable, not a long-running server. Deployment means placin
 
 ### Release 3.0.0
 
-Tag `v3.0.0` and the Action input `aiv-version: 3.0.0` are this release. Prefer Maven Central once the coordinate is live; the GitHub release asset is the fallback. Verify the checksum before use:
+Tag `v3.0.0` and the Action input `aiv-version: 3.0.0` are this release. Maven Central now serves `io.github.vaquarkhan:aiv-cli:3.0.0`. The GitHub release asset is the fallback. Verify the checksum before use:
 
 ```bash
 curl -fsSL -o aiv-cli.jar \
