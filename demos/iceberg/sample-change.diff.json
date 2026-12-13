@@ -1,0 +1,11 @@
+{
+  "baseRef": "main",
+  "headRef": "proposed",
+  "files": [
+    {
+      "path": "core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java",
+      "changeType": "ADDED",
+      "content": "package org.apache.iceberg.demo;\n\nimport java.util.List;\n\n// TODO: finish this before merging\npublic class SnapshotCleaner {\n\n    // old approach, keeping just in case:\n    // public void cleanAll() {\n    //     for (Snapshot s : snapshots) {\n    //         delete(s);\n    //     }\n    // }\n\n    public int expire(List<Long> snapshotIds) {\n        // ... rest of method unchanged ...\n        return snapshotIds.size();\n    }\n}\n"
+    }
+  ]
+}

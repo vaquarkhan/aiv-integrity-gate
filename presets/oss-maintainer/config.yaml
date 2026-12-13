@@ -37,3 +37,8 @@ gates:
       pack: oss-maintainer
       template:
         required_sections: ["Why", "How was this tested"]
+  - { id: deadcode, enabled: false }
+  - { id: build-smell, enabled: false }
+  - { id: tangled-change, enabled: false }
+  - { id: review-effort, enabled: false }
+  - { id: change-category, enabled: false }

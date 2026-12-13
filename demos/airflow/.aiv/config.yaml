@@ -1,0 +1,135 @@
+# ======================================================================
+# AIV demo policy: Apache Airflow (or any Airflow DAG repository)
+# ----------------------------------------------------------------------
+# Drop this file in at <your-repo>/.aiv/config.yaml and commit it to your
+# default branch. Everything here is ADVISORY (severity: warn): AIV reports
+# and labels, nothing blocks a merge, until you have calibrated a rule to
+# zero false positives on 90 days of your own merged PRs. Promote a rule by
+# changing its severity to `fail`.
+#
+# Airflow is Python, so the Java-only gates (syntax/dependency/design) are
+# off. Checks Airflow's own CI already runs (ruff, mypy, prek) are not
+# duplicated; ruff's AIR rules are pulled into the one AIV receipt through
+# the `external` gate instead.
+#
+# See demo/airflow/README.md for the full walkthrough, and
+# docs/AIRFLOW-TUTORIAL.md for the calibration method.
+# ======================================================================
+schema_version: 1
+fail_fast: false
+
+exclude_paths:
+  - "docs/**"
+  - "*.md"
+  - "chart/**"
+  - "generated/**"
+
+# Report selected deterministic findings and label the PR. These labels never
+# claim AI authorship; they flag objective, mechanically verifiable signals.
+deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [invariant, security, package-existence, test-adequacy, build-smell, deadcode]
+
+gates:
+  # ---- Objective defect signals (advisory during calibration) ----
+  - id: invariant            # merge markers, AI edit-artifacts, placeholders left in source
+    enabled: true
+    severity: warn
+  - id: security             # credential tripwire on added lines (pair with gitleaks via external)
+    enabled: true
+    severity: warn
+    config:
+      allow_patterns: ["tests/.*/fixtures/"]
+  - id: package-existence    # hallucinated / slopsquattable dependency names (needs network for a definitive result)
+    enabled: true
+    severity: warn
+    config:
+      allow: [apache-airflow]
+  - id: test-adequacy        # assertion-free tests; production code shipped without tests
+    enabled: true
+    severity: warn
+  - id: duplication          # added blocks copied from existing code
+    enabled: true
+    severity: warn
+
+  # ---- New triage/slop signals built in this review (advisory) ----
+  - id: deadcode             # commented-out code blocks left behind
+    enabled: true
+    severity: warn
+    config:
+      min_lines: 3
+  - id: build-smell          # hardcoded absolute paths, unpinned :latest images
+    enabled: true
+    severity: warn
+  - id: review-effort        # size band: fast-track / standard / high-effort (routing hint)
+    enabled: true
+    severity: warn
+    config:
+      high_lines: 600
+      high_files: 20
+      small_lines: 40
+      small_files: 3
+  - id: tangled-change       # one PR touching many unrelated areas (split-me signal)
+    enabled: true
+    severity: warn
+    config:
+      max_categories: 3
+  - id: change-category      # buckets the PR so a human picks what is worth their time
+    enabled: true
+    severity: warn
+
+  # ---- PR hygiene ----
+  - id: pr-metadata
+    enabled: true
+    severity: warn
+    config:
+      min_title_words: 3
+      require_disclosure: false
+
+  # ---- External tools folded into the one AIV receipt (skipped if not installed) ----
+  - id: external
+    enabled: true
+    severity: warn
+    config:
+      tools:
+        - id: ruff-airflow
+          command: ["ruff", "check", "--select", "AIR", "--output-format", "sarif", "--exit-zero", "{files}"]
+          sarif: stdout
+          severity: warn
+          file_extensions: [.py]
+          on_missing: skip
+
+  # ---- Framework rule pack (deterministic Airflow checks, no network) ----
+  - id: rules
+    enabled: true
+    severity: warn
+    config:
+      packs: [airflow]
+
+  # ---- Explicitly off so nothing inherits a surprise default ----
+  - { id: syntax, enabled: false }
+  - { id: dependency, enabled: false }
+  - { id: design, enabled: false }
+  - { id: density, enabled: false }
+  - { id: cohesion, enabled: false }
+  - { id: license-header, enabled: false }
+  - { id: doc-integrity, enabled: false }
+  - { id: jev, enabled: false }
+  # review-routing computes a deterministic review tier (none/lite/balanced) from
+  # the paths and size of the change. It never blocks. Run AIV with
+  # --label-review-tier to publish it as an `aiv:review-<tier>` label that the
+  # optional GitHub Copilot stage consumes (see demos/airflow/README.md step 9).
+  - id: review-routing
+    enabled: true
+    severity: warn
+    config:
+      default_tier: lite
+      tiers:
+        - tier: none                 # no AI review: CI/workflow + security-sensitive changes
+          paths: [".github/workflows/**", "SECURITY.md", "**/security/**"]
+        - tier: balanced             # fuller AI review for large or core DAG changes
+          paths: ["dags/**", "airflow/**", "providers/**"]
+          min_lines_changed: 200
+        - tier: balanced
+          min_files_changed: 15
+  - { id: change-policy, enabled: false }

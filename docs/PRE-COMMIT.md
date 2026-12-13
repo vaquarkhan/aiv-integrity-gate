@@ -2,7 +2,7 @@
 
 Pre-commit gives developers and coding agents immediate feedback on staged change before CI/review.
 
-![AIV shift-left path](images/aiv-shift-left.png)
+![AIV shift-left path](../images/aiv-shift-left.svg)
 
 **Figure 1: Pre-commit is the first layer, not the only layer.** Local checks reduce avoidable CI/review work. Strict CI remains the trusted backstop because local hooks can be skipped and local policy is developer-controlled.
 
@@ -13,12 +13,12 @@ Pre-commit gives developers and coding agents immediate feedback on staged chang
 - pre-commit (for the hook-repository option).
 - curl/PowerShell only when a script downloads a released jar.
 
-## Release 2.0 hook
+## Release 3.0.0 hook
 
 ```yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v2.0
+    rev: v3.0.0
     hooks:
       - id: aiv-gate
       # - id: aiv-gate-windows
@@ -33,18 +33,18 @@ The hook evaluates the staged index against `HEAD`.
 
 ## Local jar
 
-To run a jar built from tag `v2.0.0`, point the wrapper at it:
+To run a jar built from tag `v3.0.0`, point the wrapper at it:
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_CLI_JAR="$(pwd)/aiv-cli/target/aiv-cli-2.0.0.jar"
+export AIV_CLI_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.0.jar"
 ./scripts/aiv-pre-commit.sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-$env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-2.0.0.jar").Path
+$env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.0.jar").Path
 .\scripts\aiv-pre-commit.ps1
 ```
 

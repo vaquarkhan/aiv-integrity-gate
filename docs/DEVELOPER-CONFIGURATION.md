@@ -38,7 +38,7 @@ gates:
 
 Rules that apply to every gate:
 
-- A gate absent from a partial list is enabled with defaults except `doc-integrity`, `security`, `license-header`, `pr-metadata`, `external`, `rules`, and `jev`, which are default-off in the orchestrator. The no-config/generated default policy is a separate explicit configuration and enables additional hard/advisory gates. For predictable production behavior, list all 16 gate ids or start from a shipped explicit preset.
+- A gate absent from a partial list is enabled with defaults except `doc-integrity`, `security`, `license-header`, `pr-metadata`, `external`, `rules`, `jev`, `review-routing`, `change-policy`, `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`, which are default-off in the orchestrator. The no-config/generated default policy is a separate explicit configuration and enables additional hard/advisory gates. For predictable production behavior, list all 23 gate ids or start from a shipped explicit preset.
 - `severity: warn` turns a failed result into an advisory result. Advisory results are printed, written to JSON and SARIF, can trigger a PR label, and never change the exit code. Any other value behaves as `fail`.
 - `config` is a free map. Unknown keys are ignored. Wrong types fall back to the default for that key, except regex lists, which fail the run with a clear message when a pattern does not compile.
 - Two gates return mixed results on their own: `test-adequacy` returns `missing-tests` findings as advisory even when the gate severity is `fail`, and `package-existence` returns `UNVERIFIED` findings as a passing result unless `strict: true`.
@@ -374,6 +374,42 @@ The one gate that calls a model, and the only gate that can never block: whateve
 
 Rules: `jev.<check-id>`. Failure modes (missing key, HTTP error, non-JSON response, timeout) are reported as `SKIPPED jev: <reason>` and never hidden.
 
+### `review-routing` (opt-in, advisory)
+
+Deterministic review tier from paths, lines, and files. The gate never fails CI. Enable it when a maintainer wants a review-cost label. `--label-review-tier` publishes that tier. Keys and defaults are in [`aiv-plugin-review-routing/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-review-routing/README.md).
+
+### `deadcode` (opt-in, advisory)
+
+Commented-out code added by the change. Default `min_lines` is 3. See [`aiv-plugin-deadcode/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-deadcode/README.md).
+
+### `build-smell` (opt-in, advisory)
+
+Hardcoded developer paths, non-allowlisted URLs, and unpinned `FROM` images on added build-file lines. See [`aiv-plugin-buildsmell/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-buildsmell/README.md).
+
+### `tangled-change` (opt-in, advisory)
+
+Flags a change whose file categories exceed `max_categories` (default 3). See [`aiv-plugin-tangled/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-tangled/README.md).
+
+### `review-effort` (opt-in, advisory)
+
+Emits one band: `fast-track`, `standard`, or `high-effort`. Defaults: `high_lines` 400, `high_files` 20, `small_lines` 20, `small_files` 3. In-memory diffs with no line totals count lines in file content. See [`aiv-plugin-revieweffort/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-revieweffort/README.md).
+
+### `change-category` (opt-in, advisory)
+
+One category from `AIV_PR_TITLE` / `pr_title`, otherwise from file composition. `review_categories` marks the category worth review or deprioritised and never closes the change. See [`aiv-plugin-change-category/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-change-category/README.md).
+
+### `change-policy` (opt-in)
+
+Declarative pull-request shape policies over deterministic facts. Default pack is `oss-maintainer`. That pack stays advisory except `mega-diff`. New signals stay `warn` until a repository measures them on its own merged history.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `pack` | `oss-maintainer` | Built-in pack: `oss-maintainer`, `airflow`, `strict-agent`, or `none`. |
+| `template.required_sections` | empty | Headings the description must contain. The `oss-maintainer` preset asks for `Why` and `How was this tested`. |
+| `emit_facts` | `false` | Write the fact map as a `change-policy.facts` note. |
+
+Facts added for review cost: `code.public_api_added` and `claims.verification_mentioned`. Policies `public-surface-small-intent` and `missing-verification-note` are advisory. A verification note is not a mutation check. Public surface ranks cost and does not decide whether the change is worth keeping. `external-unlinked-source-change` warns when an external change of 200 or more source lines has no linked issue. A linked issue is not treated as proof the issue was accepted. Full pack and fact list: [`aiv-plugin-change-policy/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-change-policy/README.md).
+
 ---
 
 ## 5. Inline suppressions
@@ -392,7 +428,7 @@ Rule values accept an exact id (`invariant.placeholder`) or a family (`security.
 
 ```text
 java -jar aiv-cli.jar [doctor] [options]
-java -jar aiv-cli.jar init --workspace . [--preset minimal|java-ci|agent-paste-strict|asf|airflow]
+java -jar aiv-cli.jar init --workspace . [--preset minimal|java-ci|agent-paste-strict|asf|airflow|oss-maintainer]
 java -jar aiv-cli.jar explain <gate-or-rule-id>
 java -jar aiv-cli.jar audit verify <log> [--expect-head <sha256>]
 java -jar aiv-cli.jar report --audit-log <log> [--out report.html] [--labels labels.csv] [--export-jsonl dir] [--expect-head <sha256>] [--min-labeled N]
@@ -410,7 +446,7 @@ java -jar aiv-cli.jar --version
 | `--baseline <file>` | Baseline suppressions. |
 | `--include-doc-checks` | Force the doc-integrity gate on. |
 | `--fix` | Rewrite conflict markers and elision lines before evaluating. |
-| `--output-json <file>` | Write the JSON report (`schema_version: 2`). |
+| `--output-json <file>` | Write the JSON report (`schema_version: 3`). |
 | `--output-sarif <file>` | Write SARIF 2.1.0. |
 | `--publish-github-checks` | Post a GitHub Check with annotations. |
 | `--publish-pr-comments` | Post one review comment per finding with a fixed hint. |
@@ -421,8 +457,13 @@ java -jar aiv-cli.jar --version
 | `--quiet` | Suppress the human-readable report. |
 | `--audit-log <file>` | Append this run to a hash-chained audit log and print the `[AUDIT]` anchor line (also added to the JSON report notices and the PR comment). |
 | `doctor` / `--doctor` | Informational run, always exits 0. |
+| `triage snapshot` | Read-only GitHub capture of `aiv-triage-snapshot/1`. Needs `GITHUB_TOKEN` or `--token-env`. |
+| `triage replay` | Offline policy replay. No GitHub writes. |
+| `triage readiness` | Map a gate JSON report to `aiv:review-ready` or a needs-* label. Local only. |
+| `triage apply --approve-labels` | Apply only label proposals from a replay result. Close and draft stay unapplied. |
+| `attest` | Append a voluntary human-review record bound to an `evidence_digest`. Not an identity proof. |
 
-Exit codes: `0` pass, `1` a blocking gate failed, `2` invalid arguments or configuration (including an audit log that cannot be written), `3` Git failure. `audit verify` exits `0` intact, `1` tampered or anchor mismatch, `2` usage. `report` exits `0` when the chain verifies and `1` when it does not (the report is still written and says where the chain breaks).
+Exit codes: `0` pass, `1` a blocking gate failed, `2` invalid arguments or configuration (including an audit log that cannot be written), `3` Git failure. `audit verify` exits `0` intact, `1` tampered or anchor mismatch, `2` usage. `report` exits `0` when the chain verifies and `1` when it does not (the report is still written and says where the chain breaks). Command contracts for triage are in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
 
 Every run also reports, as notices, what a reviewer would otherwise not see: `[CONFIG-CHANGE]` (the change edits `.aiv/`), `[SKIP-IGNORED]` and `[SKIP-HONORED]` (`/aiv skip` attempts, with the author when honoured) and `[SUPPRESSED]` (findings removed by a baseline or inline `aiv-disable`, with the rule ids). With an audit log these become the `overrides` field of the record.
 

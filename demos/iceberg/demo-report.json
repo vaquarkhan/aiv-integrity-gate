@@ -1,0 +1,191 @@
+{
+  "schema_version": 3,
+  "aiv_cli_version": "2.0.0",
+  "doctor_mode": false,
+  "passed": true,
+  "notices": [],
+  "gates": [
+    {
+      "id": "invariant",
+      "result_key": "invariant:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "AI edit-artifact / elision marker found in core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java",
+      "findings": [
+        {
+          "rule_id": "invariant.ai-edit-artifact",
+          "file": "core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java",
+          "start_line": 1,
+          "message": "AI edit-artifact / elision marker found in core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java"
+        }
+      ]
+    },
+    {
+      "id": "syntax",
+      "result_key": "syntax:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "security",
+      "result_key": "security:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "pr-metadata",
+      "result_key": "pr-metadata:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "Title is too short to describe the change (needs at least 3 words)",
+      "findings": [
+        {
+          "rule_id": "pr-metadata.title-too-short",
+          "file": "PR",
+          "start_line": 1,
+          "message": "Title is too short to describe the change (needs at least 3 words)"
+        }
+      ]
+    },
+    {
+      "id": "license-header",
+      "result_key": "license-header:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "Missing license header in new file core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java (expected one of: licensed to the apache software foundation | spdx-license-identifier: apache-2.0)",
+      "findings": [
+        {
+          "rule_id": "license-header.missing",
+          "file": "core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java",
+          "start_line": 1,
+          "message": "Missing license header in new file core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java (expected one of: licensed to the apache software foundation | spdx-license-identifier: apache-2.0)"
+        }
+      ]
+    },
+    {
+      "id": "test-adequacy",
+      "result_key": "test-adequacy:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "Production file changed with no test in this change and no conventional test found (expected one of: snapshotcleanertest, snapshotcleanertests, testsnapshotcleaner, snapshotcleanerit, snapshotcleanerspec, snapshotcleanertestcase, test_snapshotcleaner, snapshotcleaner_test, snapshotcleaner_spec, snapshotcleaner.test, snapshotcleaner.spec)",
+      "findings": [
+        {
+          "rule_id": "test-adequacy.missing-tests",
+          "file": "core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java",
+          "start_line": 1,
+          "message": "Production file changed with no test in this change and no conventional test found (expected one of: snapshotcleanertest, snapshotcleanertests, testsnapshotcleaner, snapshotcleanerit, snapshotcleanerspec, snapshotcleanertestcase, test_snapshotcleaner, snapshotcleaner_test, snapshotcleaner_spec, snapshotcleaner.test, snapshotcleaner.spec)"
+        }
+      ]
+    },
+    {
+      "id": "duplication",
+      "result_key": "duplication:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "package-existence",
+      "result_key": "package-existence:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "review-routing",
+      "result_key": "review-routing:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "tier=lite; default tier; lines=0; files=1",
+      "findings": [
+        {
+          "rule_id": "review-routing.tier",
+          "file": "(diff)",
+          "start_line": 1,
+          "message": "tier=lite; default tier; lines=0; files=1"
+        }
+      ]
+    },
+    {
+      "id": "deadcode",
+      "result_key": "deadcode:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "Commented-out code block (5 lines) added at core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java:9",
+      "findings": [
+        {
+          "rule_id": "deadcode.commented-out-block",
+          "file": "core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java",
+          "start_line": 9,
+          "message": "Commented-out code block (5 lines) added at core/src/main/java/org/apache/iceberg/demo/SnapshotCleaner.java:9"
+        }
+      ]
+    },
+    {
+      "id": "build-smell",
+      "result_key": "build-smell:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "tangled-change",
+      "result_key": "tangled-change:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "review-effort",
+      "result_key": "review-effort:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "fast-track (20 changed lines across 1 files)",
+      "findings": [
+        {
+          "rule_id": "review-effort.fast-track",
+          "file": "(diff)",
+          "start_line": 1,
+          "message": "fast-track (20 changed lines across 1 files)"
+        }
+      ]
+    },
+    {
+      "id": "change-category",
+      "result_key": "change-category:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "fix",
+      "findings": [
+        {
+          "rule_id": "change-category.fix",
+          "file": "(diff)",
+          "start_line": 1,
+          "message": "fix"
+        }
+      ]
+    }
+  ]
+}

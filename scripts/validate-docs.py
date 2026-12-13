@@ -11,8 +11,37 @@ ROOT = Path(__file__).resolve().parents[1]
 errors = []
 link_re = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)|!\[[^\]]*\]\(([^)]+)\)")
 
+
+def local_target_exists(doc: Path, target: str) -> bool:
+    """Accept a real file, a pretty directory that maps to NAME.md, and Pages ../images links."""
+    candidates = [(doc.parent / target).resolve()]
+    docs_root = ROOT / "docs"
+    try:
+        doc.resolve().relative_to(docs_root.resolve())
+        under_docs = True
+    except ValueError:
+        under_docs = False
+    if under_docs and target.startswith("../images/"):
+        candidates.append((docs_root / target[3:]).resolve())
+    if under_docs and "/images/" in target.replace("\\", "/"):
+        candidates.append((docs_root / "images" / Path(target).name).resolve())
+    for resolved in candidates:
+        if resolved.exists():
+            return True
+        if target.endswith("/"):
+            stem = resolved.name
+            parent = resolved.parent
+            if (parent / f"{stem}.md").exists() or (parent / stem / "index.html").exists():
+                return True
+            if under_docs and (docs_root / f"{stem}.md").exists():
+                return True
+    return False
+
+
 for doc in sorted(ROOT.rglob("*.md")):
     if any(part in {"target", ".git", "build"} for part in doc.parts):
+        continue
+    if "benchmarks" in doc.parts and "cache" in doc.parts:
         continue
     text = doc.read_text(encoding="utf-8")
     link_text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
@@ -26,8 +55,7 @@ for doc in sorted(ROOT.rglob("*.md")):
         target = unquote(raw.split("#", 1)[0])
         if not target:
             continue
-        resolved = (doc.parent / target).resolve()
-        if not resolved.exists():
+        if not local_target_exists(doc, target):
             line = text.count("\n", 0, match.start()) + 1
             errors.append(f"{doc.relative_to(ROOT)}:{line}: missing local target {target}")
 
@@ -48,7 +76,7 @@ for module in modules:
         if required not in text.lower():
             errors.append(f"{module.name}/README.md: missing {required} guidance")
 
-for stale in ("aiv-demo-fail.svg", "aiv-demo-pass.svg", "aiv-shift-left.svg"):
+for stale in ("aiv-demo-fail.svg", "aiv-demo-pass.svg"):
     for doc in ROOT.rglob("*.md"):
         if stale in doc.read_text(encoding="utf-8"):
             errors.append(f"{doc.relative_to(ROOT)}: stale image reference {stale}")

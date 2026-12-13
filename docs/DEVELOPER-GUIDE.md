@@ -1,6 +1,6 @@
 # Developer guide
 
-How to build, run, test, and extend AIV Integrity Gate. For the complete consumer lab that exercises all 16 gates, use [HELLO-WORLD.md](HELLO-WORLD.md). For profile/module selection, use [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md). For every configuration key, see [DEVELOPER-CONFIGURATION.md](DEVELOPER-CONFIGURATION.md).
+How to build, run, test, and extend AIV Integrity Gate. For the complete consumer lab that exercises all 23 gates, use [HELLO-WORLD.md](HELLO-WORLD.md). For profile/module selection, use [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md). For every configuration key, see [DEVELOPER-CONFIGURATION.md](DEVELOPER-CONFIGURATION.md).
 
 **Author:** Viquar Khan
 
@@ -85,7 +85,7 @@ Build the current source jar so this walkthrough includes schema-v2 verify, immu
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-2.0.0.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.0.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
@@ -244,7 +244,7 @@ When selected findings exist, the PR receives the `AI-SLOP` label and one commen
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v2.0
+    rev: v3.0.0
     hooks:
       - id: aiv-gate
 ```
@@ -298,7 +298,7 @@ echo '{"artifact":{"files":[{"path":"src/main/java/app/Formatter.java","changeTy
   | java -jar aiv-cli.jar verify --workspace . --audit-log verify-audit.log
 ```
 
-The response carries `verdict`, per-gate `findings`, an `evidence_digest` (SHA-256 of the request, so the verdict is tied to its inputs), and an `audit.record_hash`. Verify the chain later with `aiv audit verify verify-audit.log --expect-head <record_hash>`. Use `--policy-ref origin/main` to read the gate policy from a trusted ref. Full contract: [MCP.md](MCP.md).
+The response carries `verdict`, per-gate `findings`, an `evidence_digest` (SHA-256 of the request, so the verdict is tied to its inputs), and an `audit.record_hash`. Verify the chain later with `aiv audit verify verify-audit.log --expect-head <record_hash>`. Use `--policy-ref origin/main` to read the gate policy from a trusted ref. Full contract: [MCP.md](MCP.md). Contributor agents should follow [AGENTS.md](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/AGENTS.md): stop on a low-readiness result and hand the change to a human. `aiv attest` can then record that review against the same digest. For queue policy, capture with `aiv triage snapshot`, replay offline, map the gate report with `aiv triage readiness`, and apply labels only after `aiv triage apply --approve-labels`. See [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
 
 To wire AIV into an [AI-DLC](https://awslabs.github.io/aidlc-workflows/) workflow as a deterministic verification sensor, point the shipped sensor wrapper at the jar:
 
@@ -307,7 +307,7 @@ export AIV_JAR=/path/to/aiv-cli.jar
 python3 integrations/aidlc/aiv_aidlc_sensor.py --file src/main/java/app/Formatter.java
 ```
 
-Install routes (plugin or manual sensor): [integrations/aidlc/](../integrations/aidlc/) and [AIDLC.md](AIDLC.md).
+Install routes (plugin or manual sensor): [integrations/aidlc/](https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/integrations/aidlc) and [AIDLC.md](AIDLC.md).
 
 ---
 
@@ -337,7 +337,7 @@ Design rules for gates:
 - Prefer package-private test hooks over reflection.
 - Rule ids are `<gate>.<rule>` and must stay stable; downstream baselines and suppressions depend on them.
 - Jev is the only gate allowed to call a decision model, and it is advisory-only by construction. No model output can block CI. Deterministic gates and publishers remain model-free.
-- The dogfood configuration is [`.aiv/config.yaml`](../.aiv/config.yaml); CI runs the shaded jar on every pull request.
+- The dogfood configuration is [`.aiv/config.yaml`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.aiv/config.yaml); CI runs the shaded jar on every pull request.
 
 ## 6. Troubleshooting
 

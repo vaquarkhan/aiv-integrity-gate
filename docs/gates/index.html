@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gates, config &amp; AI usage · AIV Integrity Gate</title>
+  <meta name="description" content="All 23 AIV gates, beginner step-by-step configuration, instructions for AI agents, and quick tutorials for Airflow slop, Iceberg/Airflow adoption, and benchmarking." />
+  <link rel="stylesheet" href="../assets/site.css?v=7" />
+  <style>
+    section{padding:34px 0;border-top:1px solid var(--line)}
+    section h2{font-size:clamp(1.3rem,2.4vw,1.75rem);letter-spacing:-.02em;margin:0 0 6px}
+    section .sub{color:var(--muted);margin:0 0 18px;max-width:52rem}
+    h3{font-size:1.1rem;margin:22px 0 6px}
+    figure{margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+    figure img{max-width:100%;height:auto}
+    figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+    pre{background:#0b1f3a;color:#e5e7eb;border-radius:12px;padding:15px 18px;overflow:auto;font-size:13px;border:1px solid #16305a;font-family:var(--mono)}
+    pre .c{color:#7dd3fc}pre .k{color:#fca5a5}
+    p code,li code,td code{background:#eef2fb;color:var(--blue);border:1px solid #d7def6;border-radius:6px;padding:1px 6px;font-size:.86em;font-family:var(--mono)}
+    table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.9rem}
+    th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{background:var(--paper);font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+    .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:800;white-space:nowrap}
+    .on{background:#dcfce7;color:#166534}.off{background:#fee2e2;color:#991b1b}
+    .hard{background:#fef3c7;color:#92400e}.adv{background:#e0e7ff;color:#3730a3}
+    .new{background:#ccfbf1;color:#0f766e;border:1px solid #5eead4}
+    .step{display:flex;gap:14px;margin:14px 0;align-items:flex-start}
+    .step .n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+    .step .b{flex:1;min-width:0}
+    .note{border-left:5px solid var(--green);background:#f0fdfa;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;font-size:.95rem}
+    .note.warn{border-left-color:var(--amber);background:#fffbeb}
+  </style>
+</head>
+<body>
+  <script src="../assets/site-nav.js?v=4" data-depth="1" data-page="gates"></script>
+  <main class="aiv-shell">
+
+    <p class="aiv-eyebrow">Gates · configuration · AI usage</p>
+    <h1>All 23 gates, how to configure them, and how an AI agent uses AIV.</h1>
+    <p class="aiv-lede">AIV detects the objectively broken, labels and categorises every PR, orders the queue by effort, and leaves the final call to a human. This page is the beginner-friendly reference: every gate, a copy-paste config, agent instructions, and short tutorials. Deep docs are under <a href="../guide/index.html">All docs</a>; the full walkthrough is in <a href="../tutorials/index.html">Tutorials</a>.</p>
+    <div class="aiv-ctas">
+      <a class="aiv-btn primary" href="#quickstart">Quick start</a>
+      <a class="aiv-btn" href="reference.html">Every gate explained</a>
+      <a class="aiv-btn" href="#ai">For AI agents</a>
+      <a class="aiv-btn" href="../tutorials/index.html">Full tutorials</a>
+      <a class="aiv-btn" href="../benchmark/index.html">2,098-file run</a>
+    </div>
+    <div class="aiv-kpis">
+      <div class="aiv-kpi"><div class="num">23</div><div class="lbl">gates (9 on by default, 14 opt-in)</div></div>
+      <div class="aiv-kpi orange"><div class="num">5</div><div class="lbl">new slop/triage gates added</div></div>
+      <div class="aiv-kpi purple"><div class="num">100%</div><div class="lbl">recall · 0 FP on the 50-case fixture proof</div></div>
+      <div class="aiv-kpi green"><div class="num">0</div><div class="lbl">models on the blocking path</div></div>
+    </div>
+
+    <section id="how">
+      <h2>Detect → label → categorise → the human decides</h2>
+      <p class="sub">Every PR gets a quality lane (defect / low-readiness / ready), a change category (feature / fix / docs / chore…), and a review-effort band. You set which categories are worth your time; AIV labels and orders, you approve or close.</p>
+      <figure><img src="../images/aiv-gate-flow.svg" alt="How a pull request flows through the AIV gates"/><figcaption>How a PR flows through the gates: AIV reads the diff + pinned policy, runs the gate lanes (hard / advisory / triage), emits one verdict with labels, and the human reviews worth-it PRs first.</figcaption></figure>
+      <figure><img src="../images/aiv-category-pipeline.svg" alt="AIV category + triage pipeline"/><figcaption>The detect → label → categorise → decide flow in detail. Stage 2 advisory AI (Copilot / Bedrock) is optional and never blocks.</figcaption></figure>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quick start (beginner, 5 steps)</h2>
+      <div class="step"><div class="n">1</div><div class="b"><h3 style="margin-top:0">Get the CLI</h3>
+<pre><span class="c"># stable release</span>
+curl -fsSL -o aiv-cli.jar \
+  "https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.0/aiv-cli-3.0.0.jar"
+<span class="c"># Maven Central lists 3.0.0 only after that jar is published</span></pre></div></div>
+      <div class="step"><div class="n">2</div><div class="b"><h3 style="margin-top:0">Create <code>.aiv/</code></h3>
+<pre>java -jar aiv-cli.jar init --preset minimal</pre></div></div>
+      <div class="step"><div class="n">3</div><div class="b"><h3 style="margin-top:0">Pick your gates</h3>
+<pre><span class="k">gates</span>:
+  - { id: deadcode, enabled: true }
+  - { id: build-smell, enabled: true }
+  - { id: tangled-change, enabled: true }
+  - { id: review-effort, enabled: true }
+  - { id: change-category, enabled: true, config: { review_categories: [feature, fix, perf] } }</pre></div></div>
+      <div class="step"><div class="n">4</div><div class="b"><h3 style="margin-top:0">Run it</h3>
+<pre>java -jar aiv-cli.jar --workspace . --diff main --head HEAD --output-json out.json</pre></div></div>
+      <div class="step"><div class="n">5</div><div class="b"><h3 style="margin-top:0">Read the verdict</h3>
+      <p>Each gate reports <code>passed</code> and <code>blocks_ci</code>; findings carry rule id, file and line. Start advisory; promote to blocking when ready.</p></div></div>
+    </section>
+
+    <section id="gates">
+      <h2>Gate reference — all 23 gates</h2>
+      <p class="sub">Legend:
+        <span class="pill on">default on</span> ·
+        <span class="pill off">default off</span> opt-in ·
+        <span class="pill hard">hard</span> can block ·
+        <span class="pill adv">advisory</span> never blocks ·
+        <span class="pill new">new</span> added after the 18-gate release. Open a single gate from <a href="../GATES/">the gate map</a>.</p>
+      <figure><img src="../images/aiv-gate-catalog.svg" alt="All 23 AIV gates grouped by evidence job"/><figcaption>All 23 gates, grouped by the evidence job each gate does.</figcaption></figure>
+      <div class="note"><strong>Want the detail?</strong> <a href="reference.html">Every gate explained</a> — one block per gate with a plain-language description, a fail/pass example, and the exact config to turn it on and tune it.</div>
+
+      <h3>Objective-defect &amp; structural</h3>
+      <table>
+        <tr><th>Gate</th><th>Default</th><th>Severity</th><th>What it catches</th></tr>
+        <tr><td><code>invariant</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>Merge-conflict markers, AI edit-artifacts / elision / chatter / attribution on added lines.</td></tr>
+        <tr><td><code>syntax</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>Parse validity for changed Java, Python, YAML, JSON, JS/TS, Go.</td></tr>
+        <tr><td><code>package-existence</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>New deps checked against PyPI / npm / Maven Central; unverified reported.</td></tr>
+        <tr><td><code>test-adequacy</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span>+<span class="pill adv">adv</span></td><td>Assertion-free added tests (hard); production change with no test (advisory).</td></tr>
+        <tr><td><code>dependency</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>Imports backed by the project manifest / stdlib / first-party.</td></tr>
+        <tr><td><code>security</code></td><td><span class="pill off">off</span></td><td><span class="pill hard">hard</span></td><td>High-precision secret tripwire on added lines: vendor keys, private keys, keyword-bound high-entropy values.</td></tr>
+        <tr><td><code>deadcode</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Commented-out code blocks added by the change (ignores prose, TODOs, shebangs, URLs).</td></tr>
+        <tr><td><code>build-smell</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Hardcoded paths/URLs and unpinned <code>:latest</code> container base images on build files.</td></tr>
+      </table>
+
+      <h3>Quality &amp; reviewer aids</h3>
+      <table>
+        <tr><th>Gate</th><th>Default</th><th>Severity</th><th>What it does</th></tr>
+        <tr><td><code>density</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>Flags low-information changed files (entropy, Java logic density).</td></tr>
+        <tr><td><code>duplication</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>Added blocks duplicating code elsewhere in the workspace.</td></tr>
+        <tr><td><code>design</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>Project design-rule compliance (forbidden/required calls).</td></tr>
+        <tr><td><code>cohesion</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>One change touching too many unrelated areas.</td></tr>
+        <tr><td><code>tangled-change</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>PR bundling many unrelated categories — a "split this PR" prompt.</td></tr>
+      </table>
+
+      <h3>Triage, routing &amp; policy</h3>
+      <table>
+        <tr><th>Gate</th><th>Default</th><th>Severity</th><th>What it does</th></tr>
+        <tr><td><code>review-effort</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Deterministic effort band (fast-track / standard / high-effort) to order the queue.</td></tr>
+        <tr><td><code>change-category</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Labels a PR category; your <code>review_categories</code> policy marks it worth-review or deprioritised.</td></tr>
+        <tr><td><code>review-routing</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Deterministic review tier → <code>aiv:review-&lt;tier&gt;</code> label.</td></tr>
+        <tr><td><code>change-policy</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Declarative PR-shape policy over deterministic facts. Ships <code>oss-maintainer</code>/<code>airflow</code>/<code>strict-agent</code> packs.</td></tr>
+        <tr><td><code>pr-metadata</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Title/body substance, template, AI-disclosure marker.</td></tr>
+        <tr><td><code>doc-integrity</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Documentation link/path checks.</td></tr>
+        <tr><td><code>license-header</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Required header text on new source files.</td></tr>
+        <tr><td><code>rules</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Generic YAML rule engine with shipped packs (<code>airflow</code> ships).</td></tr>
+        <tr><td><code>external</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Runs trusted external tools (ruff, semgrep, gitleaks…), ingests SARIF.</td></tr>
+        <tr><td><code>jev</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>The one gate that calls a model (Amazon Bedrock). Answers slop questions. Never blocks.</td></tr>
+      </table>
+    </section>
+
+    <section id="configure">
+      <h2>Configure a gate, step by step</h2>
+      <p class="sub">Every gate is turned on and tuned the same way, in <code>.aiv/config.yaml</code>. Full keys: <a href="../DEVELOPER-CONFIGURATION/">DEVELOPER-CONFIGURATION.md</a>.</p>
+<pre><span class="k">gates</span>:
+  - { id: deadcode,        enabled: true, config: { min_lines: 3 } }
+  - { id: build-smell,     enabled: true }
+  - { id: tangled-change,  enabled: true, config: { max_categories: 3 } }
+  - { id: review-effort,   enabled: true, config: { high_lines: 400, high_files: 20, small_lines: 20, small_files: 3 } }
+  - { id: change-category, enabled: true, config: { review_categories: [feature, fix, perf] } }
+  - { id: security,        enabled: true, config: { entropy_threshold: 4.5, allow_patterns: ["EXAMPLE_KEY_"] } }
+  - { id: test-adequacy,   enabled: true, config: { severity: fail } }   <span class="c"># advisory → blocking</span></pre>
+      <div class="note"><strong>Local runs:</strong> the category title path (<code>feat:</code> → feature) reads the PR title from <code>AIV_PR_TITLE</code> (the GitHub Action sets it in CI). Locally: <code>AIV_PR_TITLE="feat: add export" java -jar aiv-cli.jar …</code>. Without a title it classifies by file-composition.</div>
+    </section>
+
+    <section id="ai">
+      <h2>Instructions for AI agents</h2>
+      <p class="sub">One JSON in, one verdict out, no hidden state — callable from any agent, MCP server or CI step. See <a href="../MCP/">MCP.md</a> and <a href="../AIDLC/">AIDLC.md</a>.</p>
+      <h3>Verify a change in one call</h3>
+<pre>echo '{"artifact":{"files":[{"path":"dags/etl.py","changeType":"ADDED","content":"&lt;file text&gt;"}]}}' \
+  | java -jar aiv-cli.jar verify --workspace . --output-json verdict.json</pre>
+      <h3>Shift left: self-check BEFORE opening a PR (AGENTS.md)</h3>
+<pre>Before opening a PR, run AIV on your diff.
+If any gate with blocks_ci=true failed, fix it.
+If review-effort is "high-effort" or tangled-change fires, SPLIT the change into
+  focused PRs, or open a draft issue with a reproducer and hand it to a human.
+Put AI-written context below a horizontal rule, in your own words.</pre>
+      <div class="note warn"><strong>An AI must not</strong> claim a PR is "AI-written", auto-close, or decide whether a clean PR is worth maintaining. AIV output is evidence to act on, not permission to merge.</div>
+    </section>
+
+    <section id="tutorials">
+      <h2>Quick tutorials</h2>
+      <p class="sub">Short recipes; the full step-by-step guides are in <a href="../tutorials/index.html">Tutorials</a> and the <a href="../airflow-benchmark/index.html">Airflow walkthrough</a>.</p>
+      <div class="aiv-grid">
+        <a class="aiv-card hot" href="../DEMOS/"><span class="step">Copy &amp; run</span><h3>Ready-to-use demos</h3><p>Drop-in <code>.aiv/config.yaml</code> for Airflow and Iceberg, each with a one-command sample run. Problem to result in a minute, offline.</p></a>
+        <a class="aiv-card hot" href="../AIRFLOW-TUTORIAL/"><span class="step">Airflow</span><h3>Catch Airflow AI slop</h3><p>Enable invariant + deadcode + the <code>airflow</code> rule pack; score a real PR; markers hard-fail, low-value PRs land deprioritised.</p></a>
+        <a class="aiv-card" href="../TRIAGE-REPLAY/"><span class="step">Maintainer</span><h3>Adopt (Iceberg / Airflow)</h3><p>Replay your PR policy before adopting; categorise + prioritise so features/fixes surface first and docs/edge-cases go to the back.</p></a>
+        <a class="aiv-card" href="../benchmark/index.html"><span class="step">Prove</span><h3>Benchmark &amp; adopt</h3><p>Run the bounded benchmark (<code>--limit</code> / <code>--max-seconds</code> / <code>--resume</code>); read precision/recall; ramp advisory → blocking.</p></a>
+      </div>
+    </section>
+
+    <section id="explore">
+      <h2>Explore the rest of the site</h2>
+      <div class="aiv-grid">
+        <a class="aiv-card hot" href="../benchmark/index.html"><span class="step">Measured</span><h3>2,098-file run</h3><p>Every stored patch scored; 113 blocked.</p></a>
+        <a class="aiv-card" href="../slides/index.html"><span class="step">Deck</span><h3>Slides</h3><p>Problem, architecture, every gate, benchmark context.</p></a>
+        <a class="aiv-card" href="../dashboard/index.html"><span class="step">Live</span><h3>Dashboard</h3><p>Pass/fail trends.</p></a>
+        <a class="aiv-card" href="../guide/index.html"><span class="step">Docs</span><h3>All documentation</h3><p>Gates, config, deployment, architecture.</p></a>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

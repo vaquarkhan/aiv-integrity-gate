@@ -1,20 +1,20 @@
 # AIV quick-start tutorial
 
-This page gets the current source build running on one repository. For a guided lab that exercises **all 16 gates one by one**, continue to [AIV Hello World](HELLO-WORLD.md).
+This page gets the current source build running on one repository. For a guided lab that exercises **all 23 gates one by one**, continue to [AIV Hello World](HELLO-WORLD.md).
 
-![AIV deployment path](images/aiv-deployment-map.png)
+![AIV deployment path](../images/aiv-deployment-map.svg)
 
 **Figure 1: Start small and move the same verdict into CI.** The developer path gives fast local feedback. CI adds trusted-policy enforcement and machine reports. Agents and AI-DLC call the same core through `aiv verify`.
 
 ## 1. Build the current source version
 
-Release 2.0.0 includes the policy snapshot, schema-v2 verify, strict JSON, the AI-DLC plugin, and the hardened Action. Build tag `v2.0.0`, or download `aiv-cli-2.0.0.jar` when that coordinate is on Maven Central.
+Release 3.0.0 includes the policy snapshot, schema-v2 verify, strict JSON, the AI-DLC plugin, and the hardened Action. Build tag `v3.0.0`, or download `aiv-cli-3.0.0.jar` when that coordinate is on Maven Central.
 
 ```bash
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
 mvn clean verify
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-2.0.0.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.0.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
@@ -31,9 +31,12 @@ java -jar "$AIV_JAR" init --preset java-ci --workspace /path/to/project
 
 # broad generated-change checks
 java -jar "$AIV_JAR" init --preset agent-paste-strict --workspace /path/to/project
+
+# high-volume review-readiness profile
+java -jar "$AIV_JAR" init --preset oss-maintainer --workspace /path/to/project
 ```
 
-Every shipped preset explicitly names all 16 gates. Read [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) before enabling optional network/model/tool-backed gates.
+Every shipped preset explicitly names all 23 gates. `oss-maintainer` turns on advisory PR metadata, change-policy, and review-routing. Read [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) before enabling optional network/model/tool-backed gates. After a gate report, `aiv triage readiness` maps the findings to a review-ready label. Policy replay is in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
 
 ## 3. Commit policy to the primary branch
 
@@ -90,7 +93,7 @@ java -jar "$AIV_JAR" --workspace . --diff origin/main --head HEAD \
 
 Strict mode refuses fallback, ignored/untracked `.aiv` extras, symlinks, path escapes, and any policy-tree mismatch. A pull request cannot replace its own yardstick.
 
-![Immutable policy and evidence](images/aiv-trust-evidence.png)
+![Immutable policy and evidence](../images/aiv-trust-evidence.svg)
 
 **Figure 2: Strict policy comes from a pinned commit, not the proposed change.** The same snapshot is used for design, generic rules, documentation rules, baselines, evidence digests, and audit metadata.
 
@@ -114,7 +117,7 @@ java -jar "$AIV_JAR" audit verify .aiv/audit.log
 java -jar "$AIV_JAR" report --audit-log .aiv/audit.log --out aiv-evidence.html
 ```
 
-Store the returned head outside the log when independent tamper evidence is required.
+Store the returned head outside the log when independent tamper evidence is required. After a human reviews a verified change, `aiv attest` can append a voluntary review record bound to the `evidence_digest`. That record is tamper-evident and is not proof of identity. See [EVIDENCE-AND-PROPOSALS.md](EVIDENCE-AND-PROPOSALS.md).
 
 ## 9. Add AI-DLC
 

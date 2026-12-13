@@ -1,0 +1,16 @@
+{
+  "baseRef": "main",
+  "headRef": "proposed",
+  "files": [
+    {
+      "path": "dags/demo_pipeline.py",
+      "changeType": "ADDED",
+      "content": "from airflow import DAG\nfrom airflow.operators.bash import BashOperator\nfrom datetime import datetime\n\n# ... existing code unchanged ...\n\n# old implementation, keeping just in case:\n# with DAG(\"old_pipeline\") as dag:\n#     a = BashOperator(task_id=\"a\", bash_command=\"echo 1\")\n#     b = BashOperator(task_id=\"b\", bash_command=\"echo 2\")\n#     a >> b\n\nDATA_DIR = \"/Users/alice/airflow/dags/data\"\n\nwith DAG(\n    dag_id=\"demo_pipeline\",\n    start_date=datetime(2024, 1, 1),\n    schedule=None,\n    catchup=False,\n) as dag:\n    run = BashOperator(task_id=\"run\", bash_command=f\"process {DATA_DIR}\")\n"
+    },
+    {
+      "path": "Dockerfile",
+      "changeType": "ADDED",
+      "content": "FROM apache/airflow:latest\n\nCOPY dags/ /opt/airflow/dags/\nRUN pip install requests\n"
+    }
+  ]
+}

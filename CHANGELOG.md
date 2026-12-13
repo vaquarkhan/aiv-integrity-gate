@@ -2,7 +2,7 @@
 
 All notable changes to **AIV Integrity Gate** are documented here. Version numbers follow the Maven reactor (`aiv-gate` parent POM).
 
-## Unreleased
+## 3.0.0
 
 ### User-facing
 
@@ -18,6 +18,11 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **Label apply:** `aiv triage apply --approve-labels` applies only `add-label`, `remove-label`, and `mark-ready` from a replay result. Close, draft, and rebase proposals are skipped.
 - **Attestation:** `aiv attest` appends a voluntary human-review record bound to an `evidence_digest`. The record is tamper-evident. It is not an identity proof.
 - **Agent instructions:** `AGENTS.md` tells a contributor agent to run `aiv verify` before opening a pull request and to stop when the change is not review-ready.
+- **Docs:** product guides now describe snapshot, readiness labels, approved label apply, coverage ingest, attest, and the `oss-maintainer` preset.
+- **Advisory gates:** `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`. All five are off by default and never block unless a repository later promotes severity. The reactor now has 23 gate ids, 22 plugin modules, and 31 child modules.
+- **Demos and Pages:** Airflow and Iceberg demo policies, a Gates site section, and GitHub Pages link fixes for pretty URLs.
+- **Benchmark run controls:** `run-e2e-benchmark.py run` accepts `--max-seconds`, `--resume`, and `--case-timeout`. Default `--limit` stays 0 so the published full-corpus reproduce command still scores every case.
+- **Pages:** the home page now explains the problem, the engine, the 23 gates, and then the benchmark. Architecture, catalog, trust, module, and flow diagrams are redrawn as readable SVGs.
 
 ## 2.0.0
 

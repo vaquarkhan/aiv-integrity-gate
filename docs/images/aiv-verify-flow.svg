@@ -1,27 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" font-family="Segoe UI,Arial,sans-serif">
-<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#475569"/></marker></defs>
-<rect width="1200" height="520" fill="#FFFFFF"/>
-<text x="40" y="48" font-size="28" font-weight="700" fill="#0B132B">aiv verify: a stable contract for agents and tools</text>
-<text x="40" y="76" font-size="15" fill="#475569">Strict request in, frozen-policy verdict out</text>
-<rect x="45" y="125" width="260" height="250" rx="12" fill="#E8F1FF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="61" y="152" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">Request JSON</text>
-<text x="61" y="175" text-anchor="start" font-size="12" fill="#475569">artifact.files + rawDiff</text>
-<text x="61" y="193" text-anchor="start" font-size="12" fill="#475569">policyRef + context</text>
-<text x="61" y="211" text-anchor="start" font-size="12" fill="#475569">strict RFC 8259</text>
-<text x="61" y="229" text-anchor="start" font-size="12" fill="#475569">unknown options fail closed</text>
-<rect x="470" y="125" width="260" height="250" rx="12" fill="#DFF7F2" stroke="#5EEAD4" stroke-width="1.5"/>
-<text x="486" y="152" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">Verification</text>
-<text x="486" y="175" text-anchor="start" font-size="12" fill="#475569">resolve policy once</text>
-<text x="486" y="193" text-anchor="start" font-size="12" fill="#475569">snapshot immutable .aiv</text>
-<text x="486" y="211" text-anchor="start" font-size="12" fill="#475569">run configured gates</text>
-<text x="486" y="229" text-anchor="start" font-size="12" fill="#475569">preserve severity</text>
-<rect x="895" y="125" width="260" height="250" rx="12" fill="#FFF4D6" stroke="#F59E0B" stroke-width="1.5"/>
-<text x="911" y="152" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">Response JSON</text>
-<text x="911" y="175" text-anchor="start" font-size="12" fill="#475569">pass / block</text>
-<text x="911" y="193" text-anchor="start" font-size="12" fill="#475569">gates + findings</text>
-<text x="911" y="211" text-anchor="start" font-size="12" fill="#475569">policy + evidence digests</text>
-<text x="911" y="229" text-anchor="start" font-size="12" fill="#475569">external inputs + audit head</text>
-<line x1="305" y1="250" x2="465" y2="250" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="730" y1="250" x2="890" y2="250" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="600" y="455" text-anchor="middle" font-size="14" font-weight="700" fill="#0F766E">stdout is one JSON object; diagnostics stay on stderr; verify --capabilities provides a positive handshake.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 360" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">aiv verify contract</title>
+  <desc id="desc">aiv verify reads one JSON request and writes one JSON verdict. Diagnostics go to stderr.</desc>
+  <rect width="980" height="360" rx="18" fill="#f8fafc"/>
+  <text x="28" y="40" font-size="28" font-weight="700" fill="#0f172a">aiv verify: one request, one verdict</text>
+  <text x="28" y="66" font-size="16" fill="#475569">Agents and CI hosts call the same engine. Stdout stays machine-readable.</text>
+
+  <rect x="28" y="96" width="280" height="190" rx="16" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+  <text x="48" y="132" font-size="18" font-weight="700" fill="#1e3a8a">1. Request JSON</text>
+  <text x="48" y="166" font-size="15" fill="#0f172a">changed files and diff</text>
+  <text x="48" y="192" font-size="15" fill="#0f172a">policy ref and context</text>
+  <text x="48" y="218" font-size="15" fill="#0f172a">strict JSON</text>
+  <text x="48" y="256" font-size="14" fill="#1e3a8a">Unknown fields fail closed.</text>
+
+  <rect x="350" y="96" width="280" height="190" rx="16" fill="#0b1f3a"/>
+  <text x="370" y="132" font-size="18" font-weight="700" fill="#ffffff">2. Verify</text>
+  <text x="370" y="166" font-size="15" fill="#e2e8f0">resolve policy once</text>
+  <text x="370" y="192" font-size="15" fill="#e2e8f0">freeze the .aiv snapshot</text>
+  <text x="370" y="218" font-size="15" fill="#e2e8f0">run the enabled gates</text>
+  <text x="370" y="256" font-size="14" fill="#cbd5e1">No model on this path.</text>
+
+  <rect x="672" y="96" width="280" height="190" rx="16" fill="#ffffff" stroke="#d9480f" stroke-width="2"/>
+  <text x="692" y="132" font-size="18" font-weight="700" fill="#9a3412">3. Verdict JSON</text>
+  <text x="692" y="166" font-size="15" fill="#0f172a">pass or blocking findings</text>
+  <text x="692" y="192" font-size="15" fill="#0f172a">evidence digest</text>
+  <text x="692" y="218" font-size="15" fill="#0f172a">doctor_mode when set</text>
+  <text x="692" y="256" font-size="14" fill="#9a3412">Diagnostics stay on stderr.</text>
+
+  <g stroke="#64748b" stroke-width="3">
+    <path d="M308 191 H342"/>
+    <path d="M630 191 H664"/>
+  </g>
+  <polygon points="350,191 338,184 338,198" fill="#64748b"/>
+  <polygon points="672,191 660,184 660,198" fill="#64748b"/>
+
+  <text x="28" y="324" font-size="15" fill="#334155">Consumers of --output-json must check doctor_mode. A doctor run is informational.</text>
+  <text x="28" y="346" font-size="14" fill="#64748b">The same verdict can be bound to a later aiv attest record. That record is not an identity proof.</text>
 </svg>

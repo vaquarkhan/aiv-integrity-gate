@@ -37,9 +37,14 @@ gates:
   - { id: jev, enabled: false }
   - { id: review-routing, enabled: false }
   - { id: change-policy, enabled: false }
+  - { id: deadcode, enabled: false }
+  - { id: build-smell, enabled: false }
+  - { id: tangled-change, enabled: false }
+  - { id: review-effort, enabled: false }
+  - { id: change-category, enabled: false }
 ```
 
-Commit the policy to the base branch. Strict AIV runs read policy from that protected base commit, not from a proposed pull request.
+Commit the policy to the base branch. Strict AIV runs read policy from that protected base commit, not from a proposed pull request. For a high-volume queue, `aiv init --preset oss-maintainer` writes an advisory review-readiness profile. Replay a pull-request policy with [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md) before enabling any live label apply.
 
 ## 2. Add the workflow
 
@@ -114,7 +119,7 @@ The legacy `label-ai-slop`, `ai-slop-label`, and `comment-ai-slop` inputs remain
 
 ## Enable JEV separately
 
-JEV is optional, advisory only, and requires a protected base policy plus a trusted AWS OIDC workflow. Follow [JEV on Amazon Bedrock](../integrations/jev-bedrock-adapter/README.md). Do not put AWS credentials in the ordinary pull-request AIV workflow.
+JEV is optional, advisory only, and requires a protected base policy plus a trusted AWS OIDC workflow. Follow [JEV on Amazon Bedrock](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/integrations/jev-bedrock-adapter/README.md). Do not put AWS credentials in the ordinary pull-request AIV workflow.
 
 ## Troubleshooting
 

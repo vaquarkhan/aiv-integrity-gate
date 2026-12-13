@@ -2,7 +2,7 @@
 
 This tutorial builds the current source version of AIV, creates a small multi-language lab repository, produces a clean verdict, and then exercises every gate one by one. It finishes with strict policy, JSON/SARIF, `aiv verify`, the audit chain, evidence reporting, GitHub Actions, and AI-DLC.
 
-![AIV deployment and integration topology](images/aiv-deployment-map.png)
+![AIV deployment and integration topology](../images/aiv-deployment-map.svg)
 
 **Figure 1: The lab follows the same deployment path as a real repository.** You run a small local profile while learning, then move the same jar and policy into strict CI. Agent and lifecycle integrations use the same `aiv verify` engine rather than a separate implementation.
 
@@ -23,7 +23,7 @@ git clone https://github.com/vaquarkhan/aiv-integrity-gate.git aiv-source
 cd aiv-source
 mvn clean verify
 export AIV_SOURCE="$(pwd)"
-export AIV_JAR="$AIV_SOURCE/aiv-cli/target/aiv-cli-2.0.0.jar"
+export AIV_JAR="$AIV_SOURCE/aiv-cli/target/aiv-cli-3.0.0.jar"
 java -jar "$AIV_JAR" --version
 cd ..
 ```
@@ -34,7 +34,7 @@ On Windows PowerShell:
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git aiv-source
 & "C:\tools\apache-maven-3.9.11\bin\mvn.cmd" -f aiv-source\pom.xml clean verify
 $env:AIV_SOURCE = (Resolve-Path aiv-source).Path
-$env:AIV_JAR = Join-Path $env:AIV_SOURCE "aiv-cli\target\aiv-cli-2.0.0.jar"
+$env:AIV_JAR = Join-Path $env:AIV_SOURCE "aiv-cli\target\aiv-cli-3.0.0.jar"
 java -jar $env:AIV_JAR --version
 ```
 
@@ -143,6 +143,13 @@ gates:
   - { id: external, enabled: false }
   - { id: rules, enabled: false }
   - { id: jev, enabled: false }
+  - { id: review-routing, enabled: false }
+  - { id: change-policy, enabled: false }
+  - { id: deadcode, enabled: false }
+  - { id: build-smell, enabled: false }
+  - { id: tangled-change, enabled: false }
+  - { id: review-effort, enabled: false }
+  - { id: change-category, enabled: false }
 ```
 
 Create `.aiv/design-rules.yaml`:
@@ -251,7 +258,7 @@ void greets() {
 
 Expected: hard `test-adequacy.assertion-free-test`. Restore `assertEquals` to fix it.
 
-A production change without a changed or conventionally named test produces advisory `test-adequacy.missing-tests`. If tests did change but none of them mention a changed production symbol, AIV emits advisory `test-adequacy.unreferenced-change`. Assertion presence and symbol mention are lexical evidence, not proof that the assertion is meaningful or that the test would fail without the change; execute tests/mutation analysis separately.
+A production change without a changed or conventionally named test produces advisory `test-adequacy.missing-tests`. If tests did change but none of them mention a changed production symbol, AIV emits advisory `test-adequacy.unreferenced-change`. When `coverage_report` names a readable JaCoCo XML or LCOV file, an added production line with zero hits is advisory `test-adequacy.uncovered-change`. A missing report is skipped. Assertion presence, symbol mention, and coverage hits are lexical or coverage evidence, not proof that the assertion is meaningful or that the test would fail without the change; execute tests/mutation analysis separately.
 
 ## 12. Gate 6: `security`
 
@@ -431,7 +438,113 @@ Problem solved: some calibrated review questions require judgement rather than d
 
 Jev is always advisory and is declared as `decision-model` in `external_inputs`. Missing credentials, service errors, or missing answers become visible skip/no-answer states. It never changes a passing deterministic verdict into a block.
 
-## 23. Inspect JSON and SARIF
+## 23. Gate 17: `review-routing`
+
+Problem solved: a maintainer wants a review-cost label before deciding how much review a change needs.
+
+```yaml
+- id: review-routing
+  enabled: true
+  severity: warn
+  config:
+    default_tier: lite
+    tiers:
+      - tier: balanced
+        min_lines_changed: 40
+```
+
+On a branch, change 40 or more lines in one source file and run AIV. Expected: one finding `review-routing.tier` with `tier=balanced`. The gate never fails CI. `--label-review-tier` can publish that tier as `aiv:review-<tier>` after GitHub credentials are present.
+
+## 24. Gate 18: `change-policy`
+
+Problem solved: pull-request shape can be checked from deterministic facts. The `oss-maintainer` pack stays advisory except `mega-diff`.
+
+```yaml
+- id: change-policy
+  enabled: true
+  severity: warn
+  config:
+    pack: oss-maintainer
+    template:
+      required_sections: ["Why", "How was this tested"]
+```
+
+Set `AIV_PR_TITLE` and `AIV_PR_BODY` for the local run. On a branch, add 50 or more source lines and leave the description without verification language. Expected: advisory `policy.missing-verification-note`. A verification note is not a mutation check. Policies that need author or issue facts are skipped when that metadata is absent, and the skip is named in the message.
+
+After the report, map the findings with `aiv triage readiness --input aiv-report.json --output-json readiness.json`. That command is local. Full queue replay is in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
+
+## 25. Gate 19: `deadcode`
+
+Problem solved: a change adds a run of commented-out code. Prose, TODO notes, and ellipsis comments are ignored.
+
+```yaml
+- id: deadcode
+  enabled: true
+  severity: warn
+  config:
+    min_lines: 3
+```
+
+On a branch, add a new source file whose added lines include three consecutive commented-out statements. Expected: advisory `deadcode.commented-out-block`. The gate does not block.
+
+## 26. Gate 20: `build-smell`
+
+Problem solved: an added build-file line pins a container to `latest`, uses no tag, or contains a developer machine path.
+
+```yaml
+- id: build-smell
+  enabled: true
+  severity: warn
+```
+
+On a branch, add `FROM alpine:latest` to a Dockerfile. Expected: advisory `build-smell.unpinned-base-image`. A digest pin passes.
+
+## 27. Gate 21: `tangled-change`
+
+Problem solved: one change touches more file categories than the repository wants in a single review.
+
+```yaml
+- id: tangled-change
+  enabled: true
+  severity: warn
+  config:
+    max_categories: 3
+```
+
+On a branch, change a source file, a test, a README, and `pom.xml`. Expected: advisory `tangled-change.many-categories`. A source file plus its test stays under the default limit.
+
+## 28. Gate 22: `review-effort`
+
+Problem solved: the queue needs a size band. The band is not a quality verdict.
+
+```yaml
+- id: review-effort
+  enabled: true
+  severity: warn
+  config:
+    high_lines: 400
+    high_files: 20
+    small_lines: 20
+    small_files: 3
+```
+
+On a branch, change one small file. Expected: advisory `review-effort.fast-track` when the change is within the small thresholds. The gate never fails CI.
+
+## 29. Gate 23: `change-category`
+
+Problem solved: each change gets one category so a maintainer can review chosen categories first.
+
+```yaml
+- id: change-category
+  enabled: true
+  severity: warn
+  config:
+    review_categories: [feature, fix, perf]
+```
+
+Set `AIV_PR_TITLE` to `fix: restore parser` for a local run. Expected: advisory `change-category.fix` and a worth-review mark when `fix` is in `review_categories`. The gate never closes a pull request.
+
+## 30. Inspect JSON and SARIF
 
 ```bash
 java -jar "$AIV_JAR" --workspace . --diff main --head HEAD \
@@ -441,7 +554,7 @@ java -jar "$AIV_JAR" --workspace . --diff main --head HEAD \
 
 JSON preserves every gate, `blocks_ci`, notices, and structured findings. SARIF uses `error` for blockers, `warning` for advisory failures, and `note` for pass-with-unverified evidence.
 
-## 24. Prove the policy cannot change itself
+## 31. Prove the policy cannot change itself
 
 On `main`, keep a blocking security/design policy. On a feature branch, disable it and add a matching defect:
 
@@ -451,11 +564,11 @@ java -jar "$AIV_JAR" --workspace . --diff main --head HEAD --require-trusted-con
 
 Expected: strict policy-tree drift refusal. AIV pins `main` once to a commit OID, compares the complete `.aiv` tree including ignored files, rejects symlinks, materializes policy from Git blobs, and makes all policy-bearing gates consume that frozen snapshot.
 
-![AIV immutable policy and evidence flow](images/aiv-trust-evidence.png)
+![AIV immutable policy and evidence flow](../images/aiv-trust-evidence.svg)
 
 **Figure 2: The artifact and the yardstick remain separate.** The change is untrusted. The policy comes from one pinned commit and is frozen before gate execution. The verdict and audit name the same policy commit.
 
-## 25. Call `aiv verify`
+## 32. Call `aiv verify`
 
 Create `change.json`:
 
@@ -483,7 +596,7 @@ java -jar "$AIV_JAR" verify --request change.json --workspace . \
 
 The schema-v2 response includes verdict, findings, exact policy commit, policy digest, evidence digest, declared external inputs, and audit head. Full contract: [MCP.md](MCP.md).
 
-## 26. Verify and report the audit chain
+## 33. Verify and report the audit chain
 
 ```bash
 java -jar "$AIV_JAR" audit verify .aiv/audit.log
@@ -492,7 +605,7 @@ java -jar "$AIV_JAR" report --audit-log .aiv/audit.log --out aiv-evidence.html
 
 For independent tamper evidence, store the returned chain head outside the log and later pass `--expect-head <hash>`.
 
-## 27. GitHub Action with the source-built jar
+## 34. GitHub Action with the source-built jar
 
 The hardened Action requires a compatible jar. Until the next release is published, build the jar in the workflow and pass `cli-jar-path`:
 
@@ -515,13 +628,13 @@ jobs:
       - uses: vaquarkhan/aiv-integrity-gate@main
         with:
           base-ref: origin/${{ github.base_ref }}
-          cli-jar-path: aiv-cli/target/aiv-cli-2.0.0.jar
+          cli-jar-path: aiv-cli/target/aiv-cli-3.0.0.jar
           publish-github-checks: "true"
 ```
 
 For a consumer repository, use a pinned compatible release jar URL/path rather than cloning mutable source in every run.
 
-## 28. AI-DLC sensor
+## 35. AI-DLC sensor
 
 Advisory file-local feedback:
 
@@ -540,7 +653,7 @@ python "$AIV_SOURCE/integrations/aidlc/aiv_aidlc_sensor.py" \
 
 The complete plugin lives under `integrations/aidlc/plugin/`. See [AIDLC.md](AIDLC.md).
 
-## 29. Choose what to enable
+## 36. Choose what to enable
 
 Do not enable everything just because it exists. Start with the problem you need to solve:
 
@@ -549,11 +662,12 @@ Do not enable everything just because it exists. Start with the problem you need
 - broad generated-change integrity: `agent-paste-strict`,
 - framework pack example: `airflow`,
 - community/advisory example: `asf`,
+- high-volume review-readiness: `oss-maintainer`,
 - custom explicit profile: recommended for production.
 
 See [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) for mandatory modules, optional gates, external prerequisites, and exact profile matrices.
 
-## 30. Clean up the lab
+## 37. Clean up the lab
 
 ```bash
 cd ..

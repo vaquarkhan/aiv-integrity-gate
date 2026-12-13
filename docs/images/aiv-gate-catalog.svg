@@ -1,63 +1,89 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" font-family="Segoe UI,Arial,sans-serif">
-<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#475569"/></marker></defs>
-<rect width="1200" height="700" fill="#FFFFFF"/>
-<text x="40" y="48" font-size="28" font-weight="700" fill="#0B132B">Every gate has one evidence job</text>
-<text x="40" y="76" font-size="15" fill="#475569">Hard blockers require objective proof; review signals stay advisory</text>
-<rect x="40" y="110" width="250" height="500" rx="12" fill="#DFF7F2" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="56" y="137" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">Change integrity</text>
-<rect x="54" y="165" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="70" y="192" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">syntax</text>
-<text x="70" y="215" text-anchor="start" font-size="12" fill="#475569">strict parse or visible unverified</text>
-<rect x="54" y="270" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="70" y="297" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">invariant</text>
-<text x="70" y="320" text-anchor="start" font-size="12" fill="#475569">conflicts, placeholders, paste artifacts</text>
-<rect x="54" y="375" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="70" y="402" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">dependency</text>
-<text x="70" y="425" text-anchor="start" font-size="12" fill="#475569">imports backed by manifests</text>
-<rect x="54" y="480" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="70" y="507" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">package-existence</text>
-<text x="70" y="530" text-anchor="start" font-size="12" fill="#475569">declared package found / absent / unverified</text>
-<rect x="330" y="110" width="250" height="500" rx="12" fill="#E8F1FF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="346" y="137" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">Behavioral evidence</text>
-<rect x="344" y="165" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="360" y="192" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">test-adequacy</text>
-<text x="360" y="215" text-anchor="start" font-size="12" fill="#475569">added tests contain assertion evidence</text>
-<rect x="344" y="270" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="360" y="297" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">security</text>
-<text x="360" y="320" text-anchor="start" font-size="12" fill="#475569">added-line credential tripwire</text>
-<rect x="344" y="375" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="360" y="402" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">design</text>
-<text x="360" y="425" text-anchor="start" font-size="12" fill="#475569">repository-owned architectural constraints</text>
-<rect x="344" y="480" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="360" y="507" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">rules</text>
-<text x="360" y="530" text-anchor="start" font-size="12" fill="#475569">generic YAML project/framework checks</text>
-<rect x="620" y="110" width="250" height="500" rx="12" fill="#FFF4D6" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="636" y="137" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">Review focus</text>
-<rect x="634" y="165" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="650" y="192" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">density</text>
-<text x="650" y="215" text-anchor="start" font-size="12" fill="#475569">logic/entropy signal</text>
-<rect x="634" y="270" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="650" y="297" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">cohesion</text>
-<text x="650" y="320" text-anchor="start" font-size="12" fill="#475569">multi-area change signal</text>
-<rect x="634" y="375" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="650" y="402" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">duplication</text>
-<text x="650" y="425" text-anchor="start" font-size="12" fill="#475569">exact normalized block reuse</text>
-<rect x="634" y="480" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="650" y="507" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">external</text>
-<text x="650" y="530" text-anchor="start" font-size="12" fill="#475569">trusted SARIF producer results</text>
-<rect x="910" y="110" width="250" height="500" rx="12" fill="#FEECEC" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="926" y="137" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">Governance surfaces</text>
-<rect x="924" y="165" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="940" y="192" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">doc-integrity</text>
-<text x="940" y="215" text-anchor="start" font-size="12" fill="#475569">links, paths, commands, references</text>
-<rect x="924" y="270" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="940" y="297" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">pr-metadata</text>
-<text x="940" y="320" text-anchor="start" font-size="12" fill="#475569">title/body/disclosure structure</text>
-<rect x="924" y="375" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="940" y="402" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">license-header</text>
-<text x="940" y="425" text-anchor="start" font-size="12" fill="#475569">new-file header policy</text>
-<rect x="924" y="480" width="222" height="88" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="940" y="507" text-anchor="start" font-size="15" font-weight="700" fill="#0B132B">jev</text>
-<text x="940" y="530" text-anchor="start" font-size="12" fill="#475569">optional advisory model questions</text>
-<text x="600" y="665" text-anchor="middle" font-size="14" font-weight="700" fill="#0F766E">All findings share stable rule IDs, file locations, severity, and one machine-readable verdict.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">All 23 AIV gates</title>
+  <desc id="desc">The 23 gates grouped by evidence job: change integrity, behavioral evidence, review focus, and triage or governance.</desc>
+  <rect width="980" height="620" rx="18" fill="#f8fafc"/>
+  <text x="28" y="40" font-size="28" font-weight="700" fill="#0f172a">23 gates, four jobs</text>
+  <text x="28" y="66" font-size="16" fill="#475569">Hard findings need objective proof. Review signals stay advisory.</text>
+
+  <rect x="28" y="88" width="450" height="230" rx="16" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text x="48" y="120" font-size="18" font-weight="700" fill="#115e59">Change integrity</text>
+  <text x="400" y="120" font-size="13" fill="#115e59">4 gates</text>
+  <g font-size="14" fill="#0f172a">
+    <rect x="48" y="140" width="196" height="64" rx="10" fill="#f0fdfa"/>
+    <text x="62" y="166" font-weight="700">syntax</text>
+    <text x="62" y="188" fill="#475569">changed source parses</text>
+    <rect x="256" y="140" width="202" height="64" rx="10" fill="#f0fdfa"/>
+    <text x="270" y="166" font-weight="700">invariant</text>
+    <text x="270" y="188" fill="#475569">conflicts and paste marks</text>
+    <rect x="48" y="216" width="196" height="64" rx="10" fill="#f0fdfa"/>
+    <text x="62" y="242" font-weight="700">dependency</text>
+    <text x="62" y="264" fill="#475569">imports match the manifest</text>
+    <rect x="256" y="216" width="202" height="64" rx="10" fill="#f0fdfa"/>
+    <text x="270" y="242" font-weight="700">package-existence</text>
+    <text x="270" y="264" fill="#475569">new package found or not</text>
+  </g>
+  <text x="48" y="304" font-size="13" fill="#115e59">Default on. package-existence stays advisory.</text>
+
+  <rect x="502" y="88" width="450" height="230" rx="16" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+  <text x="522" y="120" font-size="18" font-weight="700" fill="#1e3a8a">Behavioral evidence</text>
+  <text x="874" y="120" font-size="13" fill="#1e3a8a">4 gates</text>
+  <g font-size="14" fill="#0f172a">
+    <rect x="522" y="140" width="196" height="64" rx="10" fill="#eff6ff"/>
+    <text x="536" y="166" font-weight="700">test-adequacy</text>
+    <text x="536" y="188" fill="#475569">added tests assert</text>
+    <rect x="730" y="140" width="202" height="64" rx="10" fill="#eff6ff"/>
+    <text x="744" y="166" font-weight="700">security</text>
+    <text x="744" y="188" fill="#475569">secrets on added lines</text>
+    <rect x="522" y="216" width="196" height="64" rx="10" fill="#eff6ff"/>
+    <text x="536" y="242" font-weight="700">design</text>
+    <text x="536" y="264" fill="#475569">repository call rules</text>
+    <rect x="730" y="216" width="202" height="64" rx="10" fill="#eff6ff"/>
+    <text x="744" y="242" font-weight="700">rules</text>
+    <text x="744" y="264" fill="#475569">project YAML checks</text>
+  </g>
+  <text x="522" y="304" font-size="13" fill="#1e3a8a">Default on: test-adequacy and design. Security and rules stay off.</text>
+
+  <rect x="28" y="334" width="450" height="230" rx="16" fill="#ffffff" stroke="#b7791f" stroke-width="2"/>
+  <text x="48" y="366" font-size="18" font-weight="700" fill="#92400e">Review focus</text>
+  <text x="400" y="366" font-size="13" fill="#92400e">6 gates</text>
+  <g font-size="13" fill="#0f172a">
+    <rect x="48" y="384" width="130" height="70" rx="10" fill="#fffbeb"/>
+    <text x="60" y="412" font-weight="700">density</text>
+    <text x="60" y="434">thin change</text>
+    <rect x="188" y="384" width="130" height="70" rx="10" fill="#fffbeb"/>
+    <text x="200" y="412" font-weight="700">cohesion</text>
+    <text x="200" y="434">unrelated areas</text>
+    <rect x="328" y="384" width="130" height="70" rx="10" fill="#fffbeb"/>
+    <text x="340" y="412" font-weight="700">duplication</text>
+    <text x="340" y="434">copied blocks</text>
+    <rect x="48" y="464" width="130" height="70" rx="10" fill="#fffbeb"/>
+    <text x="60" y="492" font-weight="700">deadcode</text>
+    <text x="60" y="514">commented code</text>
+    <rect x="188" y="464" width="130" height="70" rx="10" fill="#fffbeb"/>
+    <text x="200" y="492" font-weight="700">build-smell</text>
+    <text x="200" y="514">build-file smells</text>
+    <rect x="328" y="464" width="130" height="70" rx="10" fill="#fffbeb"/>
+    <text x="340" y="492" font-weight="700">tangled-change</text>
+    <text x="340" y="514">mixed categories</text>
+  </g>
+  <text x="48" y="552" font-size="13" fill="#92400e">Advisory. The last three are off until enabled.</text>
+
+  <rect x="502" y="334" width="450" height="230" rx="16" fill="#ffffff" stroke="#6b2fb3" stroke-width="2"/>
+  <text x="522" y="366" font-size="18" font-weight="700" fill="#6b21a8">Triage and policy</text>
+  <text x="874" y="366" font-size="13" fill="#6b21a8">9 gates</text>
+  <g font-size="13" font-weight="700" fill="#0f172a">
+    <rect x="522" y="384" width="136" height="36" rx="8" fill="#faf5ff"/><text x="534" y="407">review-effort</text>
+    <rect x="666" y="384" width="136" height="36" rx="8" fill="#faf5ff"/><text x="678" y="407">change-category</text>
+    <rect x="810" y="384" width="122" height="36" rx="8" fill="#faf5ff"/><text x="822" y="407">review-routing</text>
+    <rect x="522" y="428" width="136" height="36" rx="8" fill="#faf5ff"/><text x="534" y="451">change-policy</text>
+    <rect x="666" y="428" width="136" height="36" rx="8" fill="#faf5ff"/><text x="678" y="451">pr-metadata</text>
+    <rect x="810" y="428" width="122" height="36" rx="8" fill="#faf5ff"/><text x="822" y="451">doc-integrity</text>
+    <rect x="522" y="472" width="136" height="36" rx="8" fill="#faf5ff"/><text x="534" y="495">license-header</text>
+    <rect x="666" y="472" width="136" height="36" rx="8" fill="#faf5ff"/><text x="678" y="495">external</text>
+    <rect x="810" y="472" width="122" height="36" rx="8" fill="#faf5ff"/><text x="822" y="495">jev</text>
+  </g>
+  <text x="522" y="536" font-size="13" fill="#6b21a8">These label or order the queue. They do not decide the merge.</text>
+  <text x="522" y="556" font-size="13" fill="#6b21a8">jev never blocks. All nine are off until enabled.</text>
+
+  <text x="28" y="596" font-size="14" fill="#475569">Every finding carries a rule id, file, line, and severity. One run produces one verdict.</text>
 </svg>

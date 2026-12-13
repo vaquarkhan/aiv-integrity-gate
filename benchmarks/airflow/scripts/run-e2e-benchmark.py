@@ -573,20 +573,24 @@ def materialize_fixture(case: dict[str, Any], work: Path) -> str:
     return base
 
 
-def run_aiv(jar: Path, work: Path, base: str, out_json: Path) -> dict[str, Any]:
-    proc = subprocess.run(
-        [
-            "java", "-jar", str(jar),
-            "--workspace", str(work),
-            "--diff", base,
-            "--head", "HEAD",
-            "--quiet",
-            "--output-json", str(out_json),
-        ],
-        cwd=work,
-        capture_output=True,
-        text=True,
-    )
+def run_aiv(jar: Path, work: Path, base: str, out_json: Path, timeout: int = 120) -> dict[str, Any]:
+    try:
+        proc = subprocess.run(
+            [
+                "java", "-jar", str(jar),
+                "--workspace", str(work),
+                "--diff", base,
+                "--head", "HEAD",
+                "--quiet",
+                "--output-json", str(out_json),
+            ],
+            cwd=work,
+            capture_output=True,
+            text=True,
+            timeout=timeout if timeout > 0 else None,
+        )
+    except subprocess.TimeoutExpired:
+        return {"_exit_code": 124, "_stderr": f"aiv-cli timed out after {timeout}s", "_timed_out": True}
     report: dict[str, Any] = {}
     if out_json.is_file():
         report = json.loads(out_json.read_text(encoding="utf-8"))
@@ -690,19 +694,36 @@ def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
     corpus = json.loads(CORPUS_PATH.read_text(encoding="utf-8"))
     jar = find_jar()
     REPORTS.mkdir(parents=True, exist_ok=True)
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    run_dir = REPORTS / f"run-{stamp}"
-    run_dir.mkdir(parents=True, exist_ok=True)
+    if getattr(args, "resume", ""):
+        run_dir = Path(args.resume)
+        if not run_dir.is_absolute():
+            run_dir = (ROOT / run_dir).resolve()
+        run_dir.mkdir(parents=True, exist_ok=True)
+    else:
+        stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        run_dir = REPORTS / f"run-{stamp}"
+        run_dir.mkdir(parents=True, exist_ok=True)
 
     rows: list[dict[str, Any]] = []
     cases = [normalize_case(c) for c in corpus.get("cases", [])]
     if args.limit:
         cases = cases[: args.limit]
 
+    deadline = time.monotonic() + args.max_seconds if getattr(args, "max_seconds", 0) else None
+    partial = False
     for case in cases:
         cid = case["id"]
-        print(f"Scoring {cid}...", flush=True)
         case_dir = run_dir / cid
+        existing = case_dir / "result.json"
+        if existing.is_file():
+            rows.append(json.loads(existing.read_text(encoding="utf-8")))
+            print(f"Skipping {cid} (already scored).", flush=True)
+            continue
+        if deadline and time.monotonic() > deadline:
+            print(f"Time budget reached; wrote {len(rows)} cases, stopping.", flush=True)
+            partial = True
+            break
+        print(f"Scoring {cid}...", flush=True)
         case_dir.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix=f"aiv-bench-{cid}-"))
         try:
@@ -711,7 +732,7 @@ def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
             else:
                 base = materialize_pr_workspace(case["repo"], int(case["pr"]), work)
             out_json = case_dir / "aiv-report.json"
-            report = run_aiv(jar, work, base, out_json)
+            report = run_aiv(jar, work, base, out_json, timeout=getattr(args, "case_timeout", 120))
             outcome = classify_outcome(case, report)
             row = {
                 "id": cid,
@@ -754,6 +775,7 @@ def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
         "corpus": str(CORPUS_PATH.relative_to(ROOT)).replace("\\", "/"),
         "methodology": corpus.get("methodology"),
         "metrics": metrics,
+        "partial": partial,
         "cases": rows,
         "gate_value_notes": GATE_VALUE_NOTES,
         "third_party_validation": {
@@ -1004,7 +1026,13 @@ def main() -> int:
     d.add_argument("--merged-limit", type=int, default=15)
 
     r = sub.add_parser("run", help="Score corpus with aiv-cli and write HTML/JSON reports")
-    r.add_argument("--limit", type=int, default=0, help="Optional cap for smoke runs")
+    r.add_argument("--limit", type=int, default=0, help="Optional cap for smoke runs. 0 scores the full corpus.")
+    r.add_argument("--max-seconds", type=int, default=0,
+                   help="Wall-clock budget. When exceeded, write a partial report and exit 0. 0 = no budget.")
+    r.add_argument("--resume", default="",
+                   help="Existing run directory. Cases whose result.json already exists are reused.")
+    r.add_argument("--case-timeout", type=int, default=120,
+                   help="Per-case timeout in seconds for the aiv-cli subprocess. 0 disables the timeout.")
 
     args = p.parse_args()
     if args.cmd == "discover":

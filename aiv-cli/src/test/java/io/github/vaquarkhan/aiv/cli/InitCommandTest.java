@@ -124,7 +124,8 @@ class InitCommandTest {
         Set<String> expected = Set.of(
                 "syntax", "invariant", "dependency", "package-existence", "test-adequacy", "security",
                 "design", "density", "cohesion", "duplication", "doc-integrity", "pr-metadata",
-                "license-header", "external", "rules", "jev", "review-routing", "change-policy");
+                "license-header", "external", "rules", "jev", "review-routing", "change-policy",
+                "deadcode", "build-smell", "tangled-change", "review-effort", "change-category");
         var parser = new io.github.vaquarkhan.aiv.cli.config.YamlConfigProvider();
         for (String name : List.of("minimal", "java-ci", "agent-paste-strict", "asf", "airflow", "oss-maintainer")) {
             try (InputStream in = InitCommand.class.getResourceAsStream("/presets/" + name + "/config.yaml")) {
@@ -133,7 +134,7 @@ class InitCommandTest {
                 var gates = parser.parse(yaml).getGates();
                 Set<String> ids = gates.stream().map(g -> g.getId()).collect(Collectors.toSet());
                 assertEquals(expected, ids, "preset gate ids: " + name);
-                assertEquals(18, gates.size(), "each gate appears exactly once: " + name);
+                assertEquals(23, gates.size(), "each gate appears exactly once: " + name);
                 if ("oss-maintainer".equals(name)) {
                     assertTrue(parser.parse(yaml).findGate("review-routing").orElseThrow().isEnabled());
                     assertTrue(parser.parse(yaml).findGate("change-policy").orElseThrow().isEnabled());

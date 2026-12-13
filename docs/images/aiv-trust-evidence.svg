@@ -1,35 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" font-family="Segoe UI,Arial,sans-serif">
-<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#475569"/></marker></defs>
-<rect width="1200" height="520" fill="#FFFFFF"/>
-<text x="40" y="48" font-size="28" font-weight="700" fill="#0B132B">From untrusted change to defensible evidence</text>
-<text x="40" y="76" font-size="15" fill="#475569">The policy used by the gate cannot be replaced during the run</text>
-<rect x="40" y="130" width="180" height="120" rx="12" fill="#FEECEC" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="130.0" y="157" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Untrusted change</text>
-<text x="130.0" y="180" text-anchor="middle" font-size="12" fill="#475569">Git diff or strict JSON</text>
-<text x="130.0" y="198" text-anchor="middle" font-size="12" fill="#475569">source workspace</text>
-<line x1="220" y1="190" x2="280" y2="190" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="285" y="130" width="180" height="120" rx="12" fill="#DFF7F2" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="375.0" y="157" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Trusted policy</text>
-<text x="375.0" y="180" text-anchor="middle" font-size="12" fill="#475569">base commit</text>
-<text x="375.0" y="198" text-anchor="middle" font-size="12" fill="#475569">complete .aiv tree</text>
-<line x1="465" y1="190" x2="525" y2="190" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="530" y="130" width="180" height="120" rx="12" fill="#DFF7F2" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="620.0" y="157" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Frozen snapshot</text>
-<text x="620.0" y="180" text-anchor="middle" font-size="12" fill="#475569">regular Git blobs only</text>
-<text x="620.0" y="198" text-anchor="middle" font-size="12" fill="#475569">no ignored extras / symlinks</text>
-<line x1="710" y1="190" x2="770" y2="190" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="775" y="130" width="180" height="120" rx="12" fill="#E8F1FF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="865.0" y="157" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Verdict</text>
-<text x="865.0" y="180" text-anchor="middle" font-size="12" fill="#475569">hard + advisory</text>
-<text x="865.0" y="198" text-anchor="middle" font-size="12" fill="#475569">request + policy digest</text>
-<line x1="955" y1="190" x2="1015" y2="190" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="1020" y="130" width="180" height="120" rx="12" fill="#FFF4D6" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="1110.0" y="157" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Audit anchor</text>
-<text x="1110.0" y="180" text-anchor="middle" font-size="12" fill="#475569">OS-locked hash chain</text>
-<text x="1110.0" y="198" text-anchor="middle" font-size="12" fill="#475569">external head verification</text>
-<rect x="165" y="325" width="870" height="100" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="600.0" y="352" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Evidence binding</text>
-<text x="600.0" y="375" text-anchor="middle" font-size="12" fill="#475569">SHA-256(request bytes + canonical config + exact frozen sidecar bytes + resolved policy commit)</text>
-<text x="600.0" y="393" text-anchor="middle" font-size="12" fill="#475569">Same captured inputs produce the same local verdict; external registry/tool/model dependencies are declared.</text>
-<text x="600" y="475" text-anchor="middle" font-size="14" font-weight="700" fill="#0F766E">No time-of-check / time-of-use gap: gates and evidence consume the same frozen bytes.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 340" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">Trusted policy flow</title>
+  <desc id="desc">An untrusted change is judged by policy pinned to one base commit, frozen for the run, and recorded in the evidence digest.</desc>
+  <rect width="980" height="340" rx="18" fill="#f8fafc"/>
+  <text x="28" y="42" font-size="28" font-weight="700" fill="#0f172a">The change cannot rewrite its own rules</text>
+  <text x="28" y="70" font-size="16" fill="#475569">Policy comes from one commit on the protected branch.</text>
+
+  <g text-anchor="middle">
+    <rect x="28" y="104" width="206" height="150" rx="16" fill="#ffffff" stroke="#b91c1c" stroke-width="2"/>
+    <circle cx="131" cy="136" r="16" fill="#fef2f2"/>
+    <text x="131" y="141" font-size="15" font-weight="700" fill="#991b1b">1</text>
+    <text x="131" y="176" font-size="16" font-weight="700" fill="#991b1b">Untrusted change</text>
+    <text x="131" y="206" font-size="15" fill="#0f172a">Git diff or JSON</text>
+    <text x="131" y="230" font-size="15" fill="#0f172a">source workspace</text>
+
+    <rect x="266" y="104" width="206" height="150" rx="16" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+    <circle cx="369" cy="136" r="16" fill="#eff6ff"/>
+    <text x="369" y="141" font-size="15" font-weight="700" fill="#1e3a8a">2</text>
+    <text x="369" y="176" font-size="16" font-weight="700" fill="#1e3a8a">Pin policy</text>
+    <text x="369" y="206" font-size="15" fill="#0f172a">one base commit</text>
+    <text x="369" y="230" font-size="15" fill="#0f172a">complete .aiv tree</text>
+
+    <rect x="504" y="104" width="206" height="150" rx="16" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+    <circle cx="607" cy="136" r="16" fill="#ecfdf5"/>
+    <text x="607" y="141" font-size="15" font-weight="700" fill="#115e59">3</text>
+    <text x="607" y="176" font-size="16" font-weight="700" fill="#115e59">Freeze it</text>
+    <text x="607" y="206" font-size="15" fill="#0f172a">Git blobs only</text>
+    <text x="607" y="230" font-size="15" fill="#0f172a">no symlink policy</text>
+
+    <rect x="742" y="104" width="210" height="150" rx="16" fill="#ffffff" stroke="#d9480f" stroke-width="2"/>
+    <circle cx="847" cy="136" r="16" fill="#fff7ed"/>
+    <text x="847" y="141" font-size="15" font-weight="700" fill="#9a3412">4</text>
+    <text x="847" y="176" font-size="16" font-weight="700" fill="#9a3412">Bind evidence</text>
+    <text x="847" y="206" font-size="15" fill="#0f172a">request and policy</text>
+    <text x="847" y="230" font-size="15" fill="#0f172a">and policy commit</text>
+  </g>
+
+  <g stroke="#64748b" stroke-width="3">
+    <path d="M234 179 H258"/>
+    <path d="M472 179 H496"/>
+    <path d="M710 179 H734"/>
+  </g>
+  <polygon points="266,179 254,172 254,186" fill="#64748b"/>
+  <polygon points="504,179 492,172 492,186" fill="#64748b"/>
+  <polygon points="742,179 730,172 730,186" fill="#64748b"/>
+
+  <text x="28" y="292" font-size="15" fill="#334155">Strict mode refuses a missing policy, or a live .aiv tree that differs from the pinned commit.</text>
+  <text x="28" y="316" font-size="14" fill="#64748b">The verdict records the same policy commit that the gates used.</text>
 </svg>

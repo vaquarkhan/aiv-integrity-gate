@@ -1,0 +1,198 @@
+{
+  "schema_version": 3,
+  "aiv_cli_version": "2.0.0",
+  "doctor_mode": false,
+  "passed": true,
+  "notices": [],
+  "gates": [
+    {
+      "id": "invariant",
+      "result_key": "invariant:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "AI edit-artifact / elision marker found in dags/demo_pipeline.py",
+      "findings": [
+        {
+          "rule_id": "invariant.ai-edit-artifact",
+          "file": "dags/demo_pipeline.py",
+          "start_line": 1,
+          "message": "AI edit-artifact / elision marker found in dags/demo_pipeline.py"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "result_key": "security:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "pr-metadata",
+      "result_key": "pr-metadata:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "Title is too short to describe the change (needs at least 3 words)",
+      "findings": [
+        {
+          "rule_id": "pr-metadata.title-too-short",
+          "file": "PR",
+          "start_line": 1,
+          "message": "Title is too short to describe the change (needs at least 3 words)"
+        }
+      ]
+    },
+    {
+      "id": "test-adequacy",
+      "result_key": "test-adequacy:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "Production file changed with no test in this change and no conventional test found (expected one of: demo_pipelinetest, demo_pipelinetests, testdemo_pipeline, demo_pipelineit, demo_pipelinespec, demo_pipelinetestcase, test_demo_pipeline, demo_pipeline_test, demo_pipeline_spec, demo_pipeline.test, demo_pipeline.spec)",
+      "findings": [
+        {
+          "rule_id": "test-adequacy.missing-tests",
+          "file": "dags/demo_pipeline.py",
+          "start_line": 1,
+          "message": "Production file changed with no test in this change and no conventional test found (expected one of: demo_pipelinetest, demo_pipelinetests, testdemo_pipeline, demo_pipelineit, demo_pipelinespec, demo_pipelinetestcase, test_demo_pipeline, demo_pipeline_test, demo_pipeline_spec, demo_pipeline.test, demo_pipeline.spec)"
+        }
+      ]
+    },
+    {
+      "id": "duplication",
+      "result_key": "duplication:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "package-existence",
+      "result_key": "package-existence:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "external",
+      "result_key": "external:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "ruff-airflow: 0 findings",
+      "findings": []
+    },
+    {
+      "id": "rules",
+      "result_key": "rules:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "dag_id 'demo_pipeline' matches the placeholder pattern ^(example|test|my|sample|demo)_",
+      "findings": [
+        {
+          "rule_id": "rules.airflow.example-dag-id",
+          "file": "dags/demo_pipeline.py",
+          "start_line": 15,
+          "message": "dag_id 'demo_pipeline' matches the placeholder pattern ^(example|test|my|sample|demo)_"
+        }
+      ]
+    },
+    {
+      "id": "review-routing",
+      "result_key": "review-routing:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "tier=lite; default tier; lines=0; files=2",
+      "findings": [
+        {
+          "rule_id": "review-routing.tier",
+          "file": "(diff)",
+          "start_line": 1,
+          "message": "tier=lite; default tier; lines=0; files=2"
+        }
+      ]
+    },
+    {
+      "id": "deadcode",
+      "result_key": "deadcode:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "Commented-out code block (3 lines) added at dags/demo_pipeline.py:8",
+      "findings": [
+        {
+          "rule_id": "deadcode.commented-out-block",
+          "file": "dags/demo_pipeline.py",
+          "start_line": 8,
+          "message": "Commented-out code block (3 lines) added at dags/demo_pipeline.py:8"
+        }
+      ]
+    },
+    {
+      "id": "build-smell",
+      "result_key": "build-smell:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "Unpinned container base image on added line in Dockerfile",
+      "findings": [
+        {
+          "rule_id": "build-smell.unpinned-base-image",
+          "file": "Dockerfile",
+          "start_line": 1,
+          "message": "Unpinned container base image on added line in Dockerfile"
+        }
+      ]
+    },
+    {
+      "id": "tangled-change",
+      "result_key": "tangled-change:pass",
+      "partition": "pass",
+      "passed": true,
+      "blocks_ci": false,
+      "message": "OK",
+      "findings": []
+    },
+    {
+      "id": "review-effort",
+      "result_key": "review-effort:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "fast-track (27 changed lines across 2 files)",
+      "findings": [
+        {
+          "rule_id": "review-effort.fast-track",
+          "file": "(diff)",
+          "start_line": 1,
+          "message": "fast-track (27 changed lines across 2 files)"
+        }
+      ]
+    },
+    {
+      "id": "change-category",
+      "result_key": "change-category:advisory",
+      "partition": "advisory",
+      "passed": false,
+      "blocks_ci": false,
+      "message": "source-change",
+      "findings": [
+        {
+          "rule_id": "change-category.source-change",
+          "file": "(diff)",
+          "start_line": 1,
+          "message": "source-change"
+        }
+      ]
+    }
+  ]
+}

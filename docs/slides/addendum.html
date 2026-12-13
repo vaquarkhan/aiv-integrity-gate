@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck addendum: 5 new gates + demos | AIV Integrity Gate</title>
+<meta name="description" content="Text addendum to the AIV slide deck: the five gates added after the 18-gate deck (deadcode, build-smell, tangled-change, review-effort, change-category) and the ready-to-use Airflow and Iceberg demos.">
+<link rel="stylesheet" href="../assets/site.css?v=7">
+<style>
+  .ad-wrap { max-width: 900px; margin: 0 auto; padding: 8px 20px 60px; }
+  .ad-gate { background: var(--card); border: 1px solid var(--line); border-left: 8px solid var(--blue); border-radius: 12px; padding: 18px 22px; margin: 18px 0; }
+  .ad-gate.focus { border-left-color: var(--purple); }
+  .ad-gate.demos { border-left-color: var(--green); }
+  .ad-gate .eyebrow { font-family: var(--font); font-size: 12px; letter-spacing: .06em; font-weight: 700; color: var(--orange); text-transform: uppercase; margin: 0 0 4px; }
+  .ad-gate h2 { margin: 0 0 10px; font-size: 1.3rem; color: var(--navy); }
+  .ad-meta { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 12px; }
+  .ad-meta span { font-family: var(--font); font-size: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--slate, #475569); }
+  .ad-gate p { margin: 8px 0; }
+  .ad-gate code, .ad-gate pre { font-family: var(--mono); font-size: 13.5px; }
+  .ad-gate pre { background: #0b1f3a; color: #e6edf6; border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+  .ad-rules code { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  .ad-back { display: inline-block; margin: 6px 0 0; }
+</style>
+</head>
+<body class="aiv-has-chrome aiv-md">
+<script src="../assets/site-nav.js?v=4" data-depth="1" data-page="slides"></script>
+<main class="ad-wrap" role="main">
+
+  <p class="aiv-eyebrow">Slide deck &middot; addendum</p>
+  <h1>Five more gates, and the ready-to-use demos</h1>
+  <p class="aiv-lede">The main <a href="index.html">52-slide deck</a> was built when AIV shipped
+  <strong>18 gate ids</strong>. Five deterministic gates were added since, bringing the total to
+  <strong>23</strong>. This page is their one-page-each detail in text form, plus the new copy-and-run
+  demos. (The image deck will show these once its slide source is regenerated.)</p>
+
+  <div class="aiv-callout navy">
+    <strong>Where these fit on slide 13 ("gate ids, four jobs"):</strong>
+    <code>deadcode</code> and <code>build-smell</code> join <em>Change integrity</em>;
+    <code>review-effort</code>, <code>tangled-change</code> and <code>change-category</code> join
+    <em>Review focus</em>. All five are advisory and default-off: they report and label, they never block.
+  </div>
+
+  <!-- deadcode -->
+  <section class="ad-gate">
+    <p class="eyebrow">Gate 19 of 23 &middot; Change integrity</p>
+    <h2>deadcode: old code left commented out</h2>
+    <div class="ad-meta"><span>Posture: advisory</span><span>Default-off</span><span>Needs: nothing external</span></div>
+    <p>Flags a block of commented-out <em>source</em> added on the change. Agents and hurried edits often
+    comment code out "just in case" instead of deleting it; it is dead weight a reviewer still has to read.
+    Only runs of commented code at or above the threshold are reported, not ordinary prose comments.</p>
+    <p class="ad-rules"><strong>Rule id:</strong> <code>deadcode.commented-out-block</code> &nbsp;
+       <strong>Config:</strong> <code>min_lines</code> (default 3)</p>
+<pre>- id: deadcode
+  enabled: true
+  severity: warn
+  config:
+    min_lines: 3</pre>
+  </section>
+
+  <!-- build-smell -->
+  <section class="ad-gate">
+    <p class="eyebrow">Gate 20 of 23 &middot; Change integrity</p>
+    <h2>build-smell: non-reproducible build edits</h2>
+    <div class="ad-meta"><span>Posture: advisory</span><span>Default-off</span><span>Needs: nothing external</span></div>
+    <p>Scans added lines in build and container files for two objective smells: an absolute hardcoded path
+    (a developer's machine leaking into the build) and an unpinned <code>:latest</code> base image
+    (a build that cannot be reproduced tomorrow).</p>
+    <p class="ad-rules"><strong>Rule ids:</strong> <code>build-smell.hardcoded-path</code>,
+       <code>build-smell.unpinned-base-image</code> &nbsp; <strong>Config:</strong> none</p>
+<pre>- id: build-smell
+  enabled: true
+  severity: warn</pre>
+  </section>
+
+  <!-- tangled-change -->
+  <section class="ad-gate focus">
+    <p class="eyebrow">Gate 21 of 23 &middot; Review focus</p>
+    <h2>tangled-change: one PR that sprawls across unrelated areas</h2>
+    <div class="ad-meta"><span>Posture: advisory</span><span>Default-off</span><span>Never blocks alone</span></div>
+    <p>Buckets every changed path into categories (source, test, docs, build, ci, config, other) and flags
+    a change that touches more than the allowed number of them &mdash; the "42-file small fix" pattern a
+    reviewer should ask the author to split (see slide 46 in the deck).</p>
+    <p class="ad-rules"><strong>Rule id:</strong> <code>tangled-change.many-categories</code> &nbsp;
+       <strong>Config:</strong> <code>max_categories</code> (default 3)</p>
+<pre>- id: tangled-change
+  enabled: true
+  severity: warn
+  config:
+    max_categories: 3</pre>
+  </section>
+
+  <!-- review-effort -->
+  <section class="ad-gate focus">
+    <p class="eyebrow">Gate 22 of 23 &middot; Review focus</p>
+    <h2>review-effort: a size band to order the queue</h2>
+    <div class="ad-meta"><span>Posture: advisory</span><span>Default-off</span><span>Routing signal</span></div>
+    <p>Classifies the change as fast-track, standard, or high-effort from lines and files changed, so a
+    maintainer can clear small/safe PRs quickly and reserve attention for the big ones. The queue's
+    priority floor.</p>
+    <p class="ad-rules"><strong>Rule ids:</strong> <code>review-effort.fast-track</code>,
+       <code>review-effort.high-effort</code> &nbsp; <strong>Config:</strong>
+       <code>high_lines</code> (400), <code>high_files</code> (20), <code>small_lines</code> (20),
+       <code>small_files</code> (3)</p>
+<pre>- id: review-effort
+  enabled: true
+  severity: warn
+  config:
+    high_lines: 400
+    high_files: 20
+    small_lines: 20
+    small_files: 3</pre>
+  </section>
+
+  <!-- change-category -->
+  <section class="ad-gate focus">
+    <p class="eyebrow">Gate 23 of 23 &middot; Review focus</p>
+    <h2>change-category: bucket the PR so a human picks what is worth their time</h2>
+    <div class="ad-meta"><span>Posture: advisory</span><span>Default-off</span><span>Needs: PR title</span></div>
+    <p>Classifies the change into one category (feature, fix, docs, test, refactor, perf, formatting,
+    chore-build, or source-change) from the files touched and the PR title. Feeds the triage queue: a team
+    decides which categories are worth review time first. Reads the title from <code>AIV_PR_TITLE</code>
+    or the <code>pr_title</code> config key.</p>
+    <p class="ad-rules"><strong>Rule id:</strong> <code>change-category.&lt;category&gt;</code>
+       (e.g. <code>change-category.fix</code>) &nbsp; <strong>Config:</strong> <code>pr_title</code>,
+       <code>review_categories</code></p>
+<pre>- id: change-category
+  enabled: true
+  severity: warn
+  config:
+    review_categories: [feature, fix, perf]</pre>
+  </section>
+
+  <!-- demos -->
+  <section class="ad-gate demos">
+    <p class="eyebrow">Adopt in five minutes</p>
+    <h2>Ready-to-use demos: copy a config, run one command</h2>
+    <p><strong>Airflow (Python)</strong> &mdash; drop-in <code>.aiv/config.yaml</code>, Java-only gates off,
+    the airflow rule pack and ruff on. <code>demos/airflow/</code>.</p>
+    <p><strong>Iceberg (Java, ASF)</strong> &mdash; drop-in <code>.aiv/config.yaml</code>, Java-aware gates
+    plus the Apache license-header check. <code>demos/iceberg/</code>.</p>
+    <p><strong>One command</strong> &mdash; <code>./run-demo.sh</code> (or <code>.ps1</code>) scores a
+    bundled slop PR offline in about a minute; <code>demo-report.json</code> holds the evidence. Both
+    configs explicitly list all 23 gates. Full step-by-step tutorials ship in each demo's README, and the
+    cross-project tour is on the <a href="../DEMOS/">Demos page</a>.</p>
+  </section>
+
+  <a class="aiv-btn ad-back" href="index.html">&larr; Back to the 52-slide deck</a>
+
+</main>
+<footer class="aiv-footer">AIV Integrity Gate &middot;
+<a href="https://github.com/vaquarkhan/aiv-integrity-gate">source</a> &middot;
+Not affiliated with the Apache Software Foundation</footer>
+</body>
+</html>

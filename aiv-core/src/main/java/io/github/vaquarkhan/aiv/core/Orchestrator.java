@@ -317,7 +317,8 @@ public final class Orchestrator {
      */
     private static final java.util.Set<String> DEFAULT_OFF_GATES =
             java.util.Set.of("doc-integrity", "security", "license-header", "pr-metadata", "external", "rules", "jev",
-                    "review-routing", "change-policy");
+                    "review-routing", "change-policy", "deadcode", "build-smell", "tangled-change",
+                    "review-effort", "change-category");
 
     private boolean isGateEnabled(String gateId, AIVConfig config, List<ChangedFile> filteredFiles) {
         boolean enabled = config.getGates().stream()

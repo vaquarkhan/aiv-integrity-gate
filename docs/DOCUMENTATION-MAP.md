@@ -4,9 +4,9 @@ This map separates authored product guidance from examples, benchmark evidence, 
 
 ## Start here
 
-1. [README](../README.md): product overview and entry points.
+1. [README](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/README.md): product overview and entry points.
 2. [Quick start](TUTORIAL.md): build, choose a profile, run locally/strictly.
-3. [Hello World](HELLO-WORLD.md): exercise all 16 gates one by one.
+3. [Hello World](HELLO-WORLD.md): exercise all 23 gates one by one.
 4. [Gate map](GATES.md): open one gate.
 5. [Module adoption guide](MODULE-ADOPTION-GUIDE.md): mandatory/optional modules and profiles.
 6. [Architecture](ARCHITECTURE.md): eight PNG figures with detailed explanations.
@@ -24,7 +24,10 @@ This map separates authored product guidance from examples, benchmark evidence, 
 | [PRE-COMMIT.md](PRE-COMMIT.md) | commit-time workflow |
 | [MCP.md](MCP.md) | strict verify contract |
 | [AIDLC.md](AIDLC.md) | AI-DLC plugin/sensors |
-| [EVIDENCE-AND-PROPOSALS.md](EVIDENCE-AND-PROPOSALS.md) | audit/report/proposal commands |
+| [EVIDENCE-AND-PROPOSALS.md](EVIDENCE-AND-PROPOSALS.md) | audit/report/proposal commands and `aiv attest` |
+| [TRIAGE-PRODUCT.md](TRIAGE-PRODUCT.md) | pull-request policy replay contract |
+| [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md) | snapshot, replay, readiness, and approved label apply |
+| [../AGENTS.md](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/AGENTS.md) | contributor-agent pre-PR `aiv verify` instructions |
 | [CI-SNIPPETS.md](CI-SNIPPETS.md) | non-GitHub CI examples |
 | [PLUGIN-SECURITY.md](PLUGIN-SECURITY.md) | security gate operations |
 | [WHY-NOT-PMD-SEMGREP.md](WHY-NOT-PMD-SEMGREP.md) | complementary tool positioning |
@@ -36,15 +39,15 @@ This map separates authored product guidance from examples, benchmark evidence, 
 | [ARCHITECTURE.md](ARCHITECTURE.md) | full system/module/runtime/trust/integration design |
 | [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md) | build, tests, new gates |
 | [MAVEN-VERSION.md](MAVEN-VERSION.md) | version and artifact coordinates |
-| [../aiv-api/README.md](../aiv-api/README.md) | model/port contract |
-| `../aiv-*/README.md` | detailed guide for each of 24 child modules |
+| [../aiv-api/README.md](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-api/README.md) | model/port contract |
+| `../aiv-*/README.md` | detailed guide for each of 31 child modules |
 
 ## Narrative and diagrams
 
 | Artifact | Purpose |
 |----------|---------|
 | [Technical article](blog/AIV-VERIFIABLE-CHANGE.md) | long-form technical narrative |
-| [images/](images/) | architecture and gate diagrams used by the docs |
+| [images/](https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/docs/images) | architecture and gate diagrams used by the docs |
 
 ## Evidence and review records
 
@@ -73,9 +76,9 @@ Files under benchmark `results/` directories are generated evidence. They should
 
 ```bash
 python scripts/validate-docs.py
-python docs/images/validate_visuals.py
+python scripts/validate-presets.py
 ```
 
-The doc validator checks all local Markdown links, all 24 module READMEs, prohibited punctuation, stale image references, and minimum module-guide sections.
+The doc validator checks all local Markdown links, every `aiv-*` module README, prohibited punctuation, stale image references, and minimum module-guide sections. The preset validator checks that shipped presets name the current gate ids.
 
 **Author:** Viquar Khan

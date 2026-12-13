@@ -2,7 +2,7 @@
 
 ## Single source of truth
 
-The release **version** is the `<version>` element in the reactor root [`pom.xml`](../pom.xml) (parent artifact `aiv-gate`, currently under the `<project>` element).
+The release **version** is the `<version>` element in the reactor root [`pom.xml`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/pom.xml) (parent artifact `aiv-gate`, currently under the `<project>` element).
 
 Every consumer-facing example that pins a numeric release (download URL, composite action `aiv-version`, `scripts/install-aiv.sh`, CI snippets) should use **that same string**.
 
@@ -20,7 +20,7 @@ https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/<version>/aiv-cli-<v
 io.github.vaquarkhan:aiv-cli:<version>
 ```
 
-Replace `<version>` with the reactor root `<version>` (for example `2.0`).
+Replace `<version>` with the reactor root `<version>` (for example `3.0.0`).
 
 ## Resolve `<version>` from a Git clone
 
@@ -30,7 +30,7 @@ Using Maven (from the repository root):
 mvn -q -DforceStdout help:evaluate -Dexpression=project.version -f pom.xml
 ```
 
-Or use [`scripts/print-maven-version.sh`](../scripts/print-maven-version.sh), which runs the same command against the root POM next to the script.
+Or use [`scripts/print-maven-version.sh`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/scripts/print-maven-version.sh), which runs the same command against the root POM next to the script.
 
 Example: download the CLI JAR using the resolved version on Linux or macOS:
 
@@ -42,7 +42,7 @@ curl -fsSL -o aiv-cli.jar \
 
 ## Composite GitHub Action
 
-[`action.yml`](../action.yml) input **`aiv-version`** defaults to the current release line. When you publish a new Maven release, update that default (and any hardcoded URLs in your own workflows) so it matches the root POM `<version>`.
+[`action.yml`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/action.yml) input **`aiv-version`** defaults to the current release line. When you publish a new Maven release, update that default (and any hardcoded URLs in your own workflows) so it matches the root POM `<version>`.
 
 ## Related
 

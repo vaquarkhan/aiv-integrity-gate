@@ -14,7 +14,9 @@ if (-not $ver -or $ver -match '[<>\s]' -or $ver -notmatch '^[0-9]') {
 $path = Join-Path $Root 'action.yml'
 $text = [System.IO.File]::ReadAllText($path)
 $pattern = "(?ms)(^\s+aiv-version:\s*\r?\n\s+description:.*?\r?\n\s+required:.*?\r?\n\s+default: ')([^']*)(')"
+if (-not [regex]::IsMatch($text, $pattern)) { throw 'Could not find aiv-version default block in action.yml' }
 $newText = [regex]::Replace($text, $pattern, "`${1}$ver`${3}")
-if ($newText -eq $text) { throw 'Could not find aiv-version default block in action.yml' }
-[System.IO.File]::WriteAllText($path, $newText)
+if ($newText -ne $text) {
+    [System.IO.File]::WriteAllText($path, $newText)
+}
 Write-Host "action.yml: inputs.aiv-version default set to $ver"

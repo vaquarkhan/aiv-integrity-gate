@@ -1,4 +1,4 @@
-"""Verify that source and packaged AIV presets explicitly name all 18 gates."""
+"""Verify that source and packaged AIV presets explicitly name all 23 gates."""
 from pathlib import Path
 import sys
 
@@ -10,6 +10,7 @@ EXPECTED = {
     "syntax", "invariant", "dependency", "package-existence", "test-adequacy", "security",
     "design", "density", "cohesion", "duplication", "doc-integrity", "pr-metadata",
     "license-header", "external", "rules", "jev", "review-routing", "change-policy",
+    "deadcode", "build-smell", "tangled-change", "review-effort", "change-category",
 }
 errors = []
 
@@ -26,7 +27,7 @@ for name in NAMES:
         if len(ids) != len(set(ids)):
             errors.append(f"{path.relative_to(ROOT)}: duplicate gate ids")
         if set(ids) != EXPECTED:
-            errors.append(f"{path.relative_to(ROOT)}: expected exactly the 18 gate ids")
+            errors.append(f"{path.relative_to(ROOT)}: expected exactly the 23 gate ids")
         seen.append(ids)
     if seen[0] != seen[1]:
         errors.append(f"preset {name}: source and packaged gate order differs")

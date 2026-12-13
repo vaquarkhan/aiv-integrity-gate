@@ -2,7 +2,7 @@
 
 Use deterministic evidence first, then spend model/human judgement on a change that cleared the objective boundary.
 
-![AIV deployment topology](images/aiv-deployment-map.png)
+![AIV deployment topology](../images/aiv-deployment-map.svg)
 
 **Figure 1: CI is the trust boundary.** AIV pins/freeze policy, runs objective gates, and publishes machine evidence. A successful workflow can trigger an advisory model review. The model never changes the AIV verdict.
 

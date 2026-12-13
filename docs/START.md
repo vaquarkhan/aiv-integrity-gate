@@ -4,16 +4,62 @@ description: Deterministic evidence for agent-generated change.
 ---
 
 <div class="aiv-hero">
-  <p class="aiv-kicker">Start with the benchmark</p>
-  <p class="aiv-lede">Turn an untrusted change into a policy-bound, machine-readable verdict before detailed review.</p>
+  <p class="aiv-kicker">Start with the problem</p>
+  <p class="aiv-lede">A pull request should reach a reviewer only after the objectively broken parts have a checkable verdict. AIV does that check. A person still decides the merge.</p>
   <div class="aiv-actions">
-    <a class="aiv-btn aiv-btn-benchmark" href="airflow-benchmark/index.html">Open the benchmark</a>
-    <a class="aiv-btn" href="benchmark/index.html">Measured results</a>
-    <a class="aiv-btn" href="slides/index.html">Presentation deck</a>
+    <a class="aiv-btn aiv-btn-benchmark" href="index.html#problem">Read the problem</a>
+    <a class="aiv-btn" href="gates/index.html">See the 23 gates</a>
     <a class="aiv-btn" href="tutorials/index.html">Tutorials</a>
     <a class="aiv-btn" href="guide/index.html">All docs</a>
   </div>
 </div>
+
+## The problem
+
+Coding agents can open more changes than a reviewer can inspect. Some of those changes are broken in a way a machine can prove: a merge conflict left in the file, a pasted edit block, a test with no assertion, source that does not parse, or a credential on an added line. Other changes need judgment. If both kinds share one queue, reviewers spend time on defects that should already have a finding.
+
+AIV reports those checkable facts. It does not guess whether a model wrote the code.
+
+## What AIV is
+
+AIV is a Java 17 command-line gate. The same engine runs locally, in CI, and from an agent. It reads the diff, freezes policy from the protected branch, runs the enabled gates, and returns one verdict. Hard findings can block CI. Review signals stay advisory unless the repository promotes them. AIV does not close the pull request.
+
+## Architecture
+
+1. Take the change between a base commit and the head commit.
+2. Pin `.aiv/` from one commit on the protected branch.
+3. Run the enabled gates against that frozen policy.
+4. Apply the repository severity, baseline, and suppressions.
+5. Publish one receipt: terminal text, JSON, and SARIF.
+
+![AIV complete architecture](../images/aiv-architecture.svg)
+
+**Figure 1: One engine, multiple delivery surfaces.** Developers, CI, agents, AI-DLC, and policy hosts call the same gate engine. AIV freezes policy before evaluation and publishes one result to human, machine, GitHub, and audit surfaces.
+
+![AIV immutable policy flow](../images/aiv-trust-evidence.svg)
+
+**Figure 2: The proposed change cannot replace its own rules.** AIV pins one policy commit, freezes its `.aiv` tree, evaluates against that snapshot, and binds the same commit and bytes into evidence and audit metadata.
+
+## The 23 gates
+
+The current product ships **23 gate ids**. Nine are on by default: `syntax`, `invariant`, `dependency`, `package-existence`, `test-adequacy`, `design`, `density`, `cohesion`, and `duplication`. Fourteen stay off until the repository enables them, including `security` and the five later advisory gates `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`.
+
+![AIV complete gate catalog](../images/aiv-gate-catalog.svg)
+
+**Figure 3: All 23 gates, grouped by evidence job.** Change-integrity and behavioral gates supply the strongest blocking candidates. Review-focus gates stay advisory. Triage and policy gates label or order the queue. They do not decide the merge. Every result carries a stable rule id and severity.
+
+Open [the gate page](gates/index.html) for the full list and a copy-paste config.
+
+## Try it
+
+1. [Tutorials](tutorials/index.html)
+2. [Hello World](HELLO-WORLD.md)
+3. [Airflow and Iceberg demos](DEMOS.md)
+4. [Deployment](DEPLOYMENT.md)
+
+## Benchmark
+
+Read the numbers after the product. AIV scored **2,098** stored patch files. **113** were blocked, **1,803** passed, and **182** could not be scored. **1,219** of those files are Apache Airflow patches. The separate **15,575** count is an Airflow metadata census with no patch bytes, so AIV did not score those rows.
 
 <div class="aiv-kpis">
   <a class="aiv-kpi hot" href="benchmark/index.html"><span class="num">2,098</span><span class="lbl">stored patch files executed</span></a>
@@ -22,36 +68,20 @@ description: Deterministic evidence for agent-generated change.
   <a class="aiv-kpi" href="benchmark/index.html"><span class="num">1,219</span><span class="lbl">Airflow patch files inside the 2,098-file run</span></a>
 </div>
 
-## Start here
+## Where to go next
 
 <div class="aiv-cards">
-  <a class="aiv-card hot" href="airflow-benchmark/index.html"><span class="step">Highlighted</span><h3>Open the benchmark</h3><p>The Airflow walkthrough. Screenshots, method, and what the full run measured.</p></a>
-  <a class="aiv-card hot" href="benchmark/index.html"><span class="step">Full run</span><h3>Measured results</h3><p>Every stored patch file scored by AIV. 2,098 files, not the 55-case subset.</p></a>
-  <a class="aiv-card" href="dashboard/index.html"><span class="step">Dashboard</span><h3>Run dashboard</h3><p>Sample data by default; switch to live AIV runs from GitHub Actions or a published report.</p></a>
-  <a class="aiv-card hot" href="slides/index.html"><span class="step">Slides</span><h3>Presentation deck</h3><p>52 slides: the problem, the end-to-end flow, every gate with its configuration, and the benchmark. PDF and PowerPoint downloads.</p></a>
-  <a class="aiv-card hot" href="tutorials/index.html"><span class="step">Start</span><h3>Tutorials index</h3><p>Ordered guides for first-time users. No downloads.</p></a>
-  <a class="aiv-card hot" href="guide/index.html"><span class="step">Docs</span><h3>All documentation</h3><p>Gates, config, deployment, architecture, and more.</p></a>
-  <a class="aiv-card" href="TUTORIAL/"><span class="step">Tutorial</span><h3>Quick start</h3><p>Install the gate and read a verdict on one change.</p></a>
+  <a class="aiv-card hot" href="tutorials/index.html"><span class="step">Start</span><h3>Tutorials</h3><p>Ordered guides for a first run.</p></a>
+  <a class="aiv-card hot" href="gates/index.html"><span class="step">Gates</span><h3>All 23 gates</h3><p>What each gate checks, and a config you can copy.</p></a>
+  <a class="aiv-card" href="DEMOS/"><span class="step">Demos</span><h3>Airflow and Iceberg</h3><p>Ready configs and a sample run.</p></a>
+  <a class="aiv-card" href="ARCHITECTURE/"><span class="step">Design</span><h3>Architecture</h3><p>One engine, the delivery surfaces, and how policy is pinned.</p></a>
+  <a class="aiv-card" href="benchmark/index.html"><span class="step">Measured</span><h3>2,098-file run</h3><p>Every stored patch file scored by AIV.</p></a>
+  <a class="aiv-card" href="airflow-benchmark/index.html"><span class="step">Story</span><h3>Walkthrough</h3><p>Problem, dataset, method, catches, and proof.</p></a>
+  <a class="aiv-card" href="slides/index.html"><span class="step">Slides</span><h3>Presentation deck</h3><p>The earlier 18-gate deck, plus the addendum for the five later gates.</p></a>
+  <a class="aiv-card" href="guide/index.html"><span class="step">Docs</span><h3>All documentation</h3><p>Gates, config, deployment, and architecture.</p></a>
   <a class="aiv-card" href="HELLO-WORLD/"><span class="step">Tutorial</span><h3>Hello World</h3><p>Every gate, one by one, on a small example.</p></a>
-  <a class="aiv-card" href="GATES/"><span class="step">Docs</span><h3>One page per gate</h3><p>What each gate checks and how a finding is reported.</p></a>
-  <a class="aiv-card" href="ARCHITECTURE/"><span class="step">Docs</span><h3>Architecture</h3><p>One engine, the delivery surfaces, and how policy is pinned.</p></a>
+  <a class="aiv-card" href="dashboard/index.html"><span class="step">Dashboard</span><h3>Run dashboard</h3><p>Sample data by default, or live AIV runs.</p></a>
 </div>
-
-## Every evidence gate
-
-![AIV complete gate catalog](images/aiv-gate-catalog.png)
-
-**Figure 1: Sixteen gates, four jobs.** Change-integrity and behavioral gates supply objective blocking candidates. Review-focus gates remain advisory. Governance surfaces are opt-in or advisory. Every result carries stable rule ids and severity.
-
-![AIV complete architecture](images/aiv-architecture.png)
-
-**Figure 2: One engine, multiple delivery surfaces.** Developers, CI, agents, AI-DLC, and policy hosts call the same gate engine. AIV freezes policy before evaluation and publishes one result to human, machine, GitHub, and audit surfaces.
-
-## Trust the yardstick
-
-![AIV immutable policy flow](images/aiv-trust-evidence.png)
-
-**Figure 3: The proposed change cannot replace its own rules.** AIV pins one policy commit, freezes its `.aiv` tree, evaluates against that snapshot, and binds the same commit/bytes into evidence and audit metadata.
 
 ## Integrate
 
@@ -61,7 +91,8 @@ description: Deterministic evidence for agent-generated change.
   <a class="aiv-card" href="MCP/"><span class="step">Integrate</span><h3>Strict verify</h3><p>The machine-readable contract for agents and hosts.</p></a>
   <a class="aiv-card" href="AIDLC/"><span class="step">Integrate</span><h3>AI-DLC sensor</h3><p>Use the gate as a phase sensor or plugin.</p></a>
   <a class="aiv-card" href="DEVELOPER-CONFIGURATION/"><span class="step">Integrate</span><h3>Configuration</h3><p>Policy files, severities, and rule settings.</p></a>
-  <a class="aiv-card" href="EVIDENCE-AND-PROPOSALS/"><span class="step">Integrate</span><h3>Audit and proposals</h3><p>Evidence, reports, and proposal operations.</p></a>
+  <a class="aiv-card" href="EVIDENCE-AND-PROPOSALS/"><span class="step">Integrate</span><h3>Audit and proposals</h3><p>Evidence, reports, proposal operations, and voluntary attest.</p></a>
+  <a class="aiv-card" href="TRIAGE-REPLAY/"><span class="step">Integrate</span><h3>Triage replay</h3><p>Capture pull-request history, replay a policy, and label what is ready for review.</p></a>
 </div>
 
 ## Build and contribute

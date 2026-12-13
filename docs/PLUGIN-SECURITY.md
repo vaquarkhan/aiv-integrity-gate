@@ -52,6 +52,6 @@ The external result receives stable `external.gitleaks.*` ids and joins the same
 
 Add a fake known-format key on a branch, run against the base ref, confirm the expected `security.*` rule/file/line, remove it, and confirm the finding clears.
 
-Full algorithm/config/test details: [aiv-plugin-security README](../aiv-plugin-security/README.md). Profile advice: [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md).
+Full algorithm/config/test details: [aiv-plugin-security README](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-security/README.md). Profile advice: [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md).
 
 **Author:** Viquar Khan

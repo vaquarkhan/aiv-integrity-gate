@@ -47,6 +47,18 @@ java -jar aiv-cli.jar audit verify .aiv/audit/aiv.log --expect-head 1bd813b4...
 
 Exit `0` intact, `1` tampered or anchor mismatch. A retroactive edit, deletion or reordering is reported with the index of the first broken record.
 
+### Record a human review
+
+```bash
+java -jar aiv-cli.jar attest \
+  --audit-log .aiv/audit/aiv.log \
+  --evidence-digest sha256:... \
+  --statement "A human reviewed this change" \
+  --reviewer maintainer
+```
+
+`aiv attest` appends an `aiv-human-review/1` record bound to the `evidence_digest` from `aiv verify`. The record is voluntary and tamper-evident. It is not proof of identity and it does not detect which tool wrote the change. `--reviewer` is optional.
+
 ### Threat model, plainly
 
 The chain is `h_i = SHA256(h_(i-1) || record_i)`. Without an anchor it proves internal consistency only: someone with write access to the file can rewrite it and recompute every hash. It becomes tamper-evident when the head is kept somewhere the writer does not control: the CI job log, the PR comment (GitHub keeps comment edit history), a signed tag, or a transparency log. `--expect-head` checks against that anchor. The log is not encrypted and holds file paths and author emails; keep it where your CI keeps artifacts. Rekor or another transparency log is not integrated.
@@ -147,4 +159,4 @@ Shipped: `kip`, `flip`, `spip` (in `aiv-proposal/src/main/resources/proposal-tem
 
 ### Pilot
 
-Last 50 KIPs and last 30 FLIPs, October 2026, after one calibration pass on the same pages: 9 of 50 KIPs and 7 of 30 FLIPs have findings, and every finding was checked against the page. One KIP's sections each contain only "Thinking...". Details, including every false positive found and fixed, in [benchmarks/proposal-pilot/README.md](../benchmarks/proposal-pilot/README.md).
+Last 50 KIPs and last 30 FLIPs, October 2026, after one calibration pass on the same pages: 9 of 50 KIPs and 7 of 30 FLIPs have findings, and every finding was checked against the page. One KIP's sections each contain only "Thinking...". Details, including every false positive found and fixed, in [benchmarks/proposal-pilot/README.md](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/benchmarks/proposal-pilot/README.md).
