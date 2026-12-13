@@ -1,6 +1,6 @@
 # Module: `aiv-plugin-test-adequacy` (gate `test-adequacy`)
 
-This gate provides two distinct pieces of review evidence: added test functions must contain recognizable assertions, and production changes should be accompanied by a changed or conventionally named test.
+This gate provides three pieces of review evidence: added test functions must contain recognizable assertions, production changes should be accompanied by a changed or conventionally named test, and changed tests should mention a changed production symbol.
 
 ## Architecture role
 
@@ -15,6 +15,7 @@ Default-on mixed-severity gate. Assertion-free added tests are objective blocker
 5. Emit hard `assertion-free-test` findings.
 6. For changed production files, search changed files and a bounded workspace index for conventional test names.
 7. Emit advisory `missing-tests` evidence when no candidate exists.
+8. When tests also changed, emit advisory `unreferenced-change` if no changed test mentions a changed production symbol. This is lexical linkage, not coverage or mutation.
 
 ## Rule IDs
 
@@ -22,6 +23,8 @@ Default-on mixed-severity gate. Assertion-free added tests are objective blocker
 |------|---------|----------|
 | `test-adequacy.assertion-free-test` | added test function has no recognized assertion/expect/verify form | hard |
 | `test-adequacy.missing-tests` | production change has no changed or conventional workspace test | advisory |
+| `test-adequacy.unreferenced-change` | changed tests never mention a changed production symbol | advisory |
+| `test-adequacy.uncovered-change` | optional coverage report shows an added production line with zero hits | advisory |
 
 ## Configuration
 
@@ -33,10 +36,12 @@ gates:
     config:
       check_assertions: true
       require_tests: true
+      check_test_references: true
+      coverage_report: target/site/jacoco/jacoco.xml
       max_workspace_files: 20000
 ```
 
-`check_assertions` controls the hard check. `require_tests` controls missing-test advice. `max_workspace_files` bounds discovery and avoids scanning generated/vendor/build directories.
+`check_assertions` controls the hard check. `require_tests` controls missing-test advice. `check_test_references` controls the lexical linkage advice. `max_workspace_files` bounds discovery and avoids scanning generated/vendor/build directories.
 
 ## Examples
 
@@ -67,7 +72,7 @@ The gate can return a blocking assertion-free result and advisory missing-test e
 ## Interactions
 
 - `invariant.placeholder-test` catches explicit tautologies such as `assertTrue(true)`.
-- This gate checks assertion presence, not whether assertions are meaningful.
+- This gate checks assertion presence and lexical symbol mention, not whether assertions are meaningful or would fail without the change.
 - Build/mutation/coverage tools belong in `external` and provide deeper behavioral evidence.
 - AI-DLC full-request mode is required for authoritative production-plus-test context.
 

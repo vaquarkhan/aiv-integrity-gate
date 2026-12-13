@@ -87,6 +87,9 @@ public final class Main {
         if (args.length > 0 && "audit".equals(args[0])) {
             return EvidenceCommands.audit(tail(args), System.out, System.err);
         }
+        if (args.length > 0 && "attest".equals(args[0])) {
+            return EvidenceCommands.attest(tail(args), System.out, System.err);
+        }
         if (args.length > 0 && "report".equals(args[0])) {
             return EvidenceCommands.report(tail(args), System.out, System.err);
         }

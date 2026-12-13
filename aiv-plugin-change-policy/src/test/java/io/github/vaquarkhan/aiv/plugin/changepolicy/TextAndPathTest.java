@@ -121,6 +121,10 @@ class TextAndPathTest {
         assertFalse(MetaText.testsAddedClaim("- [ ] Added tests\nnothing else"), "unchecked template items claim nothing");
         assertFalse(MetaText.testsAddedClaim("Refactors the loop"));
         assertFalse(MetaText.testsAddedClaim("Happy to add tests if you want"), "an offer is not a claim");
+        assertTrue(MetaText.verificationMentioned("How was this tested? Ran pytest -q."));
+        assertTrue(MetaText.verificationMentioned("mvn test"));
+        assertFalse(MetaText.verificationMentioned("Added 22 test cases, all pass."));
+        assertFalse(MetaText.verificationMentioned(null));
         assertEquals(4, MetaText.testFunctions(List.of("def test_a():", "    async def test_b(x):", "@Test",
                 "func TestC(t *testing.T) {", "def helper():")));
         assertEquals(2, MetaText.testFunctions(List.of("it('works', () => {", "test.each([1])('x', () => {")));

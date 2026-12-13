@@ -77,10 +77,14 @@ Facts and operators are listed in the design doc section 4. Unknown facts or ope
 
 ## Built-in policies
 
-`oss-maintainer` ships 14 policies. All are `warn` except `mega-diff` (1,000+ changed files, `fail`,
+`oss-maintainer` ships 17 policies. All are `warn` except `mega-diff` (1,000+ changed files, `fail`,
 overridable), which never flagged a merged PR in the Airflow calibration. Size and shape policies:
 `mega-diff`, `over-budget`, `small-fix-huge-diff` (small-change title, 5,000+ total lines),
-`small-intent-large-diff`, `untested-source-change`, `large-new-code-unit` (new 500+ line file, 150+
+`small-intent-large-diff`, `untested-source-change`, `external-unlinked-source-change` (external author,
+200+ source lines, no linked issue; a link is not treated as proof the issue was accepted),
+`public-surface-small-intent` (small-intent title that adds public surface; ranks cost, does not decide worth),
+`missing-verification-note` (source change of 50+ lines with no verification language; a note is not a mutation check),
+`large-new-code-unit` (new 500+ line file, 150+
 line function or stub bodies). The `airflow` pack adds `commit-hygiene`; `strict-agent` makes the size
 and test policies blocking.
 

@@ -35,18 +35,35 @@ The integrity gate answers whether a single diff contains an objective defect. A
 separate maintainer question: **what would our PR policy have proposed for this queue, and would we trust
 it?**
 
-`aiv triage replay` reads a saved snapshot of PR and queue facts, then writes JSON and Markdown action
-proposals. It never reaches GitHub, invokes a model, reads credentials, comments, labels, drafts, closes,
-assigns, or reruns CI. This lets a team replay an open-PR cap, stale-draft timer, CI readiness rule,
-newcomer permission rule or CI-safety rule against historical data before it enables live automation.
+`aiv triage snapshot` is a read-only GitHub capture that writes `aiv-triage-snapshot/1`. `aiv triage replay`
+reads that saved snapshot and writes JSON and Markdown action proposals. Replay never reaches GitHub,
+invokes a model, reads credentials, comments, labels, drafts, closes, assigns, or reruns CI. Capture also
+never labels or closes a pull request. This lets a team replay an open-PR cap, stale-draft timer, CI
+readiness rule, newcomer permission rule or CI-safety rule against historical data before it enables live
+automation.
 
 ```bash
+java -jar aiv-cli.jar triage snapshot \
+  --repo owner/name \
+  --output triage-snapshot.json
+
 java -jar aiv-cli.jar triage replay \
   --input demos/triage/airflow-like-snapshot.json \
   --policy presets/triage/oss-maintainer.yaml \
   --output-json triage-result.json \
   --output-markdown triage-result.md
+
+java -jar aiv-cli.jar triage readiness \
+  --input aiv-report.json \
+  --output-json readiness.json
+
+java -jar aiv-cli.jar triage apply \
+  --input triage-result.json \
+  --repo owner/name \
+  --approve-labels
 ```
+
+Apply writes labels only. Close and draft proposals stay unapplied.
 
 The starter policy and demonstration are in this repository. Read the full [triage replay guide](docs/TRIAGE-REPLAY.md)
 and [product contract](docs/TRIAGE-PRODUCT.md) before using it with project history.

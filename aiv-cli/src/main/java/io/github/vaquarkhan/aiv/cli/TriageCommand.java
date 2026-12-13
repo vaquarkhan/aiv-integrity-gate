@@ -58,18 +58,27 @@ public final class TriageCommand {
     private static final Set<String> LABEL_KEYS = Set.of("ready", "needs_permission", "ci_safety");
     private static final Set<String> THRESHOLD_KEYS = Set.of("external_associations", "newcomer_prior_merged_prs",
             "newcomer_large_change_lines", "max_open_prs", "max_failing_open_prs", "stale_draft_days",
-            "behind_base_commits");
+            "behind_base_commits", "max_recent_prs", "recent_prs_hours");
     private static final Set<String> RULE_KEYS = Set.of("id", "enabled");
     private static final Set<String> RULE_IDS = Set.of("close-author-quality-violations", "hold-open-pr-limit", "close-stale-draft",
             "draft-required-ci-failure", "rebase-conflicted-or-stale-branch", "hold-unresolved-review",
             "hold-external-ci-definition-change", "hold-large-newcomer-without-accepted-issue",
-            "ready-for-maintainer-review");
+            "ready-for-maintainer-review", "hold-author-burst");
 
     private TriageCommand() {
     }
 
-    /** Executes {@code aiv triage replay}; exit code 0 means replay completed, never that a PR is ready. */
+    /** Executes {@code aiv triage replay} or {@code aiv triage snapshot}. Replay never claims a PR is ready. */
     public static int run(String[] args) {
+        if (args.length > 0 && "snapshot".equals(args[0])) {
+            return TriageSnapshotCommand.run(args, Main.GITHUB_ENV);
+        }
+        if (args.length > 0 && "readiness".equals(args[0])) {
+            return TriageReadinessCommand.run(args);
+        }
+        if (args.length > 0 && "apply".equals(args[0])) {
+            return TriageApplyCommand.run(args, Main.GITHUB_ENV);
+        }
         try {
             Args parsed = Args.parse(args);
             Snapshot snapshot = Snapshot.parse(readJson(parsed.input()));
@@ -92,19 +101,20 @@ public final class TriageCommand {
 
     static Result replay(Snapshot snapshot, Policy policy, Instant asOf) {
         List<Decision> decisions = new ArrayList<>();
+        Map<Long, Long> recent = recentCounts(snapshot, policy.recentPrsHours());
         for (PullRequest pr : snapshot.pullRequests()) {
-            decisions.add(evaluate(pr, policy, asOf));
+            decisions.add(evaluate(pr, policy, asOf, recent.get(pr.number())));
         }
         return new Result(snapshot, policy, asOf, decisions);
     }
 
-    private static Decision evaluate(PullRequest pr, Policy policy, Instant asOf) {
+    private static Decision evaluate(PullRequest pr, Policy policy, Instant asOf, Long recentPrs) {
         List<String> skipped = new ArrayList<>();
         List<Proposal> proposals = new ArrayList<>();
         boolean external = pr.author().association() != null && policy.externalAssociations().contains(pr.author().association());
         boolean newcomer = pr.author().priorMergedPrs() != null
                 && pr.author().priorMergedPrs() <= policy.newcomerPriorMergedPrs();
-        Map<String, Object> facts = facts(pr, external, newcomer, asOf);
+        Map<String, Object> facts = facts(pr, external, newcomer, asOf, recentPrs);
 
         if (!external) {
             return new Decision(pr.number(), facts, List.of(), List.of("external-contributor scope (author.association)"));
@@ -128,6 +138,18 @@ public final class TriageCommand {
                 proposals.add(proposal("hold-open-pr-limit", "hold-open-pr-limit", 2, "author.open_prs",
                         pr.author().openPrs(), "<= " + policy.maxOpenPrs(),
                         "Hold this PR because the author exceeds the configured open-PR limit."));
+                return new Decision(pr.number(), facts, proposals, skipped);
+            }
+        }
+
+        if (enabled(policy, "hold-author-burst")) {
+            if (missing(recentPrs, "author.recent_prs", skipped, "hold-author-burst")) {
+                // skipped recorded
+            } else if (recentPrs > policy.maxRecentPrs()) {
+                proposals.add(proposal("hold-author-burst", "hold-author-burst", 2, "author.recent_prs",
+                        recentPrs, "<= " + policy.maxRecentPrs(),
+                        "Hold this PR because the author opened more pull requests than the burst window allows. "
+                                + "This is a queue fact, not an authorship verdict."));
                 return new Decision(pr.number(), facts, proposals, skipped);
             }
         }
@@ -268,7 +290,39 @@ public final class TriageCommand {
         return new Proposal(rule, action, priority, Map.of("label", label), message);
     }
 
-    private static Map<String, Object> facts(PullRequest pr, boolean external, boolean newcomer, Instant asOf) {
+    static Map<Long, Long> recentCounts(Snapshot snapshot, long hours) {
+        Map<Long, Long> out = new LinkedHashMap<>();
+        long window = Duration.ofHours(hours).toSeconds();
+        List<PullRequest> prs = snapshot.pullRequests();
+        for (PullRequest pr : prs) {
+            String login = pr.author().login();
+            if (login == null || pr.createdAt() == null) {
+                continue;
+            }
+            boolean incomplete = false;
+            long count = 0;
+            for (PullRequest other : prs) {
+                if (!login.equals(other.author().login())) {
+                    continue;
+                }
+                if (other.createdAt() == null) {
+                    incomplete = true;
+                    break;
+                }
+                long delta = Duration.between(other.createdAt(), pr.createdAt()).getSeconds();
+                if (delta >= 0 && delta <= window) {
+                    count++;
+                }
+            }
+            if (!incomplete) {
+                out.put(pr.number(), count);
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, Object> facts(PullRequest pr, boolean external, boolean newcomer, Instant asOf,
+                                            Long recentPrs) {
         Map<String, Object> facts = new LinkedHashMap<>();
         facts.put("pr.number", pr.number());
         facts.put("pr.draft", pr.draft());
@@ -277,6 +331,7 @@ public final class TriageCommand {
         facts.put("author.newcomer", newcomer);
         facts.put("author.prior_merged_prs", pr.author().priorMergedPrs());
         facts.put("author.open_prs", pr.author().openPrs());
+        facts.put("author.recent_prs", recentPrs);
         facts.put("author.failing_open_prs", pr.author().failingOpenPrs());
         if (pr.author().lastActivityAt() != null) {
             facts.put("author.days_since_activity", Duration.between(pr.author().lastActivityAt(), asOf).toDays());
@@ -346,8 +401,7 @@ public final class TriageCommand {
     record Args(Path input, Path policy, Path jsonOutput, Path markdownOutput, String asOf) {
         static Args parse(String[] args) {
             if (args.length == 0 || !"replay".equals(args[0])) {
-                throw new IllegalArgumentException("Usage: aiv triage replay --input <snapshot.json> --policy <policy.yaml> "
-                        + "--output-json <result.json> --output-markdown <result.md> [--as-of <RFC-3339>]");
+                throw new IllegalArgumentException(TriageSnapshotCommand.usage());
             }
             Path input = null, policy = null, json = null, markdown = null;
             String asOf = null;
@@ -390,7 +444,6 @@ public final class TriageCommand {
             String repository = nonBlank(root.get("repository"), "snapshot.repository");
             Instant capturedAt = parseInstant(nonBlank(root.get("captured_at"), "snapshot.captured_at"), "snapshot.captured_at");
             List<Object> values = requiredList(root.get("pull_requests"), "snapshot.pull_requests");
-            if (values.isEmpty()) throw new IllegalArgumentException("snapshot.pull_requests must not be empty");
             List<PullRequest> prs = new ArrayList<>();
             Set<Long> ids = new LinkedHashSet<>();
             for (int i = 0; i < values.size(); i++) {
@@ -488,7 +541,7 @@ public final class TriageCommand {
     record Policy(String name, String readyLabel, String needsPermissionLabel, String ciSafetyLabel,
                   Set<String> externalAssociations, long newcomerPriorMergedPrs, long newcomerLargeChangeLines,
                   long maxOpenPrs, long maxFailingOpenPrs, long staleDraftDays, long behindBaseCommits,
-                  Set<String> enabledRules, Object original) {
+                  long maxRecentPrs, long recentPrsHours, Set<String> enabledRules, Object original) {
         static Policy parse(Object raw) {
             Map<String, Object> root = requiredMap(raw, "policy");
             rejectUnknown(root, POLICY_KEYS, "policy");
@@ -521,7 +574,14 @@ public final class TriageCommand {
                     positiveLong(thresholds.get("max_open_prs"), "policy.thresholds.max_open_prs", false),
                     positiveLong(thresholds.get("max_failing_open_prs"), "policy.thresholds.max_failing_open_prs", false),
                     positiveLong(thresholds.get("stale_draft_days"), "policy.thresholds.stale_draft_days", false),
-                    positiveLong(thresholds.get("behind_base_commits"), "policy.thresholds.behind_base_commits", false), Set.copyOf(enabled), raw);
+                    positiveLong(thresholds.get("behind_base_commits"), "policy.thresholds.behind_base_commits", false),
+                    optionalPositive(thresholds.get("max_recent_prs"), "policy.thresholds.max_recent_prs", 8),
+                    optionalPositive(thresholds.get("recent_prs_hours"), "policy.thresholds.recent_prs_hours", 24),
+                    Set.copyOf(enabled), raw);
+        }
+
+        private static long optionalPositive(Object raw, String path, long dflt) {
+            return raw == null ? dflt : positiveLong(raw, path, false);
         }
 
         private static String label(Map<String, Object> labels, String key, String defaultValue) {

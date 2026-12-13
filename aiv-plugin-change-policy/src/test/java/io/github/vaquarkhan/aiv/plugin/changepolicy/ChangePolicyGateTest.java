@@ -99,6 +99,7 @@ class ChangePolicyGateTest {
             c.mod("src/m" + i + ".py", 20);
         }
         c.mod(".github/workflows/ci.yml", 1).mod("uv.lock", 50);
+        c.file("src/api.py", ChangedFile.ChangeType.MODIFIED, List.of("def public_entry():"), List.of());
         for (int i = 0; i < 3; i++) {
             c.file("fmt/f" + i + ".py", ChangedFile.ChangeType.MODIFIED, List.of("a = 1"), List.of("a=1"));
         }
@@ -119,14 +120,15 @@ class ChangePolicyGateTest {
         assertFalse(r.isPassed());
         assertFalse(r.blocksCi(), "pack policies are advisory");
         assertEquals(List.of("policy.over-budget", "policy.small-intent-large-diff", "policy.untested-source-change",
-                "policy.infra-with-source", "policy.ci-change-by-non-collaborator", "policy.lockfile-change",
-                "policy.formatting-churn", "policy.description-claims-mismatch", "policy.template-compliance",
-                "policy.disclosure-consistency", "policy.behind-base"), rules(r));
+                "policy.external-unlinked-source-change", "policy.public-surface-small-intent",
+                "policy.missing-verification-note", "policy.infra-with-source", "policy.ci-change-by-non-collaborator",
+                "policy.lockfile-change", "policy.formatting-churn", "policy.description-claims-mismatch",
+                "policy.template-compliance", "policy.disclosure-consistency", "policy.behind-base"), rules(r));
         assertTrue(r.getFindings().stream().allMatch(f -> f.getMessage().startsWith("[WARN] ") && f.getFilePath().equals("(diff)")));
-        assertTrue(r.getFindings().get(0).getMessage().contains("13 reviewable files > 5 (default)"), r.getFindings().get(0).getMessage());
-        assertTrue(r.getFindings().get(1).getMessage().contains("Title reads as 'typo' but 13 reviewable files"));
-        assertTrue(r.getFindings().get(10).getMessage().contains("300 commits behind"));
-        assertEquals("11 change policies matched (0 blocking)", r.getMessage());
+        assertTrue(r.getFindings().get(0).getMessage().contains("14 reviewable files > 5 (default)"), r.getFindings().get(0).getMessage());
+        assertTrue(r.getFindings().get(1).getMessage().contains("Title reads as 'typo' but 14 reviewable files"));
+        assertTrue(r.getFindings().get(13).getMessage().contains("300 commits behind"));
+        assertEquals("14 change policies matched (0 blocking)", r.getMessage());
     }
 
     @Test
@@ -147,19 +149,40 @@ class ChangePolicyGateTest {
         List<String> rules = rules(r);
         assertEquals("change-policy.override", rules.get(0));
         assertEquals("[POLICY-OVERRIDE] over-budget by label large-change-approved", r.getFindings().get(0).getMessage());
-        assertTrue(r.getFindings().get(2).getMessage().startsWith("[FAIL] 240 source lines changed"), r.getFindings().get(2).getMessage());
+        assertTrue(r.getFindings().get(2).getMessage().startsWith("[FAIL] 241 source lines changed"), r.getFindings().get(2).getMessage());
         assertTrue(r.getFindings().stream().anyMatch(f -> f.getMessage().equals("[POLICY-OVERRIDE] lockfile-change by label deps-ok")));
         assertFalse(rules.contains("policy.formatting-churn"));
         Finding note = r.getFindings().get(r.getFindings().size() - 1);
         assertEquals(ChangePolicyGate.FACTS_RULE, note.getRuleId());
-        assertTrue(note.getMessage().startsWith("{\"files.changed\":17,\"files.reviewable\":13,"), note.getMessage());
+        assertTrue(note.getMessage().startsWith("{\"files.changed\":18,\"files.reviewable\":14,"), note.getMessage());
         assertTrue(note.getMessage().contains("\"meta.labels\":[\"large-change-approved\",\"deps-ok\"]"));
         assertEquals("change-policy.override", rules.get(1), "small-intent-large-diff is overridable in the pack");
-        assertEquals("policy.infra-with-source", rules.get(3), "not overridable: the project-wide label does not apply");
-        assertTrue(r.getMessage().startsWith("7 change policies matched (1 blocking)"), r.getMessage());
+        assertEquals("change-policy.override", rules.get(3), "external-unlinked-source-change is overridable in the pack");
+        assertEquals("policy.public-surface-small-intent", rules.get(4), "not overridable: the project-wide label does not apply");
+        assertEquals("policy.infra-with-source", rules.get(6), "not overridable: the project-wide label does not apply");
+        assertTrue(r.getMessage().startsWith("9 change policies matched (1 blocking)"), r.getMessage());
         assertFalse(r.getAdvisoryRules().contains("policy.untested-source-change"));
         assertTrue(r.getAdvisoryRules().containsAll(List.of("policy.infra-with-source", ChangePolicyGate.OVERRIDE_RULE,
                 ChangePolicyGate.FACTS_RULE)), r.getAdvisoryRules().toString());
+    }
+
+    @Test
+    void linkedIssueOrMaintainerSkipsUnlinkedSourcePolicy() {
+        Change c = new Change().mod("src/a.py", 220);
+        Map<String, Object> external = new HashMap<>();
+        external.put("pr_title", "Fix retry");
+        external.put("pr_body", "The retry state was retained.");
+        external.put("pr_author_association", "CONTRIBUTOR");
+        GateResult unlinked = run(Map.of(), c, external, (ws, a) -> Optional.empty());
+        assertTrue(rules(unlinked).contains("policy.external-unlinked-source-change"), rules(unlinked).toString());
+        Map<String, Object> linked = new HashMap<>(external);
+        linked.put("pr_body", "Fixes #12. The retry state was retained.");
+        GateResult withIssue = run(Map.of(), c, linked, (ws, a) -> Optional.empty());
+        assertFalse(rules(withIssue).contains("policy.external-unlinked-source-change"));
+        Map<String, Object> maintainer = new HashMap<>(external);
+        maintainer.put("pr_author_association", "MEMBER");
+        GateResult member = run(Map.of(), c, maintainer, (ws, a) -> Optional.empty());
+        assertFalse(rules(member).contains("policy.external-unlinked-source-change"));
     }
 
     @Test
@@ -240,6 +263,7 @@ class ChangePolicyGateTest {
         assertEquals(true, f.get("meta.linked_issue"));
         assertEquals("none missing", f.get("template.missing_list"));
         assertEquals(false, f.get("claims.ai_disclosure_mismatch"));
+        assertEquals(false, f.get("claims.verification_mentioned"));
         assertEquals("feature", f.get("intent.class"));
 
         Map<String, Object> within = facts(Map.of(), new Change().mod("src/a.py", 1), Map.of("pr_body", "no claims"), GIT);
@@ -295,6 +319,12 @@ class ChangePolicyGateTest {
         assertEquals(0, f.get("code.large_new_files"), "171 lines is under the 500-line threshold");
         assertEquals(160, f.get("code.max_function_lines"));
         assertEquals(2, f.get("code.stub_functions"));
+        assertEquals(3, f.get("code.public_api_added"));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("def public_entry():", "def _private():")));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("public static void run() {")));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("export function start() {")));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("func Start() {")));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("pub fn start() {")));
         Change big = new Change().mod("src/a.py", 0);
         big.files.clear();
         big.file("src/huge.py", ChangedFile.ChangeType.ADDED, java.util.Collections.nCopies(500, "y = 1"), List.of())

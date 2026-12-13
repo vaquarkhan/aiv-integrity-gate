@@ -52,6 +52,33 @@ policies:
     action: warn
     overridable: true
     message: "{lines.source_changed} source lines changed with no test changes. Add or update tests, or explain why none are needed."
+  # Presence of a link is not proof the issue was accepted. Triage replay still checks
+  # issue.accepted when that fact is captured. This PR-time rule only asks for a linked issue.
+  - id: external-unlinked-source-change
+    when:
+      all:
+        - { fact: meta.author_tier, eq: external }
+        - { fact: meta.linked_issue, eq: false }
+        - { fact: lines.source_changed, gte: 200 }
+    action: warn
+    overridable: true
+    message: "External change touches {lines.source_changed} source lines with no linked issue. Link the issue this change addresses, or explain why none is needed."
+  # Ranks maintenance cost. A small-intent title that adds public surface is not auto-rejected.
+  - id: public-surface-small-intent
+    when:
+      all:
+        - { fact: intent.class, in: [typo, docs, fix, bump] }
+        - { fact: code.public_api_added, gte: 1 }
+    action: warn
+    message: "Title reads as '{intent.class}' but the diff adds {code.public_api_added} public surface symbol(s). This ranks review cost; a maintainer still decides whether the change is worth keeping."
+  # Presence of a verification note is not proof the command was run or that a new test fails without the change.
+  - id: missing-verification-note
+    when:
+      all:
+        - { fact: lines.source_changed, gte: 50 }
+        - { fact: claims.verification_mentioned, eq: false }
+    action: warn
+    message: "Source change of {lines.source_changed} lines does not say what was run or how it was tested. Name the command and the expected result. A note is not a mutation check."
   # CI definitions only. Calibration on Airflow showed build-infra (dev tooling, its tests) changes
   # routinely ride along with source changes in merged PRs, so build-infra is not part of this policy.
   - id: infra-with-source

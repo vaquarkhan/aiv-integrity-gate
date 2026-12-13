@@ -41,11 +41,16 @@ explicit GitHub permissions, human approval and replay precision evidence.
 ## CLI
 
 ```text
+aiv triage snapshot --repo <owner/name> --output <snapshot.json>
 aiv triage replay --input <snapshot.json> --policy <policy.yaml> \
   --output-json <result.json> --output-markdown <result.md> [--as-of <RFC-3339>]
+aiv triage readiness --input <aiv-report.json> --output-json <readiness.json>
+aiv triage apply --input <aiv-triage-result.json> --repo <owner/name> --approve-labels
 ```
 
-It accepts no gate-run or publication option. Any unknown option, missing required argument, duplicate
+Replay accepts no gate-run or publication option. Snapshot is read-only GitHub capture and never applies
+an action. Readiness writes a local label set from a gate report. Apply requires `--approve-labels` and
+applies only label proposals. Close and draft proposals are skipped. Any unknown option, missing required argument, duplicate
 argument, unsupported subcommand or invalid input returns exit code 2. A successful replay returns 0 even
 when it proposes a draft or close action, because it never changes a PR.
 
@@ -144,6 +149,9 @@ The evaluator processes each PR in this order. A terminal proposal suppresses lo
 | 7 | `hold-external-ci-definition-change` | external author changed CI definition | `require-maintainer-ci-approval` |
 | 8 | `hold-large-newcomer-without-accepted-issue` | newcomer, large change, no accepted issue | `require-maintainer-permission` |
 | 9 | `ready-for-maintainer-review` | external author and every readiness fact is supplied and clear | `mark-ready` |
+| 2 | `hold-author-burst` | external author, recent PR count above the burst window | `hold-author-burst` |
+
+`hold-author-burst` runs after the open-PR hold. The starter policy disables it until replay on that repository agrees with later maintainer outcomes. A burst hold is a queue fact. It is not an authorship verdict.
 
 An action is only a proposal. The Markdown output tells a maintainer what would happen but never sends it
 anywhere.

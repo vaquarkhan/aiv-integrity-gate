@@ -34,15 +34,24 @@ import java.util.Set;
  *   <li><b>{@code test-adequacy.missing-tests}</b> (advisory): a production source file was added or
  *   modified, no test file is part of the change, and no conventionally named test for it exists in the
  *   workspace. This is a prompt for the reviewer, never a block on its own.</li>
+ *   <li><b>{@code test-adequacy.unreferenced-change}</b> (advisory): production and test files both
+ *   changed, but no changed test mentions a changed production symbol. Lexical linkage only; it does
+ *   not prove the test would fail without the change.</li>
+ *   <li><b>{@code test-adequacy.uncovered-change}</b> (advisory): an optional coverage report shows
+ *   added production lines with zero hits. Missing or unreadable reports are skipped. Coverage is
+ *   not a mutation check.</li>
  * </ul>
  *
  * Config keys: {@code check_assertions} (default true), {@code require_tests} (default true),
+ * {@code check_test_references} (default true), {@code coverage_report} (optional path),
  * {@code max_workspace_files} (default 20000).
  */
 public final class TestAdequacyGate implements QualityGate {
 
     public static final String ID = "test-adequacy";
     static final String MISSING_RULE = "test-adequacy.missing-tests";
+    static final String UNREFERENCED_RULE = "test-adequacy.unreferenced-change";
+    static final String UNCOVERED_RULE = "test-adequacy.uncovered-change";
 
     private static final Set<String> SKIP_DIRS = Set.of(
             ".git", "node_modules", "target", "build", "dist", ".venv", "venv", "__pycache__", ".idea", "vendor");
@@ -58,6 +67,7 @@ public final class TestAdequacyGate implements QualityGate {
                 .map(g -> g.getConfig()).orElse(Map.of());
         boolean checkAssertions = bool(cfg.get("check_assertions"), true);
         boolean requireTests = bool(cfg.get("require_tests"), true);
+        boolean checkTestReferences = bool(cfg.get("check_test_references"), true);
         int maxFiles = intVal(cfg.get("max_workspace_files"), 20000);
 
         AddedLines added = AddedLines.parse(context.getDiff().getRawDiff());
@@ -104,6 +114,18 @@ public final class TestAdequacyGate implements QualityGate {
                             + "(expected one of: " + String.join(", ", candidates) + ")"));
         }
 
+        if (requireTests && checkTestReferences) {
+            Finding unreferenced = unreferencedChange(files);
+            if (unreferenced != null) {
+                soft.add(unreferenced);
+            }
+        }
+
+        CoverageIndex coverage = CoverageIndex.load(context.getWorkspace(), cfg.get("coverage_report"));
+        if (coverage != null) {
+            soft.addAll(uncoveredChange(files, added, coverage));
+        }
+
         if (!hard.isEmpty()) {
             List<Finding> all = new ArrayList<>(hard);
             all.addAll(soft);
@@ -113,6 +135,68 @@ public final class TestAdequacyGate implements QualityGate {
             return GateResult.advisory(ID, joinMessages(soft), soft);
         }
         return GateResult.pass(ID);
+    }
+
+    static List<Finding> uncoveredChange(List<ChangedFile> files, AddedLines added, CoverageIndex coverage) {
+        List<Finding> out = new ArrayList<>();
+        for (ChangedFile f : files) {
+            String path = f.getPath();
+            if (!TestPaths.isCodeFile(path) || TestPaths.isTestPath(path) || !TestPaths.isProductionCandidate(path)) {
+                continue;
+            }
+            Set<Integer> lines = added.addedLineNumbers(path);
+            if (lines.isEmpty()) {
+                continue;
+            }
+            Integer uncovered = null;
+            for (int line : lines) {
+                Integer hits = coverage.hits(path, line);
+                if (hits != null && hits == 0) {
+                    uncovered = line;
+                    break;
+                }
+            }
+            if (uncovered != null) {
+                out.add(Finding.atLine(UNCOVERED_RULE, path, uncovered,
+                        "Added production line " + uncovered + " has zero hits in the supplied coverage report. "
+                                + "Evidence tier: coverage artifact. This is not a mutation check."));
+            }
+        }
+        return out;
+    }
+
+    static Finding unreferencedChange(List<ChangedFile> files) {
+        Set<String> symbols = new HashSet<>();
+        List<ChangedFile> tests = new ArrayList<>();
+        String firstProduction = null;
+        for (ChangedFile f : files) {
+            String path = f.getPath();
+            if (!TestPaths.isCodeFile(path)) {
+                continue;
+            }
+            if (TestPaths.isTestPath(path)) {
+                tests.add(f);
+                continue;
+            }
+            if (!TestPaths.isProductionCandidate(path)) {
+                continue;
+            }
+            if (firstProduction == null) {
+                firstProduction = path;
+            }
+            symbols.addAll(TestSymbolIndex.symbols(path, f.getContent()));
+        }
+        if (tests.isEmpty() || symbols.isEmpty() || firstProduction == null) {
+            return null;
+        }
+        for (ChangedFile test : tests) {
+            if (TestSymbolIndex.mentionsAny(test.getContent(), symbols)) {
+                return null;
+            }
+        }
+        return Finding.atLine(UNREFERENCED_RULE, firstProduction, 1,
+                "Changed tests do not mention any changed production symbol ("
+                        + String.join(", ", symbols) + "). Lexical check only; this is not a mutation test.");
     }
 
     private static boolean intersects(Set<String> a, Set<String> b) {

@@ -2,6 +2,23 @@
 
 All notable changes to **AIV Integrity Gate** are documented here. Version numbers follow the Maven reactor (`aiv-gate` parent POM).
 
+## Unreleased
+
+### User-facing
+
+- **Review-readiness facts:** `change-policy` pack `oss-maintainer` now warns on an external change of 200+ source lines with no linked issue (`external-unlinked-source-change`). A linked issue is not treated as proof the issue was accepted.
+- **Test linkage:** `test-adequacy.unreferenced-change` (advisory) fires when production and test files both change and no changed test mentions a changed production symbol. Lexical only; not a mutation check.
+- **Triage capture:** `aiv triage snapshot` writes `aiv-triage-snapshot/1` from GitHub. Read-only; replay remains side-effect free.
+- **Preset:** `aiv init --preset oss-maintainer` enables advisory PR metadata, change-policy, and review-routing for high-volume queues. The preset asks change-policy for `Why` and `How was this tested` sections.
+- **Review-cost facts:** `oss-maintainer` warns on a small-intent title that adds public surface (`public-surface-small-intent`) and on a 50+ line source change whose description does not say what was run (`missing-verification-note`). Both stay advisory. A verification note is not a mutation check, and public surface does not decide whether the change is worth keeping.
+- **Coverage ingest:** optional `test-adequacy` `coverage_report` (JaCoCo XML or LCOV) emits advisory `test-adequacy.uncovered-change` when an added production line has zero hits. A missing report is skipped. This is coverage evidence, not a mutation check.
+- **Triage capture:** snapshot also records `author.prior_merged_prs` from GitHub search when that call succeeds. A failed search leaves the fact unset.
+- **Burst hold:** replay can propose `hold-author-burst` from snapshot timestamps. The starter policy keeps the rule disabled until a repository's replay agrees with maintainer outcomes. The hold is a queue fact, not an authorship verdict.
+- **Readiness labels:** `aiv triage readiness` maps a gate JSON report to `aiv:review-ready` or `aiv:needs-intent` / `aiv:needs-tests` / `aiv:needs-issue` / `aiv:needs-fix`. Local only.
+- **Label apply:** `aiv triage apply --approve-labels` applies only `add-label`, `remove-label`, and `mark-ready` from a replay result. Close, draft, and rebase proposals are skipped.
+- **Attestation:** `aiv attest` appends a voluntary human-review record bound to an `evidence_digest`. The record is tamper-evident. It is not an identity proof.
+- **Agent instructions:** `AGENTS.md` tells a contributor agent to run `aiv verify` before opening a pull request and to stop when the change is not review-ready.
+
 ## 2.0.0
 
 ### User-facing

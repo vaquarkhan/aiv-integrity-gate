@@ -35,7 +35,7 @@ class TestAdequacyGateTest {
             class FooTest {
               @Test
               void works() {
-                assertEquals(1, 1);
+                assertEquals(1, new Foo().value());
               }
             }
             """;
@@ -144,6 +144,55 @@ class TestAdequacyGateTest {
                 Map.of("check_assertions", "false"), "", files));
         assertFalse(onlySoft.blocksCi());
         assertFalse(onlySoft.isPassed());
+        GateResult noLink = new TestAdequacyGate().evaluate(ctx(ws,
+                Map.of("check_test_references", false), "", files));
+        assertTrue(noLink.blocksCi());
+        assertEquals(2, noLink.getFindings().size());
+    }
+
+    @Test
+    void changedTestsThatNeverMentionProductionSymbolsAreAdvisory(@TempDir Path ws) {
+        GateResult r = new TestAdequacyGate().evaluate(ctx(ws, Map.of(), "",
+                added("src/main/java/x/Widget.java", "class Widget { int n() { return 1; } }"),
+                added("src/test/java/x/WidgetTest.java", ASSERTING_TEST)));
+        assertFalse(r.isPassed());
+        assertFalse(r.blocksCi());
+        assertEquals(TestAdequacyGate.UNREFERENCED_RULE, r.getFindings().get(0).getRuleId());
+        assertTrue(r.getMessage().contains("Widget"));
+    }
+
+    @Test
+    void changedTestsThatMentionProductionSymbolsPass(@TempDir Path ws) {
+        String linked = """
+                class WidgetTest {
+                  @Test
+                  void works() {
+                    assertEquals(1, new Widget().n());
+                  }
+                }
+                """;
+        GateResult r = new TestAdequacyGate().evaluate(ctx(ws, Map.of(), "",
+                added("src/main/java/x/Widget.java", "class Widget { int n() { return 1; } }"),
+                added("src/test/java/x/WidgetTest.java", linked)));
+        assertTrue(r.isPassed());
+    }
+
+    @Test
+    void unreferencedCheckSkipsWhenNoSymbolsOrNoTests() {
+        assertNull(TestAdequacyGate.unreferencedChange(List.of(
+                added("src/main/java/x/Foo.java", "class Foo {}"))));
+        assertNull(TestAdequacyGate.unreferencedChange(List.of(
+                added("README.md", "# x"),
+                added("src/test/java/x/FooTest.java", ASSERTING_TEST))));
+        assertNull(TestAdequacyGate.unreferencedChange(List.of(
+                added("src/main/java/x/util.java", "class x {}"),
+                added("src/test/java/x/UtilTest.java", ASSERTING_TEST))));
+        assertFalse(TestSymbolIndex.mentionsAny(null, Set.of("Foo")));
+        assertFalse(TestSymbolIndex.mentionsAny("assert true", Set.of()));
+        assertFalse(TestSymbolIndex.mentions("x", null));
+        assertFalse(TestSymbolIndex.mentions(null, "Foo"));
+        assertTrue(TestSymbolIndex.symbols("a/Foo.java", null).contains("Foo"));
+        assertTrue(TestSymbolIndex.symbols("Main.java", "class Main {}").isEmpty());
     }
 
     @Test
@@ -385,6 +434,7 @@ class TestAdequacyGateTest {
             +++ b/x.py
             @@ -1 +1,2 @@
             +added
+            
              context
             +++ /dev/null
             +ignored
@@ -401,5 +451,89 @@ class TestAdequacyGateTest {
         assertFalse(empty.hasData());
         assertTrue(empty.isAdded("x", "y", true));
         assertFalse(empty.isAdded("x", "y", false));
+        assertEquals(Set.of(1), a.addedLineNumbers("x.py"));
+        assertEquals(Set.of(), a.addedLineNumbers("missing.py"));
+        assertEquals(Set.of(), AddedLines.parse("+++ b/x.py\n@@ bad\n+added\n").addedLineNumbers("x.py"));
+        assertEquals(Set.of(), AddedLines.parse("+++ b/x.py\n@@ -1 +abc @@\n+added\n").addedLineNumbers("x.py"));
+        assertEquals(Set.of(), AddedLines.parse(null).addedLineNumbers(null));
+    }
+
+    @Test
+    void coverageReportFlagsZeroHitAddedLines(@TempDir Path ws) throws IOException {
+        Path jacoco = ws.resolve("jacoco.xml");
+        Files.writeString(jacoco, """
+                <report>
+                  <package name="x">
+                    <sourcefile name="Foo.java">
+                      <line nr="1" mi="0" ci="0"/>
+                      <line nr="2" mi="0" ci="4"/>
+                    </sourcefile>
+                  </package>
+                </report>
+                """);
+        String diff = """
+                --- a/src/main/java/x/Foo.java
+                +++ b/src/main/java/x/Foo.java
+                @@ -1,2 +1,2 @@
+                +class Foo {
+                 unchanged
+                """;
+        GateResult uncovered = new TestAdequacyGate().evaluate(ctx(ws,
+                Map.of("coverage_report", "jacoco.xml", "require_tests", false, "check_test_references", false),
+                diff, modified("src/main/java/x/Foo.java", "class Foo {\nunchanged\n")));
+        assertFalse(uncovered.blocksCi());
+        assertEquals(TestAdequacyGate.UNCOVERED_RULE, uncovered.getFindings().get(0).getRuleId());
+        assertTrue(uncovered.getMessage().contains("not a mutation check"));
+
+        Files.writeString(jacoco, """
+                <report><package name="x"><sourcefile name="Foo.java">
+                <line nr="1" ci="3"/>
+                </sourcefile></package></report>
+                """);
+        assertTrue(new TestAdequacyGate().evaluate(ctx(ws,
+                Map.of("coverage_report", "jacoco.xml", "require_tests", false, "check_test_references", false),
+                diff, modified("src/main/java/x/Foo.java", "class Foo {\nunchanged\n"))).isPassed());
+
+        Path lcov = ws.resolve("cov.info");
+        Files.writeString(lcov, "SF:src/main/java/x/Foo.java\nDA:1,0\nDA:bad\nend_of_record\n");
+        GateResult lcovHit = new TestAdequacyGate().evaluate(ctx(ws,
+                Map.of("coverage_report", "cov.info", "require_tests", false, "check_test_references", false),
+                diff, modified("src/main/java/x/Foo.java", "class Foo {\n")));
+        assertEquals(TestAdequacyGate.UNCOVERED_RULE, lcovHit.getFindings().get(0).getRuleId());
+
+        assertTrue(new TestAdequacyGate().evaluate(ctx(ws,
+                Map.of("coverage_report", "missing.xml", "require_tests", false), "",
+                modified("src/main/java/x/Foo.java", "class Foo {}"))).isPassed());
+        assertTrue(new TestAdequacyGate().evaluate(ctx(ws,
+                Map.of("coverage_report", "../outside.xml", "require_tests", false), "",
+                modified("src/main/java/x/Foo.java", "class Foo {}"))).isPassed());
+        Files.writeString(ws.resolve("notes.txt"), "not coverage");
+        assertTrue(new TestAdequacyGate().evaluate(ctx(ws,
+                Map.of("coverage_report", "notes.txt", "require_tests", false), "",
+                modified("src/main/java/x/Foo.java", "class Foo {}"))).isPassed());
+        assertNull(CoverageIndex.load(null, "jacoco.xml"));
+        assertNull(CoverageIndex.load(ws, 1));
+        assertNull(CoverageIndex.load(ws, "  "));
+        CoverageIndex suffix = CoverageIndex.parseLcov("SF:Foo.java\nDA:1,0,extra\nDA:x,1\nDA:2\n");
+        assertEquals(0, suffix.hits("src/Foo.java", 1));
+        assertNull(suffix.hits("src/Foo.java", 9));
+        CoverageIndex xml = CoverageIndex.parseJacoco("<report><sourcefile name=\"A.java\"><line nr=\"\" ci=\"1\"/><line/></sourcefile></report>");
+        assertNull(xml.hits("A.java", 1));
+        CoverageIndex none = CoverageIndex.parseJacoco("<report></report>");
+        assertNull(none.hits("A.java", 1));
+        assertTrue(TestAdequacyGate.uncoveredChange(List.of(
+                added("README.md", "x"),
+                added("src/test/java/x/FooTest.java", ASSERTING_TEST),
+                added("generated/Foo.java", "class Foo {}"),
+                modified("src/main/java/x/Foo.java", "class Foo {}")), AddedLines.parse(""), none).isEmpty());
+        CoverageIndex.Reader previous = CoverageIndex.READER;
+        CoverageIndex.READER = file -> {
+            throw new IOException("unreadable");
+        };
+        try {
+            assertNull(CoverageIndex.load(ws, "jacoco.xml"));
+        } finally {
+            CoverageIndex.READER = previous;
+        }
     }
 }

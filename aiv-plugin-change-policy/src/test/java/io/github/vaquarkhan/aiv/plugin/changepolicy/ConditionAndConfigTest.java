@@ -110,7 +110,7 @@ class ConditionAndConfigTest {
     @Test
     void packsLoadAndMerge() {
         PolicyConfig oss = PolicyConfig.load(Map.of());
-        assertEquals(14, oss.policies().size());
+        assertEquals(17, oss.policies().size());
         assertEquals(List.of("mega-diff"), oss.policies().stream().filter(p -> !p.action().equals("warn"))
                 .map(PolicyConfig.Policy::id).toList(), "mega-diff is the only blocking pack policy");
         assertEquals(50, oss.budgets().get("default").files());
@@ -119,7 +119,7 @@ class ConditionAndConfigTest {
         assertTrue(oss.gitFacts());
 
         PolicyConfig airflow = PolicyConfig.load(Map.of("pack", "airflow"));
-        assertEquals(15, airflow.policies().size());
+        assertEquals(18, airflow.policies().size());
         assertEquals("build-infra", airflow.classifier().category("dev/breeze/x.py"));
         assertEquals("ui", airflow.classifier().area("airflow-core/src/airflow/ui/a.tsx"));
         assertEquals("core", airflow.classifier().area("airflow-core/src/airflow/models/dag.py"));

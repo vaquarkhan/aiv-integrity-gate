@@ -8,6 +8,7 @@ java -jar aiv-cli.jar init --preset java-ci --workspace .
 java -jar aiv-cli.jar init --preset agent-paste-strict --workspace .
 java -jar aiv-cli.jar init --preset asf --workspace .
 java -jar aiv-cli.jar init --preset airflow --workspace .
+java -jar aiv-cli.jar init --preset oss-maintainer --workspace .
 ```
 
 Review and commit the generated `.aiv/` directory to the primary branch before enabling strict trusted policy.
@@ -21,6 +22,7 @@ Review and commit the generated `.aiv/` directory to the primary branch before e
 | `agent-paste-strict` | broad generated-change integrity | syntax, invariant, dependency, design, test-adequacy, security, package-existence | density, cohesion, duplication | package registry/mirror |
 | `asf` | advisory community-project example | none | license-header, PR metadata, invariant, package-existence, test-adequacy, duplication | package registry/mirror |
 | `airflow` | advisory framework-rule example | none | rules, external, invariant, tests, package, security, PR metadata, cohesion, duplication | package registry; ruff optional |
+| `oss-maintainer` | high-volume review-readiness profile | none | syntax, invariant, tests, package, security, PR metadata, change-policy, review-routing, cohesion, duplication | package registry |
 
 ## Which one should I use?
 
@@ -28,6 +30,7 @@ Review and commit the generated `.aiv/` directory to the primary branch before e
 - Choose **java-ci** for a typical Java service/library, then add security/registry checks deliberately.
 - Choose **agent-paste-strict** when generated changes are common and CI has registry access.
 - Use **asf** and **airflow** as examples for their contribution/framework contexts, not as the product's identity.
+- Use **oss-maintainer** when the pain is queue load and review-readiness, not marker detection. The preset asks for `Why` and `How was this tested` in the change-policy template.
 - Create a custom explicit policy for production after calibration.
 
 ## Minimal

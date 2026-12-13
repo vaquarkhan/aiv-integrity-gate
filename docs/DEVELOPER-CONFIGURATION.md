@@ -122,9 +122,11 @@ Rules: `invariant.merge-conflict`, `invariant.placeholder`, `invariant.ai-edit-a
 |---|---|---|
 | `check_assertions` | `true` | Flag test functions added by the change whose body contains no assertion, expectation, verification or exception check. Java, Kotlin, Scala, Python, JavaScript, TypeScript, Go. |
 | `require_tests` | `true` | Flag production source files changed with no test file in the diff and no conventionally named test in the workspace (`FooTest`, `test_foo`, `foo.spec`, `foo_test`, and similar). Always advisory. |
+| `check_test_references` | `true` | When production and test files both change, flag tests that never mention a changed production symbol. Always advisory; lexical only. |
+| `coverage_report` | unset | Optional JaCoCo XML or LCOV path, relative to the workspace. Added production lines with zero hits are advisory. A missing or unreadable report is skipped. Coverage is not a mutation check. |
 | `max_workspace_files` | `20000` | Upper bound for the workspace test-file scan. |
 
-Rules: `test-adequacy.assertion-free-test`, `test-adequacy.missing-tests`.
+Rules: `test-adequacy.assertion-free-test`, `test-adequacy.missing-tests`, `test-adequacy.unreferenced-change`, `test-adequacy.uncovered-change`.
 
 ### `package-existence` (hard)
 

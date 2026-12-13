@@ -251,7 +251,7 @@ void greets() {
 
 Expected: hard `test-adequacy.assertion-free-test`. Restore `assertEquals` to fix it.
 
-A production change without a changed or conventionally named test produces advisory `test-adequacy.missing-tests`. Assertion presence is lexical evidence, not proof that the assertion is meaningful; execute tests/mutation analysis separately.
+A production change without a changed or conventionally named test produces advisory `test-adequacy.missing-tests`. If tests did change but none of them mention a changed production symbol, AIV emits advisory `test-adequacy.unreferenced-change`. Assertion presence and symbol mention are lexical evidence, not proof that the assertion is meaningful or that the test would fail without the change; execute tests/mutation analysis separately.
 
 ## 12. Gate 6: `security`
 

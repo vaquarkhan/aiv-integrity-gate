@@ -184,4 +184,66 @@ final class EvidenceCommands {
 
     static final String REPORT_USAGE = "Usage: aiv report --audit-log <log> [--out report.html] [--labels labels.csv]"
             + " [--export-jsonl dir] [--expect-head <sha256>] [--min-labeled N]";
+
+    /**
+     * {@code aiv attest --audit-log <log> --evidence-digest <sha256> --statement <text> [--reviewer <name>]}.
+     * Appends a voluntary human-review record bound to an evidence digest. This is a tamper-evident
+     * record of what the reviewer stated, not proof of identity or of which tool wrote the change.
+     */
+    static int attest(String[] args, PrintStream out, PrintStream err) {
+        Map<String, String> o = new LinkedHashMap<>();
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].startsWith("--") && i + 1 < args.length) {
+                o.put(args[i], args[++i]);
+            } else {
+                err.println(ATTEST_USAGE);
+                return 2;
+            }
+        }
+        if (!o.containsKey("--audit-log") || !o.containsKey("--evidence-digest") || !o.containsKey("--statement")) {
+            err.println(ATTEST_USAGE);
+            return 2;
+        }
+        String digest = normalizeDigest(o.get("--evidence-digest"));
+        if (digest == null) {
+            err.println("--evidence-digest must be a SHA-256 hex digest");
+            return 2;
+        }
+        String statement = o.get("--statement").trim();
+        if (statement.isEmpty()) {
+            err.println("--statement must not be blank");
+            return 2;
+        }
+        try {
+            Path log = Path.of(o.get("--audit-log"));
+            Map<String, Object> record = new LinkedHashMap<>();
+            record.put("schema", "aiv-human-review/1");
+            record.put("ts", CLOCK.instant().toString());
+            record.put("evidence_digest", digest);
+            record.put("statement", statement);
+            record.put("reviewer", o.get("--reviewer"));
+            record.put("identity_proof", false);
+            String[] appended = AuditRecords.append(log, record);
+            out.println("attested: record #" + appended[0] + "; chain head " + appended[1]
+                    + "; voluntary review record, not an identity proof");
+            return 0;
+        } catch (IOException e) {
+            err.println("aiv attest: " + e.getMessage());
+            return 2;
+        }
+    }
+
+    static String normalizeDigest(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String value = raw.trim().toLowerCase();
+        if (value.startsWith("sha256:")) {
+            value = value.substring("sha256:".length());
+        }
+        return value.matches("[0-9a-f]{64}") ? "sha256:" + value : null;
+    }
+
+    static final String ATTEST_USAGE = "Usage: aiv attest --audit-log <log> --evidence-digest <sha256> "
+            + "--statement <text> [--reviewer <name>]";
 }

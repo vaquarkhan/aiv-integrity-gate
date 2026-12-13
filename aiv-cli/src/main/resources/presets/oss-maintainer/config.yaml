@@ -1,0 +1,39 @@
+# Preset: oss-maintainer
+# High-volume contribution queue: keep objective gates advisory, and turn on the
+# review-readiness facts (PR metadata, change-policy, review-routing). Nothing here
+# detects authorship or auto-closes a pull request. Calibrate on this repository's
+# merged history before promoting any rule to blocking.
+schema_version: 1
+fail_fast: false
+gates:
+  - { id: syntax, enabled: true, severity: warn }
+  - { id: invariant, enabled: true, severity: warn }
+  - { id: dependency, enabled: false }
+  - { id: package-existence, enabled: true, severity: warn }
+  - id: test-adequacy
+    enabled: true
+    severity: warn
+  - { id: security, enabled: true, severity: warn }
+  - { id: design, enabled: false }
+  - { id: density, enabled: false }
+  - { id: cohesion, enabled: true, severity: warn }
+  - { id: duplication, enabled: true, severity: warn }
+  - { id: doc-integrity, enabled: false }
+  - id: pr-metadata
+    enabled: true
+    severity: warn
+    config:
+      min_title_words: 2
+      require_disclosure: false
+  - { id: license-header, enabled: false }
+  - { id: external, enabled: false }
+  - { id: rules, enabled: false }
+  - { id: jev, enabled: false }
+  - { id: review-routing, enabled: true, severity: warn }
+  - id: change-policy
+    enabled: true
+    severity: warn
+    config:
+      pack: oss-maintainer
+      template:
+        required_sections: ["Why", "How was this tested"]

@@ -5,7 +5,7 @@ import sys
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-NAMES = ("minimal", "java-ci", "agent-paste-strict", "asf", "airflow")
+NAMES = ("minimal", "java-ci", "agent-paste-strict", "asf", "airflow", "oss-maintainer")
 EXPECTED = {
     "syntax", "invariant", "dependency", "package-existence", "test-adequacy", "security",
     "design", "density", "cohesion", "duplication", "doc-integrity", "pr-metadata",

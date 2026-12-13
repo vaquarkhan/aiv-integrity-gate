@@ -5,8 +5,9 @@ before a repository enables automation:
 
 > What would this policy have proposed for our saved PR history, and why?
 
-It does not call GitHub, use a model, read environment variables, comment, label, draft, close, assign,
-or rerun CI. Every result says `mode: dry-run` and `side_effects: []`.
+Replay does not call GitHub, use a model, read environment variables, comment, label, draft, close, assign,
+or rerun CI. Every replay result says `mode: dry-run` and `side_effects: []`. Capture is a separate
+read-only command, `aiv triage snapshot`, that writes the snapshot file replay consumes.
 
 For the product model, evidence and non-goals, see [TRIAGE-PRODUCT.md](TRIAGE-PRODUCT.md).
 
@@ -37,11 +38,24 @@ The demonstration proposes three different outcomes:
 ## Command contract
 
 ```text
+aiv triage snapshot --repo <owner/name> --output <snapshot.json> \
+  [--token-env GITHUB_TOKEN] [--api-base <url>] [--state open|closed|all] \
+  [--limit N] [--as-of <RFC-3339>] [--accepted-label <name>]
+
 aiv triage replay --input <snapshot.json> --policy <policy.yaml> \
   --output-json <result.json> --output-markdown <result.md> [--as-of <RFC-3339>]
+
+aiv triage readiness --input <aiv-report.json> --output-json <readiness.json>
+
+aiv triage apply --input <aiv-triage-result.json> --repo <owner/name> \
+  --approve-labels [--token-env GITHUB_TOKEN] [--api-base <url>]
 ```
 
-All four file options are required. `--as-of` replaces the snapshot capture time for deterministic stale
+`readiness` is local. It maps gate findings to `aiv:review-ready`, `aiv:needs-intent`, `aiv:needs-tests`, `aiv:needs-issue`, or `aiv:needs-fix`.
+
+`apply` requires `--approve-labels` and writes only label actions. It skips close, draft, rebase, and hold proposals.
+
+Replay requires `--input`, `--policy`, `--output-json`, and `--output-markdown`. `--as-of` replaces the snapshot capture time for deterministic stale
 draft evaluation. The command rejects every normal gate option, including GitHub publication options.
 
 Exit code 0 means replay completed. It does not mean a PR is ready or that an action was performed. Exit
@@ -49,8 +63,16 @@ code 2 means the command, input schema or policy schema was invalid.
 
 ## Snapshot requirements
 
-The root schema must be `aiv-triage-snapshot/1`. Snapshot data is supplied by a separate capture step,
-not fetched during replay. The MVP understands the following data:
+The root schema must be `aiv-triage-snapshot/1`. Snapshot data is supplied by a separate capture step
+(`aiv triage snapshot`), not fetched during replay. Capture fills identity, size, observed check-run
+counts, merge conflict, commits behind base, CI-definition paths, and whether the body links an issue.
+It omits review-thread and maintainer-engagement facts (those need GraphQL) and omits `issue.accepted`
+unless `--accepted-label` is set. An unreadable issue is left unset rather than recorded as unaccepted.
+`author.prior_merged_prs` is filled from GitHub search when that call succeeds; a failed search leaves
+the fact unset so newcomer rules skip instead of guessing.
+A missing optional field is skipped, never guessed. Capture of a repository with no matching pull
+requests writes an empty `pull_requests` list; replay accepts that snapshot and proposes no actions.
+The snapshot understands the following data:
 
 | Area | Fields | Why it matters |
 |---|---|---|
@@ -81,6 +103,7 @@ report names the unavailable fact.
 | External PR changes CI definitions | require maintainer CI approval |
 | Newcomer change of 500+ lines without accepted issue | require maintainer permission |
 | All supplied readiness facts clear | mark ready proposal |
+| Author opened more PRs than `max_recent_prs` inside `recent_prs_hours` | hold proposal; starter policy leaves this rule disabled |
 
 Change thresholds and labels for the repository. Replay before a team enables any live workflow.
 
@@ -100,13 +123,13 @@ comment.
 
 ## What comes next
 
-The MVP deliberately does not capture GitHub data or execute actions. A later live integration must be a
-separate opt-in capability with:
+Replay still does not execute actions. Capture is read-only. `aiv triage apply --approve-labels` can
+apply the label subset after a human approves that file. Close and draft stay unapplied. A later live
+integration for those actions must still be a separate opt-in capability with:
 
-1. a read-only capture action that writes versioned snapshots
-2. historical replay and action-precision evidence
-3. a human approval queue for draft, close, label and status actions
-4. explicit GitHub write permissions only after a project enables them
+1. historical replay and action-precision evidence
+2. a human approval queue for draft, close, label and status actions
+3. explicit GitHub write permissions only after a project enables them
 
 This separation lets a team prove policy behaviour before it grants automation the ability to affect
 contributors.

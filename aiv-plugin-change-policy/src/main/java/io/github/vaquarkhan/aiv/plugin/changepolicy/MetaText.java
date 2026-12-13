@@ -46,6 +46,11 @@ final class MetaText {
     private static final Pattern TRAILER = Pattern.compile("(?im)^\\s*generated-by:\\s*(?!\\[tool name)\\S");
     private static final Pattern YES_UNCHECKED = Pattern.compile("(?im)^\\s*[-*]\\s*\\[\\s\\]\\s*yes\\b");
     private static final Pattern YES_CHECKED = Pattern.compile("(?im)^\\s*[-*]\\s*\\[[xX]\\]\\s*yes\\b");
+    /** Lexical evidence that the author said what they ran. Presence is not proof the command succeeded. */
+    private static final Pattern VERIFICATION = Pattern.compile(
+            "(?i)\\b(?:tested|testing|pytest|unittest|mvn(?:w)?\\s+test|gradle(?:w)?\\s+test|"
+                    + "npm\\s+test|pnpm\\s+test|yarn\\s+test|cargo\\s+test|go\\s+test|ran\\s+tests?|"
+                    + "how was this tested|what did you run)\\b");
     private static final Pattern TEST_DEF = Pattern.compile(
             "^\\s*(?:async\\s+)?def\\s+test\\w*\\s*\\(|^\\s*@(?:Test|ParameterizedTest)\\b|^\\s*func\\s+Test\\w*\\s*\\("
                     + "|^\\s*(?:it|test)(?:\\.each\\([^)]*\\))?\\s*\\(\\s*['\"`]");
@@ -139,6 +144,10 @@ final class MetaText {
             }
         }
         return false;
+    }
+
+    static boolean verificationMentioned(String body) {
+        return body != null && VERIFICATION.matcher(body).find();
     }
 
     static boolean disclosureMismatch(String body) {

@@ -17,17 +17,21 @@ import java.util.Set;
 final class AddedLines {
 
     private final Map<String, Set<String>> byPath;
+    private final Map<String, Set<Integer>> lineNumbers;
 
-    private AddedLines(Map<String, Set<String>> byPath) {
+    private AddedLines(Map<String, Set<String>> byPath, Map<String, Set<Integer>> lineNumbers) {
         this.byPath = byPath;
+        this.lineNumbers = lineNumbers;
     }
 
     static AddedLines parse(String rawDiff) {
         Map<String, Set<String>> map = new HashMap<>();
+        Map<String, Set<Integer>> numbers = new HashMap<>();
         if (rawDiff == null || rawDiff.isBlank()) {
-            return new AddedLines(map);
+            return new AddedLines(map, numbers);
         }
         String current = null;
+        int nextNew = 0;
         for (String line : rawDiff.split("\n", -1)) {
             if (line.startsWith("+++ ")) {
                 String rest = line.substring(4).trim();
@@ -37,14 +41,46 @@ final class AddedLines {
                 current = "/dev/null".equals(rest) ? null : rest.replace('\\', '/');
                 if (current != null) {
                     map.computeIfAbsent(current, k -> new HashSet<>());
+                    numbers.computeIfAbsent(current, k -> new HashSet<>());
+                }
+                nextNew = 0;
+                continue;
+            }
+            if (current == null) {
+                continue;
+            }
+            if (line.startsWith("@@")) {
+                nextNew = hunkNewStart(line);
+                continue;
+            }
+            if (line.startsWith("+") && !line.startsWith("+++")) {
+                map.get(current).add(line.substring(1).trim());
+                if (nextNew > 0) {
+                    numbers.get(current).add(nextNew);
+                    nextNew++;
                 }
                 continue;
             }
-            if (current != null && line.startsWith("+") && !line.startsWith("+++")) {
-                map.get(current).add(line.substring(1).trim());
+            if (nextNew > 0 && (line.startsWith(" ") || line.isEmpty())) {
+                nextNew++;
             }
         }
-        return new AddedLines(map);
+        return new AddedLines(map, numbers);
+    }
+
+    private static int hunkNewStart(String header) {
+        int plus = header.indexOf('+');
+        if (plus < 0) {
+            return 0;
+        }
+        int end = plus + 1;
+        while (end < header.length() && Character.isDigit(header.charAt(end))) {
+            end++;
+        }
+        if (end == plus + 1) {
+            return 0;
+        }
+        return Integer.parseInt(header.substring(plus + 1, end));
     }
 
     boolean hasData() {
@@ -64,5 +100,10 @@ final class AddedLines {
             return fileIsAdded;
         }
         return lines.contains(lineText == null ? "" : lineText.trim());
+    }
+
+    Set<Integer> addedLineNumbers(String path) {
+        Set<Integer> lines = lineNumbers.get(path == null ? "" : path.replace('\\', '/'));
+        return lines == null ? Set.of() : Set.copyOf(lines);
     }
 }

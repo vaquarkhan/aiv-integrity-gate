@@ -150,6 +150,8 @@ class TriageCommandTest {
     @Test
     void directParsersRejectBadNestedTypesAndRuleDefinitions() {
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of()));
+        assertEquals(0, TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
+                "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of())).pullRequests().size());
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
                 "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of(Map.of("number", 0)))));
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Policy.parse(Map.of("schema_version", TriageCommand.POLICY_SCHEMA,
@@ -241,7 +243,8 @@ class TriageCommandTest {
                 case "linked", "accepted" -> issue.put(e.getKey(), e.getValue());
                 case "definition_touched" -> ci.put(e.getKey(), e.getValue());
                 case "changed", "lines_changed" -> files.put(e.getKey(), e.getValue());
-                case "draft", "labels" -> pr.put(e.getKey(), e.getValue());
+                case "draft", "labels", "created_at" -> pr.put(e.getKey(), e.getValue());
+                case "login" -> author.put("login", e.getValue());
                 case "remove" -> ((List<?>) e.getValue()).forEach(k -> pr.remove(String.valueOf(k)));
                 default -> throw new IllegalArgumentException("test change key " + e.getKey());
             }
@@ -299,8 +302,8 @@ class TriageCommandTest {
         assertEquals(2, Main.run(command(input, listPolicy, json, md)));
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
                 "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of(pr(1, Map.of()), pr(1, Map.of())))));
-        assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
-                "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of())));
+        assertEquals(0, TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
+                "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of())).pullRequests().size());
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
                 "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of("not-map"))));
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
@@ -369,5 +372,49 @@ class TriageCommandTest {
         assertThrows(IllegalStateException.class, () -> TriageCommand.digestForAlgorithm("no-such-digest", "x"));
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Args.parse(new String[]{"replay", "--input", "x", "--policy", "y",
                 "--output-json", "z", "--output-markdown", "m", "--as-of", "a", "--as-of", "b"}));
+    }
+
+    @Test
+    void burstHoldUsesSnapshotTimestampsAndSkipsIncompleteCreatedAt(@TempDir Path dir) throws Exception {
+        Map<String, Object> first = pr(40, Map.of("created_at", "2026-10-23T00:00:00Z"));
+        Map<String, Object> second = pr(41, Map.of("created_at", "2026-10-23T02:00:00Z"));
+        Map<String, Object> other = pr(42, Map.of("login", "someone-else", "created_at", "2026-10-23T02:00:00Z"));
+        Map<String, Object> later = pr(43, Map.of("created_at", "2026-10-25T00:00:00Z"));
+        Path input = write(dir.resolve("burst.json"), snapshot(List.of(first, second, other, later)));
+        String yaml = policy(List.of("hold-author-burst")).replace("behind_base_commits: 100",
+                "behind_base_commits: 100\n  max_recent_prs: 1\n  recent_prs_hours: 24");
+        Path policy = write(dir.resolve("burst.yaml"), yaml);
+        Path json = dir.resolve("burst-out.json");
+        Path md = dir.resolve("burst.md");
+        assertEquals(0, Main.run(command(input, policy, json, md)));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = (Map<String, Object>) JsonLite.parse(Files.readString(json));
+        @SuppressWarnings("unchecked")
+        List<Object> decisions = (List<Object>) result.get("decisions");
+        assertNoActions(decisions, 40);
+        assertAction(decisions, 41, "hold-author-burst", "hold-author-burst");
+        assertNoActions(decisions, 42);
+        assertNoActions(decisions, 43);
+        assertTrue(Files.readString(md).contains("author.recent_prs"));
+
+        Map<String, Object> incomplete = pr(45, Map.of());
+        incomplete.remove("created_at");
+        Map<String, Object> sibling = pr(46, Map.of());
+        Path incompleteInput = write(dir.resolve("incomplete.json"), snapshot(List.of(incomplete, sibling)));
+        assertEquals(0, Main.run(command(incompleteInput, policy, dir.resolve("incomplete-out.json"), dir.resolve("incomplete.md"))));
+        assertTrue(Files.readString(dir.resolve("incomplete.md")).contains("author.recent_prs"));
+
+        Map<String, Object> thresholds = new LinkedHashMap<>();
+        thresholds.put("external_associations", List.of("NONE"));
+        thresholds.put("newcomer_prior_merged_prs", 0);
+        thresholds.put("newcomer_large_change_lines", 1);
+        thresholds.put("max_open_prs", 1);
+        thresholds.put("max_failing_open_prs", 1);
+        thresholds.put("stale_draft_days", 1);
+        thresholds.put("behind_base_commits", 1);
+        thresholds.put("max_recent_prs", 0);
+        assertThrows(IllegalArgumentException.class, () -> TriageCommand.Policy.parse(Map.of(
+                "schema_version", TriageCommand.POLICY_SCHEMA, "name", "x", "thresholds", thresholds,
+                "rules", List.of(Map.of("id", "hold-author-burst", "enabled", false)))));
     }
 }

@@ -13,6 +13,8 @@ thresholds:
   max_failing_open_prs: 3
   stale_draft_days: 7
   behind_base_commits: 100
+  max_recent_prs: 8
+  recent_prs_hours: 24
 rules:
   - { id: close-author-quality-violations, enabled: true }
   - { id: hold-open-pr-limit, enabled: true }
@@ -23,3 +25,5 @@ rules:
   - { id: hold-external-ci-definition-change, enabled: true }
   - { id: hold-large-newcomer-without-accepted-issue, enabled: true }
   - { id: ready-for-maintainer-review, enabled: true }
+  # Off until replay on this repository shows the burst hold agrees with maintainer outcomes.
+  - { id: hold-author-burst, enabled: false }

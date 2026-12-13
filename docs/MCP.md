@@ -37,6 +37,12 @@ Optional: `--fix` rewrites conflict markers / elision lines on disk, then evalua
 
 Expose a tool that writes this JSON and execs `aiv-cli` (or shells `scripts/aiv.sh --diff-json …`). There is no separate MCP server binary in this repo; the port is [`MemoryDiffProvider`](../aiv-adapter-git/src/main/java/io/github/vaquarkhan/aiv/adapter/git/MemoryDiffProvider.java).
 
+Contributor agents can run the same `aiv verify` check before opening a pull request. On a low-readiness
+result the agent should stop, write the missing intent or tests, and hand the change to a human. AIV does
+not decide whether an edge-case fix is worth maintaining. The repository `AGENTS.md` records that pre-PR
+check. After a human reviews the change, `aiv attest` can append a voluntary review record bound to the
+`evidence_digest`. That record is tamper-evident and is not proof of identity.
+
 ## `aiv verify` (single verdict, stdout JSON)
 
 `--diff-json` runs the gates but prints the human report. For an agent, an MCP server, or

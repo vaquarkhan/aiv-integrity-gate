@@ -32,7 +32,7 @@ public final class InitCommand {
     }
 
     /**
-     * @param preset optional preset id ({@code agent-paste-strict}, {@code java-ci}, {@code minimal}, {@code asf}, {@code airflow})
+     * @param preset optional preset id ({@code agent-paste-strict}, {@code java-ci}, {@code minimal}, {@code asf}, {@code airflow}, {@code oss-maintainer})
      */
     public static int run(Path workspace, String preset) throws IOException {
         Path dotAiv = workspace.resolve(".aiv");
@@ -68,7 +68,7 @@ public final class InitCommand {
         try (InputStream in = InitCommand.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IOException("Unknown preset '" + preset
-                        + "'. Known: agent-paste-strict, java-ci, minimal, asf, airflow");
+                        + "'. Known: agent-paste-strict, java-ci, minimal, asf, airflow, oss-maintainer");
             }
             Files.copy(in, config);
         }

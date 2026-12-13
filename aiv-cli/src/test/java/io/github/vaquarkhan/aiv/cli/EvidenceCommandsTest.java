@@ -172,4 +172,29 @@ class EvidenceCommandsTest {
         assertEquals(0, Main.run(new String[] {"report", "--audit-log", flagLog.toString(), "--out", ws.resolve("r.html").toString()}));
         assertEquals(2, Main.run(new String[] {"proposal"}));
     }
+
+    @Test
+    void attestAppendsVoluntaryReviewRecord(@TempDir Path dir) throws IOException {
+        EvidenceCommands.CLOCK = Clock.fixed(Instant.parse("2026-10-17T09:00:00Z"), ZoneOffset.UTC);
+        Path log = dir.resolve("review.log");
+        String digest = "a".repeat(64);
+        assertEquals(2, EvidenceCommands.attest(new String[] {}, o(), e()));
+        assertEquals(2, EvidenceCommands.attest(new String[] {"--audit-log"}, o(), e()));
+        assertEquals(2, EvidenceCommands.attest(new String[] {"--audit-log", log.toString(), "--evidence-digest", "nope",
+                "--statement", "reviewed"}, o(), e()));
+        assertEquals(2, EvidenceCommands.attest(new String[] {"--audit-log", log.toString(), "--evidence-digest", digest,
+                "--statement", "  "}, o(), e()));
+        assertEquals(0, EvidenceCommands.attest(new String[] {"--audit-log", log.toString(), "--evidence-digest", "sha256:" + digest,
+                "--statement", "A human reviewed this change", "--reviewer", "maintainer"}, o(), e()));
+        assertTrue(out.toString(StandardCharsets.UTF_8).contains("not an identity proof"));
+        assertEquals(0, EvidenceCommands.audit(new String[] {"verify", log.toString()}, o(), e()));
+        assertEquals(0, Main.run(new String[] {"attest", "--audit-log", log.toString(), "--evidence-digest", digest,
+                "--statement", "second review"}));
+        Path dirLog = dir.resolve("dir.log");
+        Files.createDirectory(dirLog);
+        assertEquals(2, EvidenceCommands.attest(new String[] {"--audit-log", dirLog.toString(), "--evidence-digest", digest,
+                "--statement", "reviewed"}, o(), e()));
+        assertNull(EvidenceCommands.normalizeDigest(null));
+        assertEquals("sha256:" + digest, EvidenceCommands.normalizeDigest(digest));
+    }
 }

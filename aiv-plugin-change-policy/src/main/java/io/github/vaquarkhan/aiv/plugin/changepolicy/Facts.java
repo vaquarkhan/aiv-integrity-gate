@@ -25,13 +25,14 @@ final class Facts {
             "files.changed", "files.reviewable", "files.added", "files.deleted", "files.renamed",
             "lines.changed", "lines.added", "lines.deleted", "lines.source_changed", "lines.test_changed",
             "lines.docs_changed", "lines.non_test_changed", "lines.total_changed",
-            "code.large_new_files", "code.max_function_lines", "code.stub_functions",
+            "code.large_new_files", "code.max_function_lines", "code.stub_functions", "code.public_api_added",
             "scope.areas", "scope.area_list", "churn.whitespace_only_files",
             "tests.files_changed", "tests.functions_added", "tests.source_areas_without_tests",
             "budget.exceeded", "budget.detail",
             "intent.class", "meta.labels", "meta.author_association", "meta.author_tier", "meta.is_draft",
             "meta.linked_issue", "meta.body_words", "template.sections_missing", "template.missing_list",
             "claims.tests_count", "claims.tests_overclaim", "claims.tests_added", "claims.ai_disclosure_mismatch",
+            "claims.verification_mentioned",
             "git.commits", "git.behind_base", "git.commits_without_body", "git.conventional_prefix_commits");
 
     private Facts() {

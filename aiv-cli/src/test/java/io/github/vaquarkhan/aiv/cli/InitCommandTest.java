@@ -126,7 +126,7 @@ class InitCommandTest {
                 "design", "density", "cohesion", "duplication", "doc-integrity", "pr-metadata",
                 "license-header", "external", "rules", "jev", "review-routing", "change-policy");
         var parser = new io.github.vaquarkhan.aiv.cli.config.YamlConfigProvider();
-        for (String name : List.of("minimal", "java-ci", "agent-paste-strict", "asf", "airflow")) {
+        for (String name : List.of("minimal", "java-ci", "agent-paste-strict", "asf", "airflow", "oss-maintainer")) {
             try (InputStream in = InitCommand.class.getResourceAsStream("/presets/" + name + "/config.yaml")) {
                 assertTrue(in != null, "missing preset resource: " + name);
                 String yaml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -134,8 +134,14 @@ class InitCommandTest {
                 Set<String> ids = gates.stream().map(g -> g.getId()).collect(Collectors.toSet());
                 assertEquals(expected, ids, "preset gate ids: " + name);
                 assertEquals(18, gates.size(), "each gate appears exactly once: " + name);
-                assertFalse(parser.parse(yaml).findGate("review-routing").orElseThrow().isEnabled());
-                assertFalse(parser.parse(yaml).findGate("change-policy").orElseThrow().isEnabled());
+                if ("oss-maintainer".equals(name)) {
+                    assertTrue(parser.parse(yaml).findGate("review-routing").orElseThrow().isEnabled());
+                    assertTrue(parser.parse(yaml).findGate("change-policy").orElseThrow().isEnabled());
+                    assertTrue(parser.parse(yaml).findGate("pr-metadata").orElseThrow().isEnabled());
+                } else {
+                    assertFalse(parser.parse(yaml).findGate("review-routing").orElseThrow().isEnabled());
+                    assertFalse(parser.parse(yaml).findGate("change-policy").orElseThrow().isEnabled());
+                }
             }
         }
     }

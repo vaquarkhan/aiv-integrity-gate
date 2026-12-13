@@ -86,6 +86,7 @@ Legend: **H** hard, **A** advisory, **O** off.
 | `agent-paste-strict` | broad generated-change filter | syntax, invariant, dependency, design, test-adequacy, security, package-existence | density, cohesion, duplication | package registry |
 | `asf` | advisory community-project example | none | license, PR metadata, invariant, package, test, duplication | package registry |
 | `airflow` | advisory framework-rule example | none | rules, external, invariant, test, package, security, PR metadata, cohesion, duplication | registry + optional ruff |
+| `oss-maintainer` | high-volume review-readiness profile | none | syntax, invariant, test, package, security, PR metadata, change-policy, review-routing, cohesion, duplication | package registry |
 
 Apply one:
 
@@ -95,6 +96,7 @@ java -jar aiv-cli.jar init --preset java-ci --workspace .
 java -jar aiv-cli.jar init --preset agent-paste-strict --workspace .
 java -jar aiv-cli.jar init --preset asf --workspace .
 java -jar aiv-cli.jar init --preset airflow --workspace .
+java -jar aiv-cli.jar init --preset oss-maintainer --workspace .
 ```
 
 Review and commit `.aiv/` to the primary branch before using strict trusted policy.

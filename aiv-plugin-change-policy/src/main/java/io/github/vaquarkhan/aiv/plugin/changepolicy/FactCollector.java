@@ -43,6 +43,14 @@ final class FactCollector {
                     + "|todo!\\(.*\\)|unimplemented!\\(.*\\)|panic\\(\"not implemented\"\\))\\s*$");
     private static final Pattern DOC_OR_COMMENT = Pattern.compile("^\\s*(?:#|//|/\\*|\\*|\"\"\"|''')");
     static final int LARGE_NEW_FILE_LINES = 500;
+    /** New public surface on added source lines. Lexical; not a reachability or worth-maintaining verdict. */
+    private static final Pattern PUBLIC_API = Pattern.compile(
+            "^\\s*public\\s+(?:(?:static|final|synchronized|abstract|native|default)\\s+)*"
+                    + "(?:class|interface|enum|record|[\\w.<>,\\[\\]?\\s]+\\s+\\w+\\s*\\()"
+                    + "|^\\s*def\\s+[A-Za-z]\\w*\\s*\\("
+                    + "|^\\s*export\\s+(?:async\\s+)?(?:function|class|const|let|var)\\s+\\w+"
+                    + "|^\\s*func\\s+[A-Z]\\w*\\s*\\("
+                    + "|^\\s*pub\\s+(?:async\\s+)?fn\\s+\\w+");
 
     private FactCollector() {
     }
@@ -57,7 +65,7 @@ final class FactCollector {
         Set<String> testAreas = new LinkedHashSet<>();
         int changed = 0, reviewable = 0, added = 0, deleted = 0, renamed = 0, wsOnly = 0;
         int lAdded = 0, lDeleted = 0, lSource = 0, lTest = 0, lDocs = 0, testFiles = 0, testFns = 0;
-        int largeNewFiles = 0, maxFunction = 0, stubs = 0;
+        int largeNewFiles = 0, maxFunction = 0, stubs = 0, publicApi = 0;
         for (ChangedFile cf : files) {
             String path = cf.getPath() == null ? "" : cf.getPath().replace('\\', '/');
             if (path.isBlank()) {
@@ -99,6 +107,7 @@ final class FactCollector {
                 int[] shape = codeShape(d.added());
                 maxFunction = Math.max(maxFunction, shape[0]);
                 stubs += shape[1];
+                publicApi += publicApiAdded(d.added());
             }
         }
         f.put("files.changed", changed);
@@ -120,6 +129,7 @@ final class FactCollector {
         f.put("code.large_new_files", largeNewFiles);
         f.put("code.max_function_lines", maxFunction);
         f.put("code.stub_functions", stubs);
+        f.put("code.public_api_added", publicApi);
         f.put("scope.areas", byArea.size());
         f.put("scope.area_list", String.join(", ", byArea.keySet()));
         f.put("churn.whitespace_only_files", wsOnly);
@@ -143,6 +153,16 @@ final class FactCollector {
      * a stub ({@code pass}, {@code ...}, {@code raise NotImplementedError}, {@code todo!()} and similar).
      * Added lines from separate hunks are treated as one sequence, so the length is an upper bound.
      */
+    static int publicApiAdded(List<String> added) {
+        int n = 0;
+        for (String line : added) {
+            if (PUBLIC_API.matcher(line).find()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     static int[] codeShape(List<String> added) {
         int longest = 0, current = -1, stubs = 0;
         for (int i = 0; i < added.size(); i++) {
@@ -229,6 +249,7 @@ final class FactCollector {
         f.put("claims.tests_overclaim", claims == 0 ? 0 : claims - testFns);
         f.put("claims.tests_added", MetaText.testsAddedClaim(body));
         f.put("claims.ai_disclosure_mismatch", MetaText.disclosureMismatch(body));
+        f.put("claims.verification_mentioned", MetaText.verificationMentioned(body));
     }
 
     private static void history(Map<String, Object> f, GitHistory git, Path ws, String base, String head) {

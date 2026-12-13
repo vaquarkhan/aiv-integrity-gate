@@ -23,6 +23,11 @@ The source branch contains next-release capabilities. The Maven Central 2.0 arti
 | `audit verify` | verify hash-chain integrity and optional external head |
 | `report` | generate HTML evidence report and JSONL exports |
 | `proposal check|scan` | evaluate template-driven improvement proposals |
+| `triage snapshot` | read-only GitHub capture of `aiv-triage-snapshot/1` |
+| `triage replay` | offline policy replay; no GitHub writes |
+| `triage readiness` | local labels from a gate JSON report |
+| `triage apply` | apply approved label proposals only; never close or draft |
+| `attest` | append a voluntary human-review record bound to an evidence digest |
 
 ## Normal gate run
 
