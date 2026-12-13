@@ -22,7 +22,7 @@ mvn -B -ntp package
 mvn -pl aiv-plugin-<name>,aiv-core -am test
 
 # build the CLI jar
-mvn -pl aiv-cli -am package -DskipTests   # → aiv-cli/target/aiv-cli-3.0.0.jar
+mvn -pl aiv-cli -am package -DskipTests   # → aiv-cli/target/aiv-cli-3.0.1.jar
 ```
 
 ## Run AIV on your own change (dogfood)
@@ -30,7 +30,7 @@ mvn -pl aiv-cli -am package -DskipTests   # → aiv-cli/target/aiv-cli-3.0.0.jar
 Before opening a PR, run the gate on your diff:
 
 ```bash
-java -jar aiv-cli/target/aiv-cli-3.0.0.jar --workspace . --diff origin/main --head HEAD --output-json out.json
+java -jar aiv-cli/target/aiv-cli-3.0.1.jar --workspace . --diff origin/main --head HEAD --output-json out.json
 ```
 
 If a `blocks_ci: true` gate failed, fix it. If `review-effort` is `high-effort` or `tangled-change` fires,

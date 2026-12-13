@@ -2,6 +2,14 @@
 
 All notable changes to **AIV Integrity Gate** are documented here. Version numbers follow the Maven reactor (`aiv-gate` parent POM).
 
+## 3.0.1
+
+### User-facing
+
+- **Pages:** the home page adds the review-queue, end-to-end, and 23-gate pictures, with the shipped limits written beside each picture.
+- **Tests:** `change-category` tests inject the title environment, so a shell `AIV_PR_TITLE` cannot change a unit-test verdict. The gate still reads `AIV_PR_TITLE` in a real run.
+- **Maven Central:** this patch release is `io.github.vaquarkhan:aiv-cli:3.0.1`.
+
 ## 3.0.0
 
 ### User-facing

@@ -14,7 +14,7 @@ into your own Iceberg repo and turn it on in GitHub.
 
 ```bash
 # 1. get AIV (download the released program)
-curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
+curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.1/aiv-cli-3.0.1.jar"
 
 # 2. run the demo (from inside this demos/iceberg folder)
 AIV_PR_TITLE="fix stuff" java -jar /full/path/to/aiv-cli.jar --workspace . --diff-json sample-change.diff.json
@@ -70,10 +70,10 @@ AIV is a single Java program. You either **download** it or **build** it.
 ### Option A ,  download the released jar (easiest)
 
 ```bash
-curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
+curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.1/aiv-cli-3.0.1.jar"
 java -jar aiv-cli.jar --version
 ```
-Expected: it prints `aiv-cli 3.0.0`. Remember where `aiv-cli.jar` is; you will
+Expected: it prints `aiv-cli 3.0.1`. Remember where `aiv-cli.jar` is; you will
 point at it below.
 
 ### Option B ,  build from source (gets the newest gates)
@@ -83,11 +83,11 @@ git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
 mvn -pl aiv-cli -am package -DskipTests
 ```
-This writes the program to `aiv-cli/target/aiv-cli-3.0.0.jar`.
+This writes the program to `aiv-cli/target/aiv-cli-3.0.1.jar`.
 
 > Tip: set an environment variable so you do not retype the path.
-> macOS/Linux: `export AIV_JAR="$PWD/aiv-cli/target/aiv-cli-3.0.0.jar"`
-> Windows PowerShell: `$env:AIV_JAR = "$PWD\aiv-cli\target\aiv-cli-3.0.0.jar"`
+> macOS/Linux: `export AIV_JAR="$PWD/aiv-cli/target/aiv-cli-3.0.1.jar"`
+> Windows PowerShell: `$env:AIV_JAR = "$PWD\aiv-cli\target\aiv-cli-3.0.1.jar"`
 
 ---
 
@@ -277,7 +277,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - name: Download AIV
-        run: curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
+        run: curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.1/aiv-cli-3.0.1.jar"
       - name: Run AIV
         run: java -jar aiv-cli.jar --workspace . --diff "origin/${{ github.base_ref }}" --head HEAD --output-json aiv-report.json
 ```

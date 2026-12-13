@@ -8,33 +8,33 @@ AIV is a local/CI executable, not a long-running server. Deployment means placin
 
 ## 1. Choose a distribution channel
 
-### Release 3.0.0
+### Release 3.0.1
 
-Tag `v3.0.0` and the Action input `aiv-version: 3.0.0` are this release. Maven Central now serves `io.github.vaquarkhan:aiv-cli:3.0.0`. The GitHub release asset is the fallback. Verify the checksum before use:
+Tag `v3.0.1` and the Action input `aiv-version: 3.0.1` are this release. Maven Central now serves `io.github.vaquarkhan:aiv-cli:3.0.1`. The GitHub release asset is the fallback. Verify the checksum before use:
 
 ```bash
 curl -fsSL -o aiv-cli.jar \
-  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
-# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.0/aiv-cli-3.0.0.jar
+  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.1/aiv-cli-3.0.1.jar"
+# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.1/aiv-cli-3.0.1.jar
 sha256sum aiv-cli.jar
 ```
 
-In the Action, set `aiv-version: 3.0.0` and pin with `cli-jar-sha256` when you download by URL.
+In the Action, set `aiv-version: 3.0.1` and pin with `cli-jar-sha256` when you download by URL.
 
-### Build tag v3.0.0
+### Build tag v3.0.1
 
 ```bash
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
-git checkout v3.0.0
+git checkout v3.0.1
 mvn clean verify
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.0.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.1.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
 A compatible jar reports a successful capability handshake containing `trusted-policy` and `policy-tree-digest`.
 
-For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.0`. Do not clone a mutable default branch in every consumer build.
+For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.1`. Do not clone a mutable default branch in every consumer build.
 
 ## 2. Choose an explicit profile
 
@@ -101,15 +101,15 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 0
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.0
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.1
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: "3.0.0"
+          aiv-version: "3.0.1"
           publish-github-checks: "true"
           label-pr-on-advisory: "true"
 ```
 
-   Prefer a release tag or an immutable commit SHA for `uses:`. After publish, `aiv-version: 3.0.0` pulls the Central jar.
+   Prefer a release tag or an immutable commit SHA for `uses:`. After publish, `aiv-version: 3.0.1` pulls the Central jar.
 
 The Action:
 

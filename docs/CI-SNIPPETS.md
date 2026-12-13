@@ -1,6 +1,6 @@
 # CI snippets beyond GitHub Actions
 
-Any CI runner with JDK 17+ and complete Git base history can run AIV 3.0.0. Point `AIV_CLI_URL` at `aiv-cli-3.0.0.jar` from tag `v3.0.0` or from Maven Central once that coordinate is uploaded.
+Any CI runner with JDK 17+ and complete Git base history can run AIV 3.0.1. Point `AIV_CLI_URL` at `aiv-cli-3.0.1.jar` from tag `v3.0.1` or from Maven Central once that coordinate is uploaded.
 
 ## Generic strict CI
 

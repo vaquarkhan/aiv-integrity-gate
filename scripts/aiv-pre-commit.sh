@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "${AIV_WORKSPACE:-.}"
 
-VERSION="${AIV_VERSION:-3.0.0}"
+VERSION="${AIV_VERSION:-3.0.1}"
 JAR="${AIV_CLI_JAR:-}"
 if [[ -z "$JAR" ]]; then
   if [[ -f "./aiv-cli.jar" ]]; then
