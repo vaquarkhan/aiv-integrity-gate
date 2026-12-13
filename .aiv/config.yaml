@@ -39,6 +39,14 @@ gates:
         - com.github.javaparser.ast.visitor
   - id: package-existence
     enabled: true
+    config:
+      # Reactor modules are published with the CLI. They are not separate Central artifacts yet.
+      allow:
+        - io.github.vaquarkhan:aiv-plugin-deadcode
+        - io.github.vaquarkhan:aiv-plugin-buildsmell
+        - io.github.vaquarkhan:aiv-plugin-tangled
+        - io.github.vaquarkhan:aiv-plugin-revieweffort
+        - io.github.vaquarkhan:aiv-plugin-change-category
   - id: security
     enabled: true
   - id: test-adequacy
