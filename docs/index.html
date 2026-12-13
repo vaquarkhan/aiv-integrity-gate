@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AIV Integrity Gate — review evidence for pull requests</title>
   <meta name="description" content="AIV Integrity Gate checks a pull request, labels review effort and findings, and can hand a passing change to Copilot. A person still decides the merge." />
-  <link rel="stylesheet" href="assets/site.css?v=9" />
+  <link rel="stylesheet" href="assets/site.css?v=10" />
   <script src="assets/docs-images.js?v=1"></script>
 </head>
 <body>
@@ -26,6 +26,7 @@
       <a href="#maintainers">Maintainers</a>
       <a href="#what">What AIV is</a>
       <a href="#reviewer">Reviewer day</a>
+      <a href="#queue">Queue order</a>
       <a href="#copilot">Copilot and labels</a>
       <a href="#controls">Controls</a>
       <a href="#end-to-end">End to end</a>
@@ -211,6 +212,31 @@
         <li><strong>The remaining review is the human part.</strong> Intent, design, and whether the change belongs in the project stay with the maintainer. Optional Copilot review can add comments on that part.</li>
         <li><strong>The same facts are available later.</strong> JSON and SARIF keep the receipt. A reviewer can reopen why a check failed without reconstructing the run.</li>
       </ol>
+      <h3 id="queue">How the queue can get shorter before a person opens the diff</h3>
+      <p>
+        The picture below is an illustration of review order, not a measured result.
+        The counts 200, 150, 96, 70, and 15 to 25 are an example queue.
+        They are not the 2,098-file receipt, and they are not a claim that AIV saves a set number of review minutes.
+      </p>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-review-queue.png" alt="Illustration of a review queue: hard findings, readiness labels, duplicate labels, effort ranking, optional model notes, then a person reviews what remains" />
+        <figcaption>
+          Read this funnel as the order of work. A hard finding can fail the check and send the change back to the author.
+          Readiness, duplication, effort, and category can label and rank the rest.
+          An optional model review can add comments on the changes that passed.
+          AIV does not close the pull request, and it does not remove a change from the human pile by itself.
+          Every remaining review still needs a person.
+          <a class="aiv-figure-open" href="images/aiv-review-queue.png">Open the full diagram</a>
+        </figcaption>
+      </figure>
+      <ul class="aiv-plain">
+        <li><strong>Hard findings can stop the check.</strong> Syntax, conflict markers, undeclared imports, and assertion-free tests can fail CI. The pull request stays open. The author can fix it.</li>
+        <li><strong>Not-ready is a label, not a close.</strong> Missing issue links, failing CI, conflicts, or an empty description can be named. Live apply writes labels only. AIV does not convert the pull request to draft.</li>
+        <li><strong>Duplicates stay visible.</strong> Copied code can be marked advisory. The reviewer decides whether that change is still worth reading.</li>
+        <li><strong>Effort and category rank the queue.</strong> Fast-track changes can be read first. High-effort or mixed changes can wait for a longer slot. The ranking does not decide the merge.</li>
+        <li><strong>A model review is optional and later.</strong> Copilot or another reviewer can comment after a passing AIV run. Those comments do not change the AIV verdict.</li>
+        <li><strong>The last step is a person.</strong> The reviewer opens the labeled change, reads the evidence, and decides.</li>
+      </ul>
       <figure class="aiv-figure aiv-figure-scroll">
         <img src="images/aiv-shift-left.png" alt="Local commit, pull request check, and merge only after hard gates pass" />
         <figcaption>The earlier workflow picture: a local check, a pull-request check, and a merge only after hard gates pass. A person still decides the merge.</figcaption>
@@ -289,6 +315,25 @@
         Git supplies the change. The maintainer configures the 23 gates. AIV pins that policy, runs the enabled checks, and returns one verdict. Labels and Copilot can follow. The reviewer decides the merge.
       </p>
       <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-pr-to-reviewer.png" alt="Pull request to reviewer: GitHub Action pins policy from the protected base, 23 gates run, one verdict is published, model review runs only after a pass, then a person decides" />
+        <figcaption>
+          The path from a pull request to a reviewer. CI reads policy from the protected base commit. The pull request cannot rewrite that policy.
+          All 23 gates see the same pinned diff. A hard finding can fail the check. Soft signals stay on the receipt and never block.
+          An optional model review runs only after a pass. Review effort and category can rank the queue. A person decides the merge.
+          <a class="aiv-figure-open" href="images/aiv-pr-to-reviewer.png">Open the full diagram</a>
+        </figcaption>
+      </figure>
+      <ol class="aiv-steps">
+        <li><strong>A contributor or an agent opens a pull request.</strong> AIV judges the change, not who wrote it.</li>
+        <li><strong>The GitHub Action starts the gate.</strong> Policy is frozen from the protected base commit. That is the trust boundary.</li>
+        <li><strong>The diff is parsed once.</strong> Every enabled gate sees the same base-to-head change.</li>
+        <li><strong>The 23 gates run on that same context.</strong> Change integrity, behavioral evidence, review focus, and governance each have a job. <code>jev</code> is the model gate, and it stays advisory.</li>
+        <li><strong>One verdict is published.</strong> Fail blocks the merge check. Advisory findings flag and label. Pass continues. The receipt can include JSON, SARIF, GitHub Checks, a neutral label, and an optional SHA-256 audit record.</li>
+        <li><strong>Model review is optional and only after a pass.</strong> Review routing can pick a tier. Copilot reads intent and architecture. A failed AIV check spends no model tokens on this step. A later comment cannot change the deterministic verdict.</li>
+        <li><strong>The queue can be ranked.</strong> Review effort, change category, and the routing rank can float the worthiest pull requests to the top, with the reason on the label.</li>
+        <li><strong>A person decides.</strong> The reviewer spends time on the few pull requests that still need judgment. AIV does not merge, close, or draft the change.</li>
+      </ol>
+      <figure class="aiv-figure aiv-figure-scroll">
         <img src="images/aiv-value-flow.png" alt="Pull request diff flows through the gates, then pass continues CI or fail blocks the check" />
         <figcaption>The short flow from the earlier product art: changed files enter the gates, a pass continues CI, and a hard fail blocks the check. The five gates drawn here are the example path. The current product has 23 gates. A person still decides the merge.</figcaption>
       </figure>
@@ -334,6 +379,22 @@
       <p class="aiv-read">
         The reactor ships <strong>23 gate ids</strong>. Twenty-two plugin modules provide them, because the design module also provides <code>cohesion</code>.
         The slide deck still shows the earlier 18-gate set. The five later gates are listed here and on the <a href="slides/addendum.html">deck addendum</a>.
+      </p>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-23-gates.png" alt="All 23 AIV gates grouped as change integrity, behavioral evidence, review focus, and governance and policy" />
+        <figcaption>
+          All 23 gates, grouped by the job each one does. Each card names the check and a sample rule id.
+          Use this picture as the catalog. The gates table is the contract for default state and severity.
+          <a class="aiv-figure-open" href="images/aiv-23-gates.png">Open the full diagram</a>
+        </figcaption>
+      </figure>
+      <p class="aiv-read">
+        Read the badges with the shipped table.
+        <code>syntax</code>, <code>invariant</code>, <code>dependency</code>, and an assertion-free <code>test-adequacy</code> finding can block.
+        <code>security</code> can block when the repository enables it. It is off until then.
+        <code>package-existence</code> and <code>design</code> are advisory on the shipped table, even where the picture marks them harder.
+        <code>rules</code> is off until enabled and advisory.
+        Review-focus and governance gates report and label. <code>jev</code> is the only model gate, and it never blocks.
       </p>
       <div class="aiv-kpis">
         <div class="aiv-kpi"><div class="num">23</div><div class="lbl">gates in the current product</div></div>
@@ -439,5 +500,17 @@
     AIV Integrity Gate · not affiliated with the Apache Software Foundation ·
     Bench corpus also at <a href="https://vaquarkhan.github.io/aiv-airflow-bench/">aiv-airflow-bench</a>
   </footer>
+  <script>
+    (function () {
+      function land() {
+        var id = (location.hash || "").slice(1);
+        if (!id) return;
+        var el = document.getElementById(id);
+        if (el) el.scrollIntoView();
+      }
+      window.addEventListener("load", land);
+      if (document.readyState === "complete") land();
+    })();
+  </script>
 </body>
 </html>

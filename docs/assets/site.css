@@ -324,6 +324,9 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   font-size: 0.92rem;
   font-weight: 650;
 }
+.aiv-panel h3[id] {
+  scroll-margin-top: calc(var(--nav-h) + 18px);
+}
 .aiv-panel h2 {
   margin: 0 0 8px;
   font-size: 1.35rem;
