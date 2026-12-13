@@ -17,7 +17,41 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+img, svg, video {
+  max-width: 100%;
+  height: auto;
+}
+.aiv-shell img,
+.main-content img,
+figure img,
+.aiv-shell svg,
+figure svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+.aiv-shell,
+.main-content {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.aiv-shell table,
+.main-content table {
+  display: table;
+  width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.aiv-shell th,
+.aiv-shell td,
+.main-content th,
+.main-content td {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 body {
   margin: 0;
   font-family: var(--font);
@@ -87,7 +121,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   font-weight: 700;
 }
 
-.aiv-shell { max-width: var(--max); margin: 0 auto; padding: 28px 20px 64px; }
+.aiv-shell { max-width: var(--max); margin: 0 auto; padding: 28px 20px 64px; overflow-x: hidden; }
 .aiv-eyebrow {
   font-size: 12px;
   font-weight: 800;
@@ -102,7 +136,72 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   margin: 0 0 12px;
   letter-spacing: -0.03em;
 }
-.aiv-lede { font-size: 1.15rem; color: var(--muted); margin: 0 0 22px; max-width: 52rem; }
+.aiv-lede { font-size: 1.15rem; color: var(--muted); margin: 0 0 22px; max-width: 46rem; }
+.aiv-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.aiv-jump a {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--navy);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.92rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.aiv-jump a:hover { border-color: var(--blue); text-decoration: none; }
+.aiv-read { max-width: 46rem; }
+.aiv-read p, .aiv-panel p { font-size: 1.02rem; }
+.aiv-plain, .aiv-gate-list, .aiv-steps {
+  margin: 12px 0 8px;
+  padding-left: 1.2rem;
+}
+.aiv-plain li, .aiv-gate-list li, .aiv-steps li { margin: 0 0 8px; }
+.aiv-panel h3 { margin: 18px 0 8px; font-size: 1.08rem; }
+.aiv-figure,
+.main-content figure,
+.aiv-md img {
+  margin: 16px 0;
+}
+.aiv-figure img,
+.main-content figure img,
+.aiv-md img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.aiv-figure figcaption,
+.main-content figcaption {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin-top: 8px;
+}
+.aiv-panel code,
+.main-content code {
+  overflow-wrap: anywhere;
+}
+.aiv-panel pre,
+.main-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.aiv-panel code {
+  background: #eef2fb;
+  color: var(--blue);
+  border: 1px solid #d7def6;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.9em;
+  font-family: var(--mono);
+}
 .aiv-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 28px; }
 .aiv-btn {
   display: inline-flex;
@@ -230,12 +329,27 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   border-top: 1px solid var(--line);
 }
 
-/* Hide legacy per-page headers once shared chrome is present */
-body.aiv-has-chrome header.site,
+/* Hide legacy per-page top bars once shared chrome is present.
+   header.site stays: the benchmark microsites keep it as section navigation. */
 body.aiv-has-chrome header.topbar,
-body.aiv-has-chrome > header:not(.aiv-chrome):not(.app-toolbar) {
+body.aiv-has-chrome > header:not(.aiv-chrome):not(.app-toolbar):not(.site) {
   display: none !important;
 }
+
+body.aiv-has-chrome header.site {
+  background: #eef2fb !important;
+  color: var(--navy) !important;
+  border-bottom: 1px solid var(--line);
+}
+body.aiv-has-chrome header.site .inner {
+  max-width: var(--max);
+  padding: 8px 20px !important;
+}
+body.aiv-has-chrome header.site .brand { display: none !important; }
+body.aiv-has-chrome header.site nav.main { margin-left: 0 !important; }
+body.aiv-has-chrome header.site nav.main a { color: var(--blue) !important; border-color: transparent; }
+body.aiv-has-chrome header.site nav.main a:hover { border-color: var(--blue) !important; }
+body.aiv-has-chrome header.site nav.main a.current { background: var(--blue) !important; color: #fff !important; }
 body.aiv-has-chrome .dashboard-legacy-brand { display: none !important; }
 
 @media (max-width: 640px) {

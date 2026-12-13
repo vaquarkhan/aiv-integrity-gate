@@ -50,20 +50,20 @@ This is a compositional product stance: use the best existing tool for each deep
 
 ## The architecture: one engine, many entry points
 
-![AIV complete architecture](../images/aiv-architecture.png)
+![AIV complete architecture](../../images/aiv-architecture.svg)
 
 **Figure 1: AIV has multiple delivery surfaces but one verdict engine.** Pre-commit, CI, agents, AI-DLC sensors, and policy hosts all enter through the CLI/core. The engine runs configured gates and publishes the same severity-aware result to human and machine channels.
 
-The Maven reactor contains one parent and 24 child modules. The important architectural split is:
+The Maven reactor contains one parent and 31 child modules. The important architectural split is:
 
 - `aiv-api`: immutable models and ports.
 - `aiv-core`: gate orchestration, severity, baselines, suppression, skip policy.
-- `aiv-plugin-*`: 15 modules contributing 16 gates.
+- `aiv-plugin-*`: 22 modules contributing 23 gates. The five advisory gates added after the 2.0 inventory are `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`. All five are off by default.
 - Git and GitHub adapters.
 - audit, report, proposal, and standalone governance modules.
 - `aiv-cli`: the shaded executable composition root.
 
-![AIV module dependency map](../images/aiv-module-map.png)
+![AIV module dependency map](../../images/aiv-module-map.svg)
 
 **Figure 2: The dependency direction stays one-way.** Plugins depend on API contracts rather than the CLI. The CLI bundles all runtime gate implementations through ServiceLoader. The standalone governance library remains outside the executable graph.
 
@@ -91,9 +91,9 @@ This makes every output surface consistent. JSON, SARIF, GitHub annotations, PR 
 
 ## Blocking facts and advisory signals
 
-![AIV gate catalog](../images/aiv-gate-catalog.png)
+![AIV gate catalog](../../images/aiv-gate-catalog.svg)
 
-**Figure 3: Sixteen gates are grouped by evidence job.** The architecture deliberately separates objective defects from review-focus signals and optional governance/model surfaces.
+**Figure 3: Gates are grouped by evidence job.** The figure shows all 23 gate ids. `review-routing`, `change-policy`, and the five later advisory gates are off by default. The architecture separates objective defects from review-focus signals and optional governance or model surfaces.
 
 ### Change integrity
 
@@ -123,13 +123,15 @@ Documentation integrity checks local links, paths, cross-references, required me
 
 Jev is an optional decision-model adapter for calibrated questions that deterministic parsers cannot answer. It is always advisory and is declared as a model-backed external input.
 
+`review-routing` assigns a review tier from paths, lines, and files and never fails CI. `change-policy` checks pull-request shape from deterministic facts. The `oss-maintainer` pack stays advisory except `mega-diff`. `aiv triage snapshot` captures pull-request history read-only, `aiv triage replay` proposes actions offline, `aiv triage readiness` maps a gate report to a review-ready label, and `aiv triage apply --approve-labels` writes labels only.
+
 ## The artifact must not own the yardstick
 
 The deepest trust failure in a repository gate is simple: if a pull request can edit the rules that judge it, the gate is only a suggestion.
 
 Protecting `.aiv/config.yaml` alone is insufficient. Configuration can point at design rules, generic rules, documentation rules, and baselines. Those sidecars are policy too.
 
-![AIV trust and evidence flow](../images/aiv-trust-evidence.png)
+![AIV trust and evidence flow](../../images/aiv-trust-evidence.svg)
 
 **Figure 4: Policy is pinned and frozen before use.** A symbolic ref is resolved once to a commit OID. AIV lists and reads every policy blob through that OID, rejects symlinks/path escapes/type changes, and materializes a private snapshot. Every policy-bearing gate consumes the snapshot. The verdict and audit record name the same commit.
 
@@ -158,7 +160,7 @@ AIV's shared `JsonLite` parser enforces RFC 8259 lexical rules:
 
 ## One JSON request, one JSON verdict
 
-![AIV verify interface](../images/aiv-verify-flow.png)
+![AIV verify interface](../../images/aiv-verify-flow.svg)
 
 **Figure 5: `aiv verify` is the language-neutral contract.** It accepts strict JSON from stdin or a file, resolves/freeze policy, runs the same gates, and writes one schema-v2 result to stdout. Diagnostics stay on stderr.
 
@@ -230,7 +232,7 @@ A chain alone is tamper-evident against ordinary edits; a privileged writer coul
 
 ## AI-DLC: verification at phase boundaries
 
-![AIV AI-DLC integration](../images/aiv-aidlc-flow.png)
+![AIV AI-DLC integration](../../images/aiv-aidlc-flow.svg)
 
 **Figure 6: AI-DLC controls the lifecycle; AIV supplies evidence.** The plugin has an advisory sensor and a fail-closed sensor. File mode is fast/local. Full-request mode carries all changed files/raw diff for cross-file evidence.
 
@@ -238,7 +240,7 @@ Blocking mode requires a trusted policy ref and rejects declared package-registr
 
 ## A practical adoption path
 
-![AIV deployment topology](../images/aiv-deployment-map.png)
+![AIV deployment topology](../../images/aiv-deployment-map.svg)
 
 **Figure 7: Adoption has three surfaces.** Local feedback should be small. CI should be strict and policy-bound. Agent/lifecycle calls should use the versioned verify contract.
 

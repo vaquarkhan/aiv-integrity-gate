@@ -1,6 +1,6 @@
 # In-memory and agent verification (`--diff-json`, `aiv verify`)
 
-![AIV verify contract](images/aiv-verify-flow.png)
+![AIV verify contract](../images/aiv-verify-flow.svg)
 
 **Figure 1: Strict request in, policy-bound verdict out.** The machine boundary parses RFC 8259 JSON, freezes policy, runs the same core gate pipeline, and returns one schema-v2 JSON object on stdout. Diagnostics remain on stderr.
 
@@ -35,7 +35,7 @@ Optional: `--fix` rewrites conflict markers / elision lines on disk, then evalua
 
 ## MCP wiring
 
-Expose a tool that writes this JSON and execs `aiv-cli` (or shells `scripts/aiv.sh --diff-json …`). There is no separate MCP server binary in this repo; the port is [`MemoryDiffProvider`](../aiv-adapter-git/src/main/java/io/github/vaquarkhan/aiv/adapter/git/MemoryDiffProvider.java).
+Expose a tool that writes this JSON and execs `aiv-cli` (or shells `scripts/aiv.sh --diff-json …`). There is no separate MCP server binary in this repo; the port is [`MemoryDiffProvider`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-adapter-git/src/main/java/io/github/vaquarkhan/aiv/adapter/git/MemoryDiffProvider.java).
 
 Contributor agents can run the same `aiv verify` check before opening a pull request. On a low-readiness
 result the agent should stop, write the missing intent or tests, and hand the change to a human. AIV does
@@ -85,7 +85,7 @@ java -jar aiv-cli.jar verify --request req.json --workspace . --audit-log verify
 ```json
 {
   "schema_version": 2,
-  "aiv_cli_version": "2.0",
+  "aiv_cli_version": "3.0.0",
   "verdict": "pass",
   "blocking": false,
   "passed": true,
@@ -121,4 +121,4 @@ java -jar aiv-cli.jar verify --request req.json --workspace . --audit-log verify
 Expose one tool, for example `verify_artifact(artifact, policyRef?, context?)`, that forwards the
 request to `aiv verify` on stdin and returns parsed stdout. Because stdout carries only the verdict,
 the tool needs no output filtering. There is no separate MCP server binary in this repo; the entry
-point is [`VerifyCommand`](../aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/VerifyCommand.java).
+point is [`VerifyCommand`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/VerifyCommand.java).

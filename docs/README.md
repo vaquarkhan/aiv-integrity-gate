@@ -3,10 +3,10 @@
 ## Learn the product
 
 1. **[Quick start](TUTORIAL.md):** build current source, choose a profile, run locally and in strict CI.
-2. **[Hello World](HELLO-WORLD.md):** a 30-step lab exercising every gate one by one.
+2. **[Hello World](HELLO-WORLD.md):** a complete lab exercising every gate one by one.
 3. **[Gate map](GATES.md):** open one gate without walking the whole lab.
 4. **[Module adoption guide](MODULE-ADOPTION-GUIDE.md):** which modules/gates are mandatory, optional, advisory, or standalone.
-5. **[Architecture](ARCHITECTURE.md):** all 25 projects, runtime/trust/evidence/integration flows with eight explained PNG diagrams.
+5. **[Architecture](ARCHITECTURE.md):** all 32 projects, 23 gates, and the runtime, trust, evidence, and integration flows.
 6. **[Technical article](blog/AIV-VERIFIABLE-CHANGE.md):** long-form problem, design, lessons, and adoption narrative.
 
 ## Operate AIV
@@ -17,9 +17,12 @@
 | [Deployment](DEPLOYMENT.md) | local/CI/jar/Action/permissions/evidence |
 | [Pre-commit](PRE-COMMIT.md) | staged change workflow |
 | [MCP / verify](MCP.md) | strict schema-v2 machine contract |
+| [AGENTS.md](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/AGENTS.md) | contributor-agent pre-PR `aiv verify` instructions |
 | [AI-DLC](AIDLC.md) | advisory/fail-closed sensors and plugin |
 | [CI snippets](CI-SNIPPETS.md) | GitLab/Azure/pre-push examples |
-| [Evidence and proposals](EVIDENCE-AND-PROPOSALS.md) | audit/report/proposal operations |
+| [Evidence and proposals](EVIDENCE-AND-PROPOSALS.md) | audit/report/proposal operations, including `aiv attest` |
+| [Triage product](TRIAGE-PRODUCT.md) | replay a pull-request policy before automating it |
+| [Triage replay](TRIAGE-REPLAY.md) | snapshot, replay, readiness labels, and approved label apply |
 | [Security gate](PLUGIN-SECURITY.md) | secret tripwire configuration |
 
 ## Build and extend
@@ -34,13 +37,13 @@
 
 ## Product/evidence assets
 
-- [Generated diagrams](images/)
-- [Module READMEs](../aiv-api/README.md): every `aiv-*` module has a detailed guide.
+- [Generated diagrams](https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/docs/images)
+- [Module READMEs](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-api/README.md): every `aiv-*` module has a detailed guide.
 
 ## Specialized examples
 
 - [Airflow rule-pack tutorial](AIRFLOW-TUTORIAL.md): one framework example, not the product identity.
-- [AI-DLC integration source](../integrations/aidlc/README.md).
-- [Consumer example project](../example-project/README.md).
+- [AI-DLC integration source](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/integrations/aidlc/README.md).
+- [Consumer example project](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/example-project/README.md).
 
 **Author:** Viquar Khan

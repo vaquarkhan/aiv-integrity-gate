@@ -6,7 +6,7 @@
 
     <groupId>io.github.vaquarkhan</groupId>
     <artifactId>aiv-gate</artifactId>
-    <version>2.0.0</version>
+    <version>3.0.0</version>
     <packaging>pom</packaging>
     <name>AIV Gate - Automated Integrity Validation</name>
     <description>Deterministic, diff-scoped integrity evidence for pull requests, coding agents, and AI-driven development workflows. Local gates can be combined with explicitly declared registry, external-tool, and advisory model inputs.</description>
@@ -66,6 +66,11 @@
         <module>aiv-plugin-jev</module>
         <module>aiv-plugin-review-routing</module>
         <module>aiv-plugin-change-policy</module>
+        <module>aiv-plugin-deadcode</module>
+        <module>aiv-plugin-buildsmell</module>
+        <module>aiv-plugin-tangled</module>
+        <module>aiv-plugin-revieweffort</module>
+        <module>aiv-plugin-change-category</module>
         <module>aiv-audit</module>
         <module>aiv-governance</module>
         <module>aiv-report</module>
@@ -170,6 +175,31 @@
             <dependency>
                 <groupId>io.github.vaquarkhan</groupId>
                 <artifactId>aiv-plugin-change-policy</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.vaquarkhan</groupId>
+                <artifactId>aiv-plugin-deadcode</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.vaquarkhan</groupId>
+                <artifactId>aiv-plugin-buildsmell</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.vaquarkhan</groupId>
+                <artifactId>aiv-plugin-tangled</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.vaquarkhan</groupId>
+                <artifactId>aiv-plugin-revieweffort</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.vaquarkhan</groupId>
+                <artifactId>aiv-plugin-change-category</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

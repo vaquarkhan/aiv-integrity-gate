@@ -1,8 +1,8 @@
 # AIV module and gate adoption guide
 
-AIV contains 24 child modules and 16 gate ids, but a user does not install 24 separate products. The shaded `aiv-cli` jar bundles the runtime graph. You choose which **gates execute** through `.aiv/config.yaml`, which **publishers activate** through flags/environment, and whether standalone evidence/governance commands are used.
+AIV contains 31 child modules and 23 gate ids, but a user does not install 31 separate products. The shaded `aiv-cli` jar bundles the runtime graph. You choose which **gates execute** through `.aiv/config.yaml`, which **publishers activate** through flags/environment, and whether standalone evidence/governance commands are used.
 
-![AIV module dependency map](images/aiv-module-map.png)
+![AIV module dependency map](../images/aiv-module-map.svg)
 
 **Figure 1: Build modules are not the same as enabled gates.** The CLI bundles the kernel, adapters, gate implementations, reports, proposals, and transitive audit support. `aiv-governance` is the only child code module intentionally outside the CLI dependency graph.
 
@@ -10,7 +10,7 @@ AIV contains 24 child modules and 16 gate ids, but a user does not install 24 se
 
 | Meaning | What is mandatory |
 |---------|-------------------|
-| Build the whole repository | parent plus all 24 child modules (`mvn clean verify`) |
+| Build the whole repository | parent plus all 31 child modules (`mvn clean verify`) |
 | Run the shaded CLI | `aiv-cli`, `aiv-core`, `aiv-api`, Git/stdout adapters, plus bundled plugin/evidence dependencies |
 | Configure a useful repository gate | no universal set; choose an explicit profile based on the problem |
 
@@ -18,7 +18,7 @@ Do not confuse "bundled" with "enabled." A plugin jar can be inside the CLI and 
 
 ## 2. Recommended starting rule
 
-For production, list all 16 gate ids explicitly. A partial gate list can inherit framework fallback behavior for omitted default-on gates. The shipped presets are now explicit to prevent that surprise.
+For production, list all 23 gate ids explicitly. A partial gate list can inherit framework fallback behavior for omitted default-on gates. The shipped presets are now explicit to prevent that surprise.
 
 Start with:
 
@@ -30,6 +30,7 @@ Start with:
 6. Use `external` to reuse trusted tools rather than rebuilding them.
 7. Use `rules` for project/framework patterns.
 8. Use `jev` only for explicitly advisory judgement questions.
+9. Use `change-policy` and `review-routing` when the pain is queue load and review-readiness. The `oss-maintainer` preset enables both as advisory.
 
 ## 3. Gate decision matrix
 
@@ -39,7 +40,7 @@ Start with:
 | `invariant` | conflict, placeholder, paste artifact, tautology test | mandatory in generated-change profiles | none | local + CI |
 | `dependency` | Java/Python import lacks local manifest evidence | recommended where supported | none | CI |
 | `package-existence` | new package name absent/unverified in registry | optional hard/advisory | registry/mirror | CI with network |
-| `test-adequacy` | added test has no assertion; production change has no conventional test | recommended | workspace scan | local + CI |
+| `test-adequacy` | added test has no assertion; production change has no conventional test, no symbol mention, or an uncovered added line when a coverage report is supplied | recommended | workspace scan; optional coverage report | local + CI |
 | `security` | recognizable credential appears on added lines | recommended hard tripwire | none | local + CI |
 | `design` | code violates repository architecture rules | recommended when rules exist | `.aiv/design-rules.yaml` | CI |
 | `rules` | team/framework pattern without new Java module | optional/project-specific | YAML rule files/packs | local + CI |
@@ -51,6 +52,13 @@ Start with:
 | `pr-metadata` | PR lacks useful title/body/template/disclosure structure | optional | PR event metadata | CI/PR |
 | `license-header` | new source lacks approved marker | optional | none | CI |
 | `jev` | calibrated question needs model judgement | optional advisory only | model endpoint/key | human review aid |
+| `review-routing` | maintainer wants a review-cost tier from paths, lines, and files | optional advisory | none | review routing |
+| `change-policy` | pull-request shape can be checked from deterministic facts | optional; advisory until calibrated | PR metadata for some policies | high-volume queues |
+| `deadcode` | commented-out code left in the change | optional advisory | none | review queue |
+| `build-smell` | unpinned images or hardcoded paths in build files | optional advisory | none | review queue |
+| `tangled-change` | one change spans too many file categories | optional advisory | none | review queue |
+| `review-effort` | size band for ordering review work | optional advisory | none | review queue |
+| `change-category` | category label from title or files | optional advisory | `AIV_PR_TITLE` for the title path | review queue |
 
 ## 4. Profile matrix
 
@@ -74,8 +82,15 @@ Legend: **H** hard, **A** advisory, **O** off.
 | pr-metadata | O | O | O | H or A |
 | license-header | O | O | O | H or A |
 | jev | O | O | O | A only |
+| review-routing | O | O | O | A only |
+| change-policy | O | O | O | A only |
+| deadcode | O | O | O | A only |
+| build-smell | O | O | O | A only |
+| tangled-change | O | O | O | A only |
+| review-effort | O | O | O | A only |
+| change-category | O | O | O | A only |
 
-"Full governed" is a pattern, not a shipped preset. Build it explicitly for the repository and enable only tools/services available in its CI environment.
+"Full governed" is a pattern, not a shipped preset. Build it explicitly for the repository and enable only tools/services available in its CI environment. The shipped `oss-maintainer` preset enables `review-routing` and `change-policy` as advisory.
 
 ## 5. Shipped presets
 
@@ -101,7 +116,7 @@ java -jar aiv-cli.jar init --preset oss-maintainer --workspace .
 
 Review and commit `.aiv/` to the primary branch before using strict trusted policy.
 
-## 6. All 24 modules
+## 6. All 31 modules
 
 ### Contract and kernel
 
@@ -129,6 +144,13 @@ Review and commit `.aiv/` to the primary branch before using strict trusted poli
 | `aiv-plugin-prmeta` | `pr-metadata` | optional | PR context structure |
 | `aiv-plugin-license-header` | `license-header` | optional | new-file header policy |
 | `aiv-plugin-jev` | `jev` | optional advisory | calibrated model judgement questions |
+| `aiv-plugin-review-routing` | `review-routing` | optional advisory | deterministic review tier from paths, lines, and files |
+| `aiv-plugin-change-policy` | `change-policy` | optional | declarative pull-request shape policies |
+| `aiv-plugin-deadcode` | `deadcode` | optional advisory | commented-out code blocks |
+| `aiv-plugin-buildsmell` | `build-smell` | optional advisory | build-file paths and unpinned images |
+| `aiv-plugin-tangled` | `tangled-change` | optional advisory | category span of one change |
+| `aiv-plugin-revieweffort` | `review-effort` | optional advisory | review size band |
+| `aiv-plugin-change-category` | `change-category` | optional advisory | category label and worth-review mark |
 
 Every plugin is present in the shaded jar so ServiceLoader can discover it. Configuration decides execution.
 
@@ -168,6 +190,7 @@ The root `aiv-gate` POM is build metadata/aggregation, not a runtime module.
 | reviewers cannot find risky parts | cohesion + density + duplication (advisory) |
 | docs hallucinate paths/commands | doc-integrity |
 | PRs arrive without context | pr-metadata |
+| queue load and unreadiness | `oss-maintainer` + [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md) |
 | new files miss headers | license-header |
 | existing analyzers produce separate reports | external |
 | AI-DLC needs a phase sensor | `aiv verify` + `integrations/aidlc` |
@@ -218,7 +241,7 @@ The CLI pins one commit, checks/loads the complete tree, rejects symlinks/escape
 ## 11. Build choices for developers
 
 ```bash
-# full reactor, all 25 projects
+# full reactor, all 32 projects
 mvn clean verify
 
 # one module and required upstream modules

@@ -1,6 +1,6 @@
 # Gate map
 
-[Hello World](HELLO-WORLD.md) runs the default-on gates in one lab. Use this page to open a single gate. Configuration keys are in [DEVELOPER-CONFIGURATION.md](DEVELOPER-CONFIGURATION.md). The reactor ships 18 gate ids.
+[Hello World](HELLO-WORLD.md) runs the default-on gates in one lab. Use this page to open a single gate. Configuration keys are in [DEVELOPER-CONFIGURATION.md](DEVELOPER-CONFIGURATION.md). The reactor ships 23 gate ids. The five gates after `change-policy` are advisory and off by default.
 
 A gate that is **on** runs when `.aiv/config.yaml` does not mention it. A gate that is **off** runs only when the config enables it.
 
@@ -22,7 +22,12 @@ A gate that is **on** runs when `.aiv/config.yaml` does not mention it. A gate t
 | `pr-metadata` | off | Pull request title, body, and disclosure fields the project requires. | [pr-metadata](HELLO-WORLD.md#20-gate-14-pr-metadata) |
 | `license-header` | off | Required header text on new source files. | [license-header](HELLO-WORLD.md#21-gate-15-license-header) |
 | `jev` | off | Optional model questions. The result is always advisory. | [jev](HELLO-WORLD.md#22-gate-16-jev) |
-| `review-routing` | off | Deterministic review tier from paths, lines, and files. Never fails CI. | config in [DEVELOPER-CONFIGURATION.md](DEVELOPER-CONFIGURATION.md) |
-| `change-policy` | off | Declarative PR-shape policies. The `oss-maintainer` pack stays advisory except mega-diff. | config in [DEVELOPER-CONFIGURATION.md](DEVELOPER-CONFIGURATION.md) |
+| `review-routing` | off | Deterministic review tier from paths, lines, and files. Never fails CI. | [review-routing](HELLO-WORLD.md#23-gate-17-review-routing) |
+| `change-policy` | off | Declarative PR-shape policies. The `oss-maintainer` pack stays advisory except mega-diff. | [change-policy](HELLO-WORLD.md#24-gate-18-change-policy) |
+| `deadcode` | off | Commented-out code blocks added by the change. | [deadcode](HELLO-WORLD.md#25-gate-19-deadcode) |
+| `build-smell` | off | Hardcoded paths and unpinned container base images in build files. | [build-smell](HELLO-WORLD.md#26-gate-20-build-smell) |
+| `tangled-change` | off | One change touches more file categories than `max_categories`. | [tangled-change](HELLO-WORLD.md#27-gate-21-tangled-change) |
+| `review-effort` | off | Size band from changed lines and files. Never blocks. | [review-effort](HELLO-WORLD.md#28-gate-22-review-effort) |
+| `change-category` | off | One category from the title or the files. `review_categories` marks worth review or deprioritised. | [change-category](HELLO-WORLD.md#29-gate-23-change-category) |
 
 After the gate lab, Hello World continues with the JSON and SARIF report, the trusted-policy check, `aiv verify`, and the audit chain.

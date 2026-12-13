@@ -1,12 +1,12 @@
 # AIV Integrity Gate architecture
 
-This document explains the complete AIV architecture from an untrusted code change to a policy-bound verdict, GitHub feedback, and tamper-evident evidence. It covers all 25 Maven reactor projects, the 16 runtime gates, immutable policy handling, agent and AI-DLC integration, and deployment choices.
+This document explains the complete AIV architecture from an untrusted code change to a policy-bound verdict, GitHub feedback, and tamper-evident evidence. It covers all 32 Maven reactor projects, the 23 runtime gates, immutable policy handling, agent and AI-DLC integration, triage replay, and deployment choices.
 
 For a hands-on walkthrough, start with [HELLO-WORLD.md](HELLO-WORLD.md). For the decision about which modules and gates to enable, see [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md).
 
 ## 1. System context
 
-![AIV complete architecture](images/aiv-architecture.png)
+![AIV complete architecture](../images/aiv-architecture.svg)
 
 **Figure 1: Complete product architecture.** Five entry points call the same composition root: developer/pre-commit, CI/Action, agent/MCP-style wrapper, AI-DLC sensor, and a policy host. The CLI separates the source workspace from the policy boundary. It resolves policy once, freezes it, runs the configured gates, and publishes one result to terminal, JSON, SARIF, GitHub, audit, and report surfaces.
 
@@ -26,9 +26,9 @@ The central design principle is simple: AIV computes evidence, while the reposit
 
 ## 2. Maven project and module dependency architecture
 
-![AIV module dependency map](images/aiv-module-map.png)
+![AIV module dependency map](../images/aiv-module-map.svg)
 
-**Figure 2: Module dependency map.** The reactor contains one parent/aggregator and 24 child modules. `aiv-api` is the contract foundation. `aiv-core` runs the gate lifecycle. Fifteen plugin modules contribute 16 gate ids because `aiv-plugin-design` contains both `design` and `cohesion`. The Git and GitHub adapters connect the kernel to repositories and review surfaces. Audit, report, and proposal modules provide evidence services. `aiv-cli` bundles the runtime dependency graph into one shaded jar. `aiv-governance` is a separate library and is not bundled into the CLI.
+**Figure 2: Module dependency map.** The reactor contains one parent/aggregator and 31 child modules. `aiv-api` is the contract foundation. `aiv-core` runs the gate lifecycle. Twenty-two plugin modules contribute 23 gate ids because `aiv-plugin-design` contains both `design` and `cohesion`. The Git and GitHub adapters connect the kernel to repositories and review surfaces. Audit, report, and proposal modules provide evidence services. `aiv-cli` bundles the runtime dependency graph into one shaded jar. `aiv-governance` is a separate library and is not bundled into the CLI.
 
 ### Exact project count
 
@@ -36,11 +36,11 @@ The central design principle is simple: AIV computes evidence, while the reposit
 |-------|----------|------:|
 | Parent build | `aiv-gate` | 1 |
 | Contract/kernel | `aiv-api`, `aiv-core` | 2 |
-| Gate plugins | density, design, invariant, dependency, doc-integrity, syntax, security, prmeta, license-header, test-adequacy, duplication, package-existence, external, rules, jev | 15 |
+| Gate plugins | density, design, invariant, dependency, doc-integrity, syntax, security, prmeta, license-header, test-adequacy, duplication, package-existence, external, rules, jev, review-routing, change-policy, deadcode, buildsmell, tangled, revieweffort, change-category | 22 |
 | Evidence/governance | `aiv-audit`, `aiv-report`, `aiv-proposal`, `aiv-governance` | 4 |
 | Adapters | `aiv-adapter-git`, `aiv-adapter-github` | 2 |
 | Distribution | `aiv-cli` | 1 |
-| **Total** | parent + 24 children | **25** |
+| **Total** | parent + 31 children | **32** |
 
 ### Dependency direction
 
@@ -58,7 +58,7 @@ aiv-audit
 
 aiv-cli
   -> aiv-core
-  -> all 15 gate plugin modules
+  -> all 22 gate plugin modules
   -> both adapters
   -> aiv-report and aiv-proposal
   -> aiv-api and aiv-audit transitively
@@ -80,7 +80,7 @@ The dependency graph stays one-way. Gate plugins depend on API contracts and nev
 
 ## 3. End-to-end runtime architecture
 
-![AIV runtime flow](images/aiv-runtime-flow.png)
+![AIV runtime flow](../images/aiv-runtime-flow.svg)
 
 **Figure 3: One AIV run.** The CLI first parses arguments strictly and selects a Git or memory diff. It resolves the policy source, pins a symbolic ref to one commit OID, and freezes the policy. The core then evaluates gates using two roots: the live source workspace for code/repository evidence and the immutable policy workspace for rules and baselines. Publishers receive the already-computed result. The snapshot is removed after evaluation.
 
@@ -180,9 +180,9 @@ A gate must use the policy workspace when it reads something that changes what i
 
 ## 5. Gate architecture
 
-![AIV gate catalog](images/aiv-gate-catalog.png)
+![AIV gate catalog](../images/aiv-gate-catalog.svg)
 
-**Figure 4: Gate catalog.** The 16 gate ids are grouped by evidence job. Change-integrity and behavioral-evidence gates contain the strongest blocking candidates. Review-focus gates are advisory. Governance surfaces are opt-in or advisory. Every gate still uses the same `QualityGate` contract, stable findings, severity pipeline, and report surfaces.
+**Figure 4: Gate catalog.** The figure shows all 23 gate ids, including `review-routing`, `change-policy`, `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`. Change-integrity and behavioral-evidence gates contain the strongest blocking candidates. Review-focus gates are advisory. Governance surfaces are opt-in or advisory. Every gate still uses the same `QualityGate` contract, stable findings, severity pipeline, and report surfaces.
 
 ### Change integrity
 
@@ -197,7 +197,7 @@ A gate must use the policy workspace when it reads something that changes what i
 
 | Gate | Problem solved | Key output |
 |------|----------------|------------|
-| `test-adequacy` | added test functions with no assertion evidence; production changes with no conventional test | hard assertion-free + advisory missing-test |
+| `test-adequacy` | added test functions with no assertion evidence; production changes with no conventional test, no changed-test symbol mention, or an uncovered added line when a coverage report is supplied | hard assertion-free + advisory missing-test, unreferenced-change, uncovered-change |
 | `security` | high-confidence credential material on added lines | vendor/assigned/entropy findings |
 | `design` | repository architecture constraints represented as YAML | forbidden/required pattern findings |
 | `rules` | project/framework checks without a new Java module | `rules.<pack>.<rule>` |
@@ -209,6 +209,7 @@ A gate must use the policy workspace when it reads something that changes what i
 | `density` | unusually thin logic/entropy | advisory in recommended profiles |
 | `cohesion` | broad multi-area/file changes | advisory |
 | `duplication` | exact normalized block copied from existing source | intrinsically advisory |
+| `review-routing` | deterministic review tier from paths, lines, and files | always advisory; never fails CI |
 | `external` | findings from a trusted analyzer already used by the project | tool-configured hard/warn |
 
 ### Governance surfaces
@@ -219,12 +220,18 @@ A gate must use the policy workspace when it reads something that changes what i
 | `pr-metadata` | weak title/body/template/disclosure structure | opt-in hard/warn |
 | `license-header` | missing approved markers on new source files | opt-in hard/warn |
 | `jev` | calibrated questions needing model judgement | always advisory, external input declared |
+| `change-policy` | pull-request shape from deterministic facts | opt-in; `oss-maintainer` stays advisory except mega-diff |
+| `deadcode` | commented-out code added by the change | opt-in advisory |
+| `build-smell` | hardcoded paths and unpinned base images in build files | opt-in advisory |
+| `tangled-change` | one change spans more file categories than the configured maximum | opt-in advisory |
+| `review-effort` | size band from changed lines and files | opt-in advisory |
+| `change-category` | one category from the title or the changed files | opt-in advisory |
 
 The detailed algorithm, configuration, examples, and test map for each gate live in its module README. See [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) for recommended combinations.
 
 ## 6. Trust and evidence architecture
 
-![AIV trust and evidence flow](images/aiv-trust-evidence.png)
+![AIV trust and evidence flow](../images/aiv-trust-evidence.svg)
 
 **Figure 5: Trust chain.** The proposed change is untrusted. A symbolic policy ref is pinned once to an immutable commit. The `.aiv` tree is materialized from those Git blobs into a frozen snapshot. The verdict is bound to request/config/sidecar/commit evidence. An optional OS-locked hash-chain record produces a head that can be anchored outside the log.
 
@@ -258,7 +265,7 @@ The response separately includes `policy.digest`, `policy.commit`, `policy.sourc
 
 ## 7. Agent and machine interface
 
-![AIV verify interface](images/aiv-verify-flow.png)
+![AIV verify interface](../images/aiv-verify-flow.svg)
 
 **Figure 6: `aiv verify`.** An agent or tool sends strict JSON containing changed files/raw diff and optional policy context. The CLI resolves and freezes policy, runs the same core gates, and returns one schema-v2 JSON object on stdout. Logs remain on stderr. The response includes verdict, findings, policy/evidence digests, external inputs, and optional audit head.
 
@@ -275,7 +282,7 @@ java -jar aiv-cli.jar verify \
 
 ## 8. AI-DLC architecture
 
-![AIV AI-DLC flow](images/aiv-aidlc-flow.png)
+![AIV AI-DLC flow](../images/aiv-aidlc-flow.svg)
 
 **Figure 7: AI-DLC phase integration.** The complete plugin contributes an advisory sensor and a fail-closed sensor. File mode provides fast file-local evidence. Full-request mode carries the raw diff and complete changed-file set for authoritative cross-file evidence. Blocking mode requires a trusted policy ref and rejects undeclared external inputs.
 
@@ -289,11 +296,11 @@ integrations/aidlc/plugin/
   tools/aiv-aidlc-sensor.py
 ```
 
-See [AIDLC.md](AIDLC.md) and [integrations/aidlc/README.md](../integrations/aidlc/README.md).
+See [AIDLC.md](AIDLC.md) and [integrations/aidlc/README.md](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/integrations/aidlc/README.md).
 
 ## 9. Deployment architecture
 
-![AIV deployment topology](images/aiv-deployment-map.png)
+![AIV deployment topology](../images/aiv-deployment-map.svg)
 
 **Figure 8: Deployment topology.** Developers normally use a small local profile. CI uses the strict trusted-policy path, machine reports, and an optional audit log. Agents and lifecycle hosts call `aiv verify` or the AI-DLC wrapper. Repository policy is one reviewed input; result outputs feed branch protection, policy engines, or human review.
 
@@ -340,6 +347,11 @@ META-INF/services/io.github.vaquarkhan.aiv.port.QualityGate
 | `audit verify` | audit log | external expected head optional | intact/broken/head mismatch |
 | `report` | verified audit records | labels CSV optional | static HTML + JSONL |
 | `proposal` | file/wiki/issue source | template + captured content | proposal findings + optional audit |
+| `triage snapshot` | GitHub pull requests | none; capture is read-only | `aiv-triage-snapshot/1` |
+| `triage replay` | saved snapshot | triage policy file | dry-run action proposals |
+| `triage readiness` | gate JSON report | none | `aiv-readiness/1` labels |
+| `triage apply` | replay result | `--approve-labels` | label writes only |
+| `attest` | evidence digest | voluntary statement | human-review audit record |
 
 ## 12. Related documentation
 
@@ -348,7 +360,8 @@ META-INF/services/io.github.vaquarkhan.aiv.port.QualityGate
 - [DEVELOPER-CONFIGURATION.md](DEVELOPER-CONFIGURATION.md): full gate/config reference.
 - [MCP.md](MCP.md): strict verify schema.
 - [AIDLC.md](AIDLC.md): lifecycle sensor integration.
-- [EVIDENCE-AND-PROPOSALS.md](EVIDENCE-AND-PROPOSALS.md): audit/report/proposal operations.
+- [EVIDENCE-AND-PROPOSALS.md](EVIDENCE-AND-PROPOSALS.md): audit/report/proposal operations and `aiv attest`.
+- [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md): snapshot, replay, readiness, and approved label apply.
 - [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md): build and extend AIV.
 
 **Author:** Viquar Khan

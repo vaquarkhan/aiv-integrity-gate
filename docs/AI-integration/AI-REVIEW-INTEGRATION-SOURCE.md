@@ -9971,7 +9971,7 @@ Component all: user guide. 142 lines, sha256 `6f7776b28c38c4db`.
 
 Use deterministic evidence first, then spend model and human judgement on a change that cleared the objective boundary.
 
-![AIV deployment topology](images/aiv-deployment-map.png)
+![AIV deployment topology](../images/aiv-deployment-map.svg)
 
 **Figure 1: CI is the trust boundary.** AIV pins and freezes policy, runs objective gates, and publishes machine evidence. A successful run can trigger an advisory GitHub Copilot code review. The model never changes the AIV verdict.
 

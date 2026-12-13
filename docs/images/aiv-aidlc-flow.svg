@@ -1,29 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" font-family="Segoe UI,Arial,sans-serif">
-<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#475569"/></marker></defs>
-<rect width="1200" height="520" fill="#FFFFFF"/>
-<text x="40" y="48" font-size="28" font-weight="700" fill="#0B132B">AIV inside an AI-DLC phase gate</text>
-<text x="40" y="76" font-size="15" fill="#475569">Machine-checkable integrity evidence before Construction advances</text>
-<rect x="40" y="135" width="220" height="120" rx="12" fill="#E8F1FF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="150.0" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Agent output</text>
-<text x="150.0" y="185" text-anchor="middle" font-size="12" fill="#475569">changed code</text>
-<text x="150.0" y="203" text-anchor="middle" font-size="12" fill="#475569">full request or file</text>
-<line x1="260" y1="195" x2="300" y2="195" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="305" y="135" width="220" height="120" rx="12" fill="#DFF7F2" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="415.0" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">AIV sensor</text>
-<text x="415.0" y="185" text-anchor="middle" font-size="12" fill="#475569">advisory or fail closed</text>
-<text x="415.0" y="203" text-anchor="middle" font-size="12" fill="#475569">trusted policy ref</text>
-<line x1="525" y1="195" x2="565" y2="195" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="570" y="135" width="220" height="120" rx="12" fill="#DFF7F2" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="680.0" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Evidence</text>
-<text x="680.0" y="185" text-anchor="middle" font-size="12" fill="#475569">rules + locations</text>
-<text x="680.0" y="203" text-anchor="middle" font-size="12" fill="#475569">external inputs visible</text>
-<line x1="790" y1="195" x2="830" y2="195" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="835" y="135" width="220" height="120" rx="12" fill="#E8F1FF" stroke="#CBD5E1" stroke-width="1.5"/>
-<text x="945.0" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">AI-DLC gate</text>
-<text x="945.0" y="185" text-anchor="middle" font-size="12" fill="#475569">record and advance</text>
-<text x="945.0" y="203" text-anchor="middle" font-size="12" fill="#475569">or audited intervention</text>
-<rect x="170" y="330" width="860" height="95" rx="12" fill="#FFF4D6" stroke="#F59E0B" stroke-width="1.5"/>
-<text x="600.0" y="357" text-anchor="middle" font-size="15" font-weight="700" fill="#0B132B">Two sensor contracts</text>
-<text x="600.0" y="380" text-anchor="middle" font-size="12" fill="#475569">aiv: advisory file-local feedback | aiv-blocking: trusted policy required, failures and external inputs fail closed</text>
-<text x="600.0" y="398" text-anchor="middle" font-size="12" fill="#475569">Authoritative phase evidence uses --request with the complete raw diff and changed-file set.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 340" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">AIV inside an AI-DLC phase gate</title>
+  <desc id="desc">An agent change is checked by the AIV sensor before a later AI-DLC phase advances. The result can stay advisory or fail closed.</desc>
+  <rect width="980" height="340" rx="18" fill="#f8fafc"/>
+  <text x="28" y="40" font-size="28" font-weight="700" fill="#0f172a">AIV inside an AI-DLC phase</text>
+  <text x="28" y="66" font-size="16" fill="#475569">Machine-checkable evidence before the next phase advances.</text>
+
+  <g text-anchor="middle">
+    <rect x="28" y="100" width="210" height="140" rx="16" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+    <text x="133" y="156" font-size="16" font-weight="700" fill="#0f172a">Agent output</text>
+    <text x="133" y="184" font-size="14" fill="#475569">changed code</text>
+    <text x="133" y="206" font-size="14" fill="#475569">request or files</text>
+
+    <rect x="270" y="100" width="210" height="140" rx="16" fill="#0b1f3a"/>
+    <text x="375" y="156" font-size="16" font-weight="700" fill="#ffffff">AIV sensor</text>
+    <text x="375" y="184" font-size="14" fill="#cbd5e1">trusted policy ref</text>
+    <text x="375" y="206" font-size="14" fill="#cbd5e1">advisory or fail closed</text>
+
+    <rect x="512" y="100" width="210" height="140" rx="16" fill="#ffffff" stroke="#d9480f" stroke-width="2"/>
+    <text x="617" y="156" font-size="16" font-weight="700" fill="#9a3412">Verdict</text>
+    <text x="617" y="184" font-size="14" fill="#475569">findings and digest</text>
+    <text x="617" y="206" font-size="14" fill="#475569">host reads the result</text>
+
+    <rect x="754" y="100" width="198" height="140" rx="16" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+    <text x="853" y="156" font-size="16" font-weight="700" fill="#115e59">Phase decision</text>
+    <text x="853" y="184" font-size="14" fill="#115e59">advance, hold, or</text>
+    <text x="853" y="206" font-size="14" fill="#115e59">send back to a person</text>
+  </g>
+  <g stroke="#64748b" stroke-width="3">
+    <path d="M238 170 H262"/>
+    <path d="M480 170 H504"/>
+    <path d="M722 170 H746"/>
+  </g>
+  <polygon points="270,170 258,163 258,177" fill="#64748b"/>
+  <polygon points="512,170 500,163 500,177" fill="#64748b"/>
+  <polygon points="754,170 742,163 742,177" fill="#64748b"/>
+
+  <text x="28" y="282" font-size="15" fill="#334155">AIV reports the checkable defects. The lifecycle host decides what the phase does next.</text>
+  <text x="28" y="308" font-size="14" fill="#64748b">AI-DLC is a separate AWS open-source project. AIV is an independent sensor, not an AWS product.</text>
 </svg>

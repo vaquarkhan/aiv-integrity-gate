@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">Detect, label, and leave the decision to a person</title>
+  <desc id="desc">AIV detects objective defects, labels category and review effort, and leaves approve or close to a human. Optional model review never blocks.</desc>
+  <rect width="980" height="400" rx="18" fill="#f8fafc"/>
+  <text x="28" y="40" font-size="28" font-weight="700" fill="#0f172a">Detect, label, then a person decides</text>
+  <text x="28" y="66" font-size="16" fill="#475569">Category and effort order the queue. They do not merge or close a pull request.</text>
+
+  <rect x="28" y="92" width="214" height="230" rx="16" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text x="48" y="128" font-size="18" font-weight="700" fill="#115e59">1. Detect</text>
+  <text x="48" y="164" font-size="15" fill="#0f172a">Objective defects</text>
+  <text x="48" y="190" font-size="15" fill="#0f172a">Readiness signals</text>
+  <text x="48" y="216" font-size="15" fill="#0f172a">Same policy for every PR</text>
+  <text x="48" y="262" font-size="14" fill="#115e59">Deterministic.</text>
+  <text x="48" y="284" font-size="14" fill="#115e59">No model on this step.</text>
+
+  <rect x="262" y="92" width="214" height="230" rx="16" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+  <text x="282" y="128" font-size="18" font-weight="700" fill="#1e3a8a">2. Label</text>
+  <text x="282" y="164" font-size="15" fill="#0f172a">change-category</text>
+  <text x="282" y="190" font-size="15" fill="#0f172a">review-effort band</text>
+  <text x="282" y="216" font-size="15" fill="#0f172a">optional review labels</text>
+  <text x="282" y="262" font-size="14" fill="#1e3a8a">Labels apply only with</text>
+  <text x="282" y="284" font-size="14" fill="#1e3a8a">an explicit approve flag.</text>
+
+  <rect x="496" y="92" width="214" height="230" rx="16" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+  <text x="516" y="128" font-size="18" font-weight="700" fill="#334155">3. Optional AI</text>
+  <text x="516" y="164" font-size="15" fill="#0f172a">jev questions</text>
+  <text x="516" y="190" font-size="15" fill="#0f172a">or a review bot</text>
+  <text x="516" y="216" font-size="15" fill="#0f172a">after the gate result</text>
+  <text x="516" y="262" font-size="14" fill="#475569">Advisory only.</text>
+  <text x="516" y="284" font-size="14" fill="#475569">Never the merge block.</text>
+
+  <rect x="730" y="92" width="222" height="230" rx="16" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+  <text x="750" y="128" font-size="18" font-weight="700" fill="#115e59">4. Human</text>
+  <text x="750" y="164" font-size="15" fill="#0f172a">Review ready PRs</text>
+  <text x="750" y="190" font-size="15" fill="#0f172a">Ask for missing intent</text>
+  <text x="750" y="216" font-size="15" fill="#0f172a">Approve or close</text>
+  <text x="750" y="262" font-size="14" fill="#115e59">The only step that</text>
+  <text x="750" y="284" font-size="14" fill="#115e59">decides worth.</text>
+
+  <g stroke="#64748b" stroke-width="3">
+    <path d="M242 207 H254"/>
+    <path d="M476 207 H488"/>
+    <path d="M710 207 H722"/>
+  </g>
+  <polygon points="262,207 250,200 250,214" fill="#64748b"/>
+  <polygon points="496,207 484,200 484,214" fill="#64748b"/>
+  <polygon points="730,207 718,200 718,214" fill="#64748b"/>
+
+  <text x="28" y="360" font-size="15" fill="#334155">AIV does not claim a change was written by a model. Disclosure stays a project policy.</text>
+  <text x="28" y="384" font-size="14" fill="#64748b">Close, draft, and rebase stay with the person. Label apply is optional and explicit.</text>
+</svg>

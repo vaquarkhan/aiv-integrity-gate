@@ -2,39 +2,39 @@
 
 AIV is a local/CI executable, not a long-running server. Deployment means placing a compatible CLI jar in the workflow, committing explicit `.aiv/` policy, and selecting the result surfaces required by the repository.
 
-![AIV deployment topology](images/aiv-deployment-map.png)
+![AIV deployment topology](../images/aiv-deployment-map.svg)
 
 **Figure 1: Three deployment surfaces share one engine.** Developers run a small profile before commit. CI runs a strict policy-bound profile and publishes machine evidence. Agents and lifecycle tools call the schema-v2 verify contract.
 
 ## 1. Choose a distribution channel
 
-### Release 2.0.0
+### Release 3.0.0
 
-Tag `v2.0.0` and the Action input `aiv-version: 2.0.0` are this release. Prefer Maven Central once the coordinate is live; the GitHub release asset is the fallback. Verify the checksum before use:
+Tag `v3.0.0` and the Action input `aiv-version: 3.0.0` are this release. Prefer Maven Central once the coordinate is live; the GitHub release asset is the fallback. Verify the checksum before use:
 
 ```bash
 curl -fsSL -o aiv-cli.jar \
-  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/2.0.0/aiv-cli-2.0.0.jar"
-# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v2.0.0/aiv-cli-2.0.0.jar
+  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
+# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.0/aiv-cli-3.0.0.jar
 sha256sum aiv-cli.jar
 ```
 
-In the Action, set `aiv-version: 2.0.0` and pin with `cli-jar-sha256` when you download by URL.
+In the Action, set `aiv-version: 3.0.0` and pin with `cli-jar-sha256` when you download by URL.
 
-### Build tag v2.0.0
+### Build tag v3.0.0
 
 ```bash
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
-git checkout v2.0.0
+git checkout v3.0.0
 mvn clean verify
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-2.0.0.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.0.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
 A compatible jar reports a successful capability handshake containing `trusted-policy` and `policy-tree-digest`.
 
-For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 2.0.0`. Do not clone a mutable default branch in every consumer build.
+For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.0`. Do not clone a mutable default branch in every consumer build.
 
 ## 2. Choose an explicit profile
 
@@ -42,9 +42,10 @@ For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `
 java -jar "$AIV_JAR" init --preset minimal --workspace /path/to/project
 java -jar "$AIV_JAR" init --preset java-ci --workspace /path/to/project
 java -jar "$AIV_JAR" init --preset agent-paste-strict --workspace /path/to/project
+java -jar "$AIV_JAR" init --preset oss-maintainer --workspace /path/to/project
 ```
 
-All presets explicitly name all 16 gates. See [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) for gate/module prerequisites and profile matrices.
+All presets explicitly name all 23 gates. `oss-maintainer` turns on advisory PR metadata, change-policy, and review-routing. See [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) for gate/module prerequisites and profile matrices. Replay a pull-request policy with [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md) before applying labels.
 
 ## 3. Commit policy
 
@@ -100,15 +101,15 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 0
-      - uses: vaquarkhan/aiv-integrity-gate@v2.0.0
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.0
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: "2.0.0"
+          aiv-version: "3.0.0"
           publish-github-checks: "true"
           label-pr-on-advisory: "true"
 ```
 
-   Prefer a release tag or an immutable commit SHA for `uses:`. After publish, `aiv-version: 2.0.0` pulls the Central jar.
+   Prefer a release tag or an immutable commit SHA for `uses:`. After publish, `aiv-version: 3.0.0` pulls the Central jar.
 
 The Action:
 
@@ -178,7 +179,7 @@ Choose retention/access control based on the paths/messages/metadata your record
 ## 12. Deployment checklist
 
 - [ ] compatible jar passes `verify --capabilities`
-- [ ] explicit profile lists all 16 gates
+- [ ] explicit profile lists all 23 gates
 - [ ] policy sidecars live under `.aiv/`
 - [ ] `.aiv/` is committed to the primary branch
 - [ ] CI fetches complete base history/ref

@@ -1,0 +1,127 @@
+# ======================================================================
+# AIV demo policy: Apache Iceberg (or any Java ASF-style repository)
+# ----------------------------------------------------------------------
+# Drop this file in at <your-repo>/.aiv/config.yaml and commit it to your
+# default branch. Everything here is ADVISORY (severity: warn): AIV reports
+# and labels, nothing blocks a merge, until you have calibrated a rule to
+# zero false positives on your own merged-PR history. Promote a rule by
+# changing its severity to `fail`.
+#
+# Iceberg is a Java (plus Python/Go/Rust) table-format project under the
+# Apache Software Foundation, so this policy turns on the Java-aware
+# deterministic gates and the Apache license-header check. AIV does not
+# replace tools the project already runs well (Spotless, Checkstyle,
+# ErrorProne, gitleaks, Apache RAT at release) -- fold those in through the
+# `external` gate if you want one receipt.
+#
+# See demo/iceberg/README.md for the full walkthrough.
+# ======================================================================
+schema_version: 1
+fail_fast: false
+
+exclude_paths:
+  - "docs/**"
+  - "*.md"
+  - "**/build/**"
+  - "**/generated/**"
+
+deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [syntax, invariant, security, package-existence, test-adequacy, license-header, build-smell, deadcode]
+
+gates:
+  # ---- Java-aware objective defect gates (advisory during calibration) ----
+  - id: syntax               # a file that does not parse should not burn a CI cycle
+    enabled: true
+    severity: warn
+  - id: invariant            # merge markers, AI edit-artifacts, placeholders left in source
+    enabled: true
+    severity: warn
+  - id: package-existence    # hallucinated / slopsquattable dependency names (needs network for a definitive result)
+    enabled: true
+    severity: warn
+  - id: test-adequacy        # assertion-free tests; production code shipped without tests
+    enabled: true
+    severity: warn
+  - id: security             # credential tripwire on added lines (pair with gitleaks via external)
+    enabled: true
+    severity: warn
+    config:
+      allow_patterns: ["test/.*/fixtures/", ".*/testfixtures/.*"]
+  - id: duplication          # added blocks copied from existing code
+    enabled: true
+    severity: warn
+
+  # ---- Apache hygiene: every new source file needs the ASF license header ----
+  - id: license-header
+    enabled: true
+    severity: warn
+    config:
+      header_markers:
+        - "Licensed to the Apache Software Foundation"
+        - "SPDX-License-Identifier: Apache-2.0"
+
+  # ---- New triage/slop signals built in this review (advisory) ----
+  - id: deadcode
+    enabled: true
+    severity: warn
+    config:
+      min_lines: 3
+  - id: build-smell
+    enabled: true
+    severity: warn
+  - id: review-effort
+    enabled: true
+    severity: warn
+    config:
+      high_lines: 800
+      high_files: 30
+      small_lines: 50
+      small_files: 4
+  - id: tangled-change
+    enabled: true
+    severity: warn
+    config:
+      max_categories: 3
+  - id: change-category
+    enabled: true
+    severity: warn
+
+  # ---- PR hygiene ----
+  - id: pr-metadata
+    enabled: true
+    severity: warn
+    config:
+      min_title_words: 3
+      require_disclosure: false
+
+  # ---- dependency: needs a build file to know declared deps; enable once the
+  #      workspace has pom.xml / build.gradle checked out. Off in this demo. ----
+  - { id: dependency, enabled: false }
+
+  # ---- Explicitly off so nothing inherits a surprise default ----
+  - { id: design, enabled: false }
+  - { id: density, enabled: false }
+  - { id: cohesion, enabled: false }
+  - { id: doc-integrity, enabled: false }
+  - { id: external, enabled: false }
+  - { id: rules, enabled: false }
+  - { id: jev, enabled: false }
+  # review-routing computes a deterministic review tier (none/lite/balanced) from
+  # the paths and size of the change. It never blocks. Run AIV with
+  # --label-review-tier to publish it as an `aiv:review-<tier>` label that the
+  # optional GitHub Copilot stage consumes (see demos/iceberg/README.md step 9).
+  - id: review-routing
+    enabled: true
+    severity: warn
+    config:
+      default_tier: lite
+      tiers:
+        - tier: none                 # no AI review: CI/build + security-sensitive changes
+          paths: [".github/workflows/**", "SECURITY.md", "**/security/**", "**/*.gradle", "gradle/**"]
+        - tier: balanced             # fuller AI review for large or core engine changes
+          paths: ["core/**", "api/**", "spark/**", "flink/**"]
+          min_lines_changed: 200
+        - tier: balanced
+          min_files_changed: 15
+  - { id: change-policy, enabled: false }

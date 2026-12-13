@@ -3,53 +3,191 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AIV Integrity Gate — docs, benchmark &amp; deck</title>
-  <meta name="description" content="AIV Integrity Gate: deterministic PR evidence. Full 2,098-file stored-patch run (113 blocked) plus separate 50-case fixture proof. One site for docs, benchmark, slides, and dashboard." />
-  <link rel="stylesheet" href="assets/site.css" />
+  <title>AIV Integrity Gate — review evidence for pull requests</title>
+  <meta name="description" content="AIV checks a pull request for objective defects, labels the rest for review, and leaves the decision to a person. 23 gates. Benchmark after the product story." />
+  <link rel="stylesheet" href="assets/site.css?v=7" />
 </head>
 <body>
-  <script src="assets/site-nav.js?v=2" data-depth="0" data-page="home"></script>
+  <script src="assets/site-nav.js?v=4" data-depth="0" data-page="home"></script>
 
   <main class="aiv-shell">
-    <p class="aiv-eyebrow">Product site · one header · verified numbers</p>
-    <h1>Deterministic evidence for AI-era pull requests.</h1>
+    <p class="aiv-eyebrow">For maintainers, reviewers, and teams shipping agent changes</p>
+    <h1>Read the change. Catch what is objectively broken. Then decide.</h1>
     <p class="aiv-lede">
-      AIV is a Java 17 gate: no model on the blocking path, policy pinned to the protected branch.
-      This Pages site is the parent for the walkthrough, the full <strong>2,098-file</strong> measured run,
-      the 52-slide deck, the dashboard, and the docs.
+      Coding agents can open more pull requests than a reviewer can inspect.
+      AIV Integrity Gate reads the diff, applies the repository policy, and returns one verdict.
+      It reports facts a person can check. It does not guess who wrote the code, and it does not close the pull request.
     </p>
+    <nav class="aiv-jump" aria-label="On this page">
+      <a href="#problem">The problem</a>
+      <a href="#what">What AIV is</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#gates">23 gates</a>
+      <a href="#try">Try it</a>
+      <a href="#benchmark">Benchmark</a>
+    </nav>
     <div class="aiv-ctas">
-      <a class="aiv-btn primary" href="tutorials/index.html">New here? Tutorials</a>
-      <a class="aiv-btn" href="guide/index.html">All docs</a>
-      <a class="aiv-btn" href="benchmark/index.html">2,098-file results</a>
-      <a class="aiv-btn" href="airflow-benchmark/index.html">Walkthrough</a>
-      <a class="aiv-btn" href="slides/index.html">Slides</a>
+      <a class="aiv-btn primary" href="#problem">Start with the problem</a>
+      <a class="aiv-btn" href="gates/index.html">See the 23 gates</a>
+      <a class="aiv-btn" href="tutorials/index.html">Try a tutorial</a>
     </div>
 
-    <div class="aiv-kpis">
-      <div class="aiv-kpi"><div class="num">2,098</div><div class="lbl">files AIV actually scored (real gate run)</div></div>
-      <div class="aiv-kpi orange"><div class="num">113</div><div class="lbl">blocked by a gate finding</div></div>
-      <div class="aiv-kpi purple"><div class="num">1,803</div><div class="lbl">passed · 182 unscored</div></div>
-      <div class="aiv-kpi green"><div class="num">1,219</div><div class="lbl">of those files are Apache Airflow patches</div></div>
-    </div>
+    <section class="aiv-panel aiv-read" id="problem">
+      <h2>The problem</h2>
+      <figure class="aiv-figure">
+        <img src="images/aiv-problem.svg" alt="A review queue mixes checkable defects with changes that need human judgment" />
+        <figcaption>AIV checks the defects a machine can prove. A person keeps the judgment calls.</figcaption>
+      </figure>
+      <p>
+        A review queue mixes two kinds of work. Some changes are broken in a way a machine can prove:
+        an unresolved merge conflict, a pasted <code>SEARCH</code>/<code>REPLACE</code> block,
+        a test with no assertion, a file that does not parse, or a credential on an added line.
+        Other changes need judgment: is this fix the right design, and is the edge case worth keeping?
+      </p>
+      <p>
+        When the first kind sits in the same queue as the second, reviewers spend scarce time on defects
+        that should never have reached them. A model that guesses whether a tool wrote the code is easy to argue with.
+        A finding that says the added lines contain a conflict marker is true or false, and the author can fix it.
+      </p>
+      <p>
+        Apache Airflow is one place this showed up at scale. The walkthrough explains the queue, the dataset,
+        and what AIV measured. Read that after the product, so the numbers have a meaning.
+        <a href="airflow-benchmark/problem.html">Open the problem walkthrough</a>.
+      </p>
+    </section>
 
-    <div class="aiv-callout navy">
-      <strong>What the scoreboard is.</strong>
-      AIV was run on every stored patch file in the corpus (<strong>2,098</strong>).
-      That is the real benchmark. Receipt:
-      <a href="data/full-stored-patch-latest.json"><code>full-stored-patch-latest.json</code></a>.
-    </div>
-    <div class="aiv-callout">
-      <strong>What 15,575 means (not a skipped gate run).</strong>
-      Separately we indexed <strong>15,575</strong> Airflow PR titles/bodies/sizes for volume context
-      (same idea as the slides). Those rows have <em>no diff/patch bytes</em>, so AIV cannot score them.
-      They are a census, not an unfinished benchmark. Do not read them as “15k gated.”
-      The labeled 50-case / 35/35 suite is also separate designed fixtures.
-    </div>
+    <section class="aiv-panel aiv-read" id="what">
+      <h2>What AIV Integrity Gate is</h2>
+      <p>
+        AIV is a Java 17 command-line gate. The same engine runs on a laptop, in CI, and from an agent.
+        It looks at the files that changed. It compares them with policy taken from the protected branch,
+        so the pull request cannot rewrite the rules that judge it.
+      </p>
+      <ul class="aiv-plain">
+        <li><strong>It checks the diff.</strong> Old problems outside the change are not re-reported as new findings.</li>
+        <li><strong>It returns one receipt.</strong> Terminal text, JSON, and SARIF describe the same verdict.</li>
+        <li><strong>Hard findings can block CI.</strong> Review signals stay advisory unless the repository promotes them.</li>
+        <li><strong>A person still decides.</strong> AIV does not close, draft, or auto-merge a pull request. Label apply is optional and needs an explicit approve flag.</li>
+        <li><strong>No model sits on the blocking path.</strong> The optional <code>jev</code> gate can ask a model, and that result never blocks.</li>
+      </ul>
+      <p class="aiv-muted">
+        AIV does not detect which tool wrote a change. Disclosure is a project policy.
+        A low-readiness result means the pull request is not ready for a human judgment yet.
+      </p>
+    </section>
 
-    <section class="aiv-panel" id="graphs">
-      <h2>Full stored-patch run — live charts</h2>
-      <p class="aiv-muted">Loaded from <code>data/full-stored-patch-latest.json</code>. Not the 50-case fixtures.</p>
+    <section class="aiv-panel" id="architecture">
+      <h2>How one run works</h2>
+      <p class="aiv-read">
+        Every entry point calls the same engine. The developer, the CI job, and the agent do not get three different checkers.
+      </p>
+      <ol class="aiv-steps">
+        <li><strong>Take the change.</strong> AIV reads the diff between a base commit and the head commit.</li>
+        <li><strong>Pin the policy.</strong> It copies <code>.aiv/</code> from one commit on the protected branch into a frozen snapshot.</li>
+        <li><strong>Run the enabled gates.</strong> Each gate sees the same change and the same policy. Nine gates are on by default. Fourteen run only when the repository enables them.</li>
+        <li><strong>Apply severity.</strong> The repository can mark a rule as fail, warn, or off. A frozen baseline and an inline suppression can remove a finding, and the report says so.</li>
+        <li><strong>Publish one verdict.</strong> Pass, or fail because a blocking gate found a defect. Exit code 2 means the command or policy was invalid. Exit code 3 means Git failed.</li>
+      </ol>
+      <figure class="aiv-figure">
+        <img src="images/aiv-architecture.svg" alt="AIV architecture: five entry points, one engine, 23 gates, one verdict" />
+        <figcaption>Developers, CI, agents, and lifecycle hosts call the same gate. Policy is frozen before the 23 gates run. One result goes to people, machines, GitHub, and the audit log.</figcaption>
+      </figure>
+      <figure class="aiv-figure">
+        <img src="images/aiv-trust-evidence.svg" alt="The change cannot replace the policy that judges it" />
+        <figcaption>The proposed change cannot replace its own rules. AIV pins one policy commit, evaluates against that snapshot, and records the same commit in the evidence.</figcaption>
+      </figure>
+      <p><a href="ARCHITECTURE/">Read the full architecture</a>.</p>
+    </section>
+
+    <section class="aiv-panel" id="gates">
+      <h2>23 gates, in plain groups</h2>
+      <p class="aiv-read">
+        The reactor ships <strong>23 gate ids</strong>. Twenty-two plugin modules provide them, because the design module also provides <code>cohesion</code>.
+        The slide deck still shows the earlier 18-gate set. The five later gates are listed here and on the <a href="slides/addendum.html">deck addendum</a>.
+      </p>
+      <div class="aiv-kpis">
+        <div class="aiv-kpi"><div class="num">23</div><div class="lbl">gates in the current product</div></div>
+        <div class="aiv-kpi green"><div class="num">9</div><div class="lbl">on by default</div></div>
+        <div class="aiv-kpi orange"><div class="num">14</div><div class="lbl">off until the repository enables them</div></div>
+        <div class="aiv-kpi purple"><div class="num">0</div><div class="lbl">models on the blocking path</div></div>
+      </div>
+
+      <h3>On by default</h3>
+      <p class="aiv-muted">These run unless the config turns them off. Some findings can block. Review signals stay advisory in the shipped presets.</p>
+      <ul class="aiv-gate-list">
+        <li><code>syntax</code> — changed source parses, or the missing toolchain is reported.</li>
+        <li><code>invariant</code> — conflict markers, pasted edit instructions, placeholders, and provenance text on added lines.</li>
+        <li><code>dependency</code> — imports match the manifest, the standard library, or a first-party package.</li>
+        <li><code>package-existence</code> — a newly declared package is found, absent, or unverified. An unreachable registry is not treated as success.</li>
+        <li><code>test-adequacy</code> — an added test with no assertion blocks. A production change with no test is advisory.</li>
+        <li><code>design</code> — repository rules for forbidden and required calls.</li>
+        <li><code>density</code> — low-signal or thin changed files. Keep this advisory until the repository has a baseline.</li>
+        <li><code>cohesion</code> — one change touches too many unrelated areas.</li>
+        <li><code>duplication</code> — copied blocks. Advisory in the shipped presets.</li>
+      </ul>
+
+      <h3>Off until you enable them</h3>
+      <ul class="aiv-gate-list">
+        <li><code>security</code> — high-confidence secrets and private-key headers on changed lines.</li>
+        <li><code>doc-integrity</code>, <code>pr-metadata</code>, <code>license-header</code> — docs, pull-request text, and required headers.</li>
+        <li><code>rules</code> and <code>external</code> — project YAML rules, or a trusted local tool whose SARIF joins the same receipt.</li>
+        <li><code>jev</code> — optional model questions. Always advisory.</li>
+        <li><code>review-routing</code> and <code>change-policy</code> — review tier and pull-request shape. They order or label. They do not decide the merge.</li>
+        <li><code>deadcode</code>, <code>build-smell</code>, <code>tangled-change</code>, <code>review-effort</code>, <code>change-category</code> — later advisory gates for commented-out code, build smells, mixed changes, review size, and category.</li>
+      </ul>
+      <figure class="aiv-figure">
+        <img src="images/aiv-gate-catalog.svg" alt="All 23 AIV gates grouped by evidence job" />
+        <figcaption>The 23 gates grouped by the job each one does. The older catalog image stopped at the earlier gate set.</figcaption>
+      </figure>
+      <div class="aiv-ctas">
+        <a class="aiv-btn primary" href="gates/index.html">Configure the gates</a>
+        <a class="aiv-btn" href="gates/reference.html">Read each gate</a>
+        <a class="aiv-btn" href="GATES/">Open one gate</a>
+      </div>
+    </section>
+
+    <section class="aiv-panel aiv-read" id="try">
+      <h2>Try it in this order</h2>
+      <ol class="aiv-steps">
+        <li><a href="tutorials/index.html">Open the tutorials</a> and run one small change.</li>
+        <li><a href="HELLO-WORLD/">Walk Hello World</a> to see what each gate reports.</li>
+        <li><a href="DEMOS/">Use the Airflow or Iceberg demo</a> if you want a ready config. Both configs name all 23 gates.</li>
+        <li><a href="DEPLOYMENT/">Put the same jar in CI</a> after the local verdict makes sense.</li>
+      </ol>
+      <p>
+        Build the current source, or download <code>aiv-cli-3.0.0.jar</code> from the
+        <a href="https://github.com/vaquarkhan/aiv-integrity-gate/releases/tag/v3.0.0">GitHub release</a>.
+        Maven Central still lists <code>1.0.2</code>. Do not use a Central URL for <code>3.0.0</code> until that jar is actually published.
+      </p>
+    </section>
+
+    <section class="aiv-panel" id="benchmark">
+      <h2>What the benchmark measured</h2>
+      <p class="aiv-read">
+        After the product is clear, these numbers are the measured run.
+        AIV scored every stored patch file in the corpus: <strong>2,098</strong> files.
+        <strong>113</strong> were blocked by a gate finding. <strong>1,803</strong> passed. <strong>182</strong> could not be scored.
+        <strong>1,219</strong> of the scored files are Apache Airflow patches.
+      </p>
+      <div class="aiv-kpis">
+        <div class="aiv-kpi"><div class="num">2,098</div><div class="lbl">stored patch files AIV scored</div></div>
+        <div class="aiv-kpi orange"><div class="num">113</div><div class="lbl">blocked by a gate finding</div></div>
+        <div class="aiv-kpi purple"><div class="num">1,803</div><div class="lbl">passed. 182 were unscored</div></div>
+        <div class="aiv-kpi green"><div class="num">1,219</div><div class="lbl">Airflow patch files in that run</div></div>
+      </div>
+      <div class="aiv-callout navy">
+        <strong>This is the gate run.</strong>
+        Receipt: <a href="data/full-stored-patch-latest.json"><code>full-stored-patch-latest.json</code></a>.
+        The separate 50-case fixture suite is a designed proof, not this scoreboard.
+      </div>
+      <div class="aiv-callout">
+        <strong>15,575 is a census.</strong>
+        That count indexes Airflow pull-request titles, bodies, and sizes for volume context.
+        Those rows have no patch bytes, so AIV cannot score them. Do not read 15,575 as 15,575 gated files.
+      </div>
+
+      <h3>Charts from the receipt</h3>
+      <p class="aiv-muted">Loaded from the stored receipt. These charts are the 2,098-file run, not the 50-case fixtures.</p>
       <div class="aiv-charts">
         <div class="aiv-chart-box">
           <h3>Verdict mix (2,098 files)</h3>
@@ -69,17 +207,22 @@
         </div>
       </div>
       <p id="chart-status" class="aiv-muted">Loading receipt…</p>
+      <div class="aiv-ctas">
+        <a class="aiv-btn primary" href="benchmark/index.html">Open the measured results</a>
+        <a class="aiv-btn" href="airflow-benchmark/index.html">Read the walkthrough</a>
+        <a class="aiv-btn" href="slides/index.html">Open the slides</a>
+      </div>
     </section>
 
     <section class="aiv-panel">
-      <h2>Explore the site</h2>
+      <h2>Where to go next</h2>
       <div class="aiv-grid">
-        <a class="aiv-card hot" href="benchmark/index.html"><span class="step">Measured</span><h3>2,098-file run</h3><p>Every stored patch scored. Project tables and every blocked PR.</p></a>
-        <a class="aiv-card hot" href="airflow-benchmark/index.html"><span class="step">Story</span><h3>Full walkthrough</h3><p>Problem → dataset → method → catches → proof → value.</p></a>
-        <a class="aiv-card" href="slides/index.html"><span class="step">Deck</span><h3>52 slides</h3><p>Problem, architecture, every gate, benchmark context. PDF / PPTX.</p></a>
-        <a class="aiv-card" href="dashboard/index.html"><span class="step">Live</span><h3>Dashboard</h3><p>Pass/fail trends from sample data or GitHub Actions.</p></a>
-        <a class="aiv-card" href="tutorials/index.html"><span class="step">Start</span><h3>Tutorials</h3><p>Ordered guides for first-time users. Opens in the browser.</p></a>
-        <a class="aiv-card" href="guide/index.html"><span class="step">Docs</span><h3>All documentation</h3><p>Gates, config, deployment, architecture — one index.</p></a>
+        <a class="aiv-card hot" href="tutorials/index.html"><span class="step">Start</span><h3>Tutorials</h3><p>Ordered guides for a first run. Opens in the browser.</p></a>
+        <a class="aiv-card hot" href="gates/index.html"><span class="step">Gates</span><h3>All 23 gates</h3><p>What each gate checks, and a config you can copy.</p></a>
+        <a class="aiv-card" href="DEMOS/"><span class="step">Demos</span><h3>Airflow and Iceberg</h3><p>Ready configs and a one-command sample run.</p></a>
+        <a class="aiv-card" href="ARCHITECTURE/"><span class="step">Design</span><h3>Architecture</h3><p>Policy pin, gate lifecycle, and the evidence digest.</p></a>
+        <a class="aiv-card" href="benchmark/index.html"><span class="step">Measured</span><h3>2,098-file run</h3><p>Project tables and every blocked file.</p></a>
+        <a class="aiv-card" href="guide/index.html"><span class="step">Docs</span><h3>All documentation</h3><p>Config, deployment, CI, and the machine contract.</p></a>
       </div>
     </section>
   </main>

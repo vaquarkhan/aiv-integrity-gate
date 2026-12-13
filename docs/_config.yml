@@ -1,5 +1,5 @@
 title: AIV Integrity Gate
-description: Deterministic integrity gate for AI-era pull requests. Full 2,098-file stored-patch benchmark plus separate fixture proof.
+description: AIV checks a pull request for objective defects, then leaves the merge decision to a person. The site explains the problem, the 23 gates, and the measured run.
 url: https://vaquarkhan.github.io
 baseurl: /aiv-integrity-gate
 

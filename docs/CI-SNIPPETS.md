@@ -1,6 +1,6 @@
 # CI snippets beyond GitHub Actions
 
-Any CI runner with JDK 17+ and complete Git base history can run AIV 2.0.0. Point `AIV_CLI_URL` at `aiv-cli-2.0.0.jar` from tag `v2.0.0` or from Maven Central once that coordinate is uploaded.
+Any CI runner with JDK 17+ and complete Git base history can run AIV 3.0.0. Point `AIV_CLI_URL` at `aiv-cli-3.0.0.jar` from tag `v3.0.0` or from Maven Central once that coordinate is uploaded.
 
 ## Generic strict CI
 
@@ -85,5 +85,15 @@ java -jar "$JAR" --workspace "$ROOT" --diff "$BASE" --head HEAD
 ```
 
 Local pre-push is feedback; strict CI remains the enforcement boundary. See [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Review-readiness labels
+
+After a gate run writes `aiv-report.json`, map that report to a local label. This step does not write to GitHub.
+
+```bash
+java -jar aiv-cli.jar triage readiness --input aiv-report.json --output-json readiness.json
+```
+
+Capture, replay, and approved label apply are in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md). Apply requires `--approve-labels` and writes labels only.
 
 **Author:** Viquar Khan

@@ -6,7 +6,7 @@
 
 ```bash
 mvn -pl aiv-cli -am clean package
-java -jar aiv-cli/target/aiv-cli-2.0.0.jar --version
+java -jar aiv-cli/target/aiv-cli-3.0.0.jar --version
 ```
 
 The source branch contains next-release capabilities. The Maven Central 2.0 artifact is the stable core release.
@@ -28,6 +28,17 @@ The source branch contains next-release capabilities. The Maven Central 2.0 arti
 | `triage readiness` | local labels from a gate JSON report |
 | `triage apply` | apply approved label proposals only; never close or draft |
 | `attest` | append a voluntary human-review record bound to an evidence digest |
+
+```bash
+java -jar aiv-cli.jar triage snapshot --repo owner/name --output triage-snapshot.json
+java -jar aiv-cli.jar triage replay --input triage-snapshot.json --policy presets/triage/oss-maintainer.yaml \
+  --output-json triage-result.json --output-markdown triage-result.md
+java -jar aiv-cli.jar triage readiness --input aiv-report.json --output-json readiness.json
+java -jar aiv-cli.jar triage apply --input triage-result.json --repo owner/name --approve-labels
+java -jar aiv-cli.jar attest --audit-log aiv.log --evidence-digest sha256:... --statement "A human reviewed this change"
+```
+
+Snapshot is read-only. Replay is offline. Readiness writes local labels from a gate JSON report. Apply requires `--approve-labels` and writes only label actions. Attest is a tamper-evident review record, not an identity proof. See [TRIAGE-REPLAY.md](../docs/TRIAGE-REPLAY.md) and [AGENTS.md](../AGENTS.md).
 
 ## Normal gate run
 
@@ -98,7 +109,7 @@ Use `--policy-ref origin/main --require-trusted-policy` for fail-closed agent ca
 | 2 | invalid argument/config/input/report/integration error |
 | 3 | Git provider failure |
 
-JSON report schema v2 preserves hard/advisory flags. SARIF maps blockers to `error`, advisory failures to `warning`, and pass-with-unverified evidence to `note`.
+JSON report schema v3 preserves hard/advisory flags and a unique `result_key`. SARIF maps blockers to `error`, advisory failures to `warning`, and pass-with-unverified evidence to `note`. `aiv triage readiness` reads that JSON report.
 
 ## GitHub publication
 
@@ -114,6 +125,7 @@ For a command, keep parsing strict, machine stdout clean, and errors mapped to d
 - `VerifyCommandTest`: strict request contract, policy digest/snapshot, capabilities, audit.
 - `JsonReportWriterTest`, `SarifReportWriterTest`.
 - `EvidenceCommandsTest`, `InitCommandTest`, `ExplainCommandTest`, config-provider tests.
+- `TriageCommandTest`, `TriageSnapshotCommandTest`, `TriageLiveCommandsTest`.
 
 ```bash
 mvn -pl aiv-cli -am verify

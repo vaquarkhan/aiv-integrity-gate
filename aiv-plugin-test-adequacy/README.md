@@ -1,6 +1,6 @@
 # Module: `aiv-plugin-test-adequacy` (gate `test-adequacy`)
 
-This gate provides three pieces of review evidence: added test functions must contain recognizable assertions, production changes should be accompanied by a changed or conventionally named test, and changed tests should mention a changed production symbol.
+This gate provides review evidence: added test functions must contain recognizable assertions, production changes should be accompanied by a changed or conventionally named test, changed tests should mention a changed production symbol, and an optional coverage report can show added production lines with zero hits.
 
 ## Architecture role
 
@@ -16,6 +16,7 @@ Default-on mixed-severity gate. Assertion-free added tests are objective blocker
 6. For changed production files, search changed files and a bounded workspace index for conventional test names.
 7. Emit advisory `missing-tests` evidence when no candidate exists.
 8. When tests also changed, emit advisory `unreferenced-change` if no changed test mentions a changed production symbol. This is lexical linkage, not coverage or mutation.
+9. When `coverage_report` names a readable JaCoCo XML or LCOV file, emit advisory `uncovered-change` for added production lines with zero hits. A missing report is skipped. Coverage is not a mutation check.
 
 ## Rule IDs
 
@@ -41,7 +42,7 @@ gates:
       max_workspace_files: 20000
 ```
 
-`check_assertions` controls the hard check. `require_tests` controls missing-test advice. `check_test_references` controls the lexical linkage advice. `max_workspace_files` bounds discovery and avoids scanning generated/vendor/build directories.
+`check_assertions` controls the hard check. `require_tests` controls missing-test advice. `check_test_references` controls the lexical linkage advice. `coverage_report` is optional and workspace-relative. `max_workspace_files` bounds discovery and avoids scanning generated/vendor/build directories.
 
 ## Examples
 

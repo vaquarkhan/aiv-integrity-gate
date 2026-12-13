@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 340" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">Shift-left path</title>
+  <desc id="desc">A developer can run AIV before commit, then CI runs the same engine with trusted policy.</desc>
+  <rect width="980" height="340" rx="18" fill="#f8fafc"/>
+  <text x="28" y="40" font-size="28" font-weight="700" fill="#0f172a">Catch the defect before review</text>
+  <text x="28" y="66" font-size="16" fill="#475569">The local hook and CI use the same engine. CI still pins the policy.</text>
+
+  <g text-anchor="middle">
+    <rect x="28" y="100" width="210" height="140" rx="16" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+    <text x="133" y="156" font-size="16" font-weight="700" fill="#0f172a">1. Edit</text>
+    <text x="133" y="184" font-size="14" fill="#475569">person or agent</text>
+    <text x="133" y="206" font-size="14" fill="#475569">changes files</text>
+
+    <rect x="270" y="100" width="210" height="140" rx="16" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+    <text x="375" y="156" font-size="16" font-weight="700" fill="#115e59">2. Local AIV</text>
+    <text x="375" y="184" font-size="14" fill="#475569">pre-commit or CLI</text>
+    <text x="375" y="206" font-size="14" fill="#475569">see the findings early</text>
+
+    <rect x="512" y="100" width="210" height="140" rx="16" fill="#0b1f3a"/>
+    <text x="617" y="156" font-size="16" font-weight="700" fill="#ffffff">3. CI gate</text>
+    <text x="617" y="184" font-size="14" fill="#cbd5e1">trusted policy</text>
+    <text x="617" y="206" font-size="14" fill="#cbd5e1">JSON and SARIF</text>
+
+    <rect x="754" y="100" width="198" height="140" rx="16" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+    <text x="853" y="156" font-size="16" font-weight="700" fill="#115e59">4. Review</text>
+    <text x="853" y="184" font-size="14" fill="#115e59">broken changes already</text>
+    <text x="853" y="206" font-size="14" fill="#115e59">have a finding</text>
+  </g>
+  <g stroke="#64748b" stroke-width="3">
+    <path d="M238 170 H262"/>
+    <path d="M480 170 H504"/>
+    <path d="M722 170 H746"/>
+  </g>
+  <polygon points="270,170 258,163 258,177" fill="#64748b"/>
+  <polygon points="512,170 500,163 500,177" fill="#64748b"/>
+  <polygon points="754,170 742,163 742,177" fill="#64748b"/>
+
+  <text x="28" y="282" font-size="15" fill="#334155">A local hook is feedback. It does not replace the CI trust boundary.</text>
+  <text x="28" y="308" font-size="14" fill="#64748b">Reviewers then spend time on judgment, after the checkable defects are named.</text>
+</svg>
