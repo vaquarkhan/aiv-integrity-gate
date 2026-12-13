@@ -2,7 +2,7 @@
 
 AIV integrates with [AI-DLC](https://awslabs.github.io/aidlc-workflows/) as deterministic evidence at a lifecycle boundary. It does not replace AI-DLC orchestration. AI-DLC decides when a sensor runs and how humans respond; AIV computes the code/document integrity facts used by that decision.
 
-![AIV inside AI-DLC](../images/aiv-aidlc-flow.svg)
+![AIV inside AI-DLC](images/aiv-aidlc-flow.svg)
 
 **Figure 1: AI-DLC owns the workflow, AIV owns the evidence step.** Agent output becomes either a file-local request or a complete diff request. The sensor calls `aiv verify`, maps structured findings to the AI-DLC sensor schema, and returns advisory or fail-closed status. The verdict can also carry policy/evidence digests and an audit head.
 

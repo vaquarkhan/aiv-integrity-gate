@@ -2,7 +2,7 @@
 
 Use deterministic evidence first, then spend model/human judgement on a change that cleared the objective boundary.
 
-![AIV deployment topology](../images/aiv-deployment-map.svg)
+![AIV deployment topology](images/aiv-deployment-map.svg)
 
 **Figure 1: CI is the trust boundary.** AIV pins/freeze policy, runs objective gates, and publishes machine evidence. A successful workflow can trigger an advisory model review. The model never changes the AIV verdict.
 
@@ -10,12 +10,15 @@ Use deterministic evidence first, then spend model/human judgement on a change t
 
 ```text
 Pull request
-  -> AIV strict gate
-       -> syntax/invariant/dependency/test/security/design/rules
-       -> external analyzer SARIF as configured
+  -> AIV gate, 23 gates as configured
+       -> hard findings can fail the check
+       -> advisory findings stay on the receipt
+       -> optional labels: aiv:findings and aiv:review-<tier>
        -> JSON/SARIF/GitHub/audit evidence
   -> success event
        -> Copilot or another model review (advisory)
+       -> default: a writer applies ai-review-requested
+       -> AIV_COPILOT_MODE=auto reviews every passing pull request
   -> human merge decision
 ```
 
@@ -36,7 +39,7 @@ java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
 ## Repository workflows
 
 - `.github/workflows/aiv.yml`: builds source, runs strict gate, records report, fails closed.
-- `.github/workflows/copilot-review.yml`: listens for successful AIV workflow completion and requests advisory Copilot review.
+- `.github/workflows/copilot-review.yml`: listens for successful AIV workflow completion and requests advisory Copilot review. Default `AIV_COPILOT_MODE` is `label`. `ai-review-requested` starts the review. Removing the label stops later re-reviews. `AIV_COPILOT_MODE=auto` reviews every pull request that passes AIV. A live request needs a licensed repository token. The AIV verdict does not depend on that call.
 
 All third-party Actions are pinned to immutable commit SHAs. The model-review workflow catches permission/configuration failures as advisory warnings rather than merge blockers.
 

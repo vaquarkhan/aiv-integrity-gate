@@ -4,76 +4,302 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AIV Integrity Gate — review evidence for pull requests</title>
-  <meta name="description" content="AIV checks a pull request for objective defects, labels the rest for review, and leaves the decision to a person. 23 gates. Benchmark after the product story." />
-  <link rel="stylesheet" href="assets/site.css?v=7" />
+  <meta name="description" content="AIV Integrity Gate checks a pull request, labels review effort and findings, and can hand a passing change to Copilot. A person still decides the merge." />
+  <link rel="stylesheet" href="assets/site.css?v=9" />
+  <script src="assets/docs-images.js?v=1"></script>
 </head>
 <body>
   <script src="assets/site-nav.js?v=4" data-depth="0" data-page="home"></script>
 
   <main class="aiv-shell">
-    <p class="aiv-eyebrow">For maintainers, reviewers, and teams shipping agent changes</p>
-    <h1>Read the change. Catch what is objectively broken. Then decide.</h1>
+    <p class="aiv-eyebrow">For maintainers who still review every pull request</p>
+    <h1>Give reviewers a shorter first pass. Keep the merge decision human.</h1>
     <p class="aiv-lede">
-      Coding agents can open more pull requests than a reviewer can inspect.
-      AIV Integrity Gate reads the diff, applies the repository policy, and returns one verdict.
-      It reports facts a person can check. It does not guess who wrote the code, and it does not close the pull request.
+      Coding agents and busy contributors can open more changes than a team can read cold.
+      AIV Integrity Gate checks the diff, blocks what is objectively broken, labels the rest,
+      and can hand a passing change to GitHub Copilot for advisory review.
+      The reviewer spends time on design and intent. AIV does not guess who wrote the code, and it does not close the pull request.
     </p>
     <nav class="aiv-jump" aria-label="On this page">
-      <a href="#problem">The problem</a>
+      <a href="#pitch">Why AIV</a>
+      <a href="#problem">Problems</a>
+      <a href="#maintainers">Maintainers</a>
       <a href="#what">What AIV is</a>
+      <a href="#reviewer">Reviewer day</a>
+      <a href="#copilot">Copilot and labels</a>
+      <a href="#controls">Controls</a>
+      <a href="#end-to-end">End to end</a>
       <a href="#architecture">Architecture</a>
       <a href="#gates">23 gates</a>
       <a href="#try">Try it</a>
-      <a href="#benchmark">Benchmark</a>
+      <a href="#benchmark">Measured results</a>
+      <a href="#roadmap">Roadmap</a>
     </nav>
     <div class="aiv-ctas">
-      <a class="aiv-btn primary" href="#problem">Start with the problem</a>
-      <a class="aiv-btn" href="gates/index.html">See the 23 gates</a>
-      <a class="aiv-btn" href="tutorials/index.html">Try a tutorial</a>
+      <a class="aiv-btn primary" href="#pitch">See what changes for reviewers</a>
+      <a class="aiv-btn" href="#copilot">AIV plus Copilot</a>
+      <a class="aiv-btn" href="DEMOS/">Download the jar and run a demo</a>
     </div>
 
-    <section class="aiv-panel aiv-read" id="problem">
-      <h2>The problem</h2>
-      <figure class="aiv-figure">
-        <img src="images/aiv-problem.svg" alt="A review queue mixes checkable defects with changes that need human judgment" />
-        <figcaption>AIV checks the defects a machine can prove. A person keeps the judgment calls.</figcaption>
+    <section class="aiv-panel aiv-read" id="pitch">
+      <h2>What AIV Integrity Gate is for</h2>
+      <p>
+        AIV is the check that runs before a person, and before an optional model reviewer, spends time on a pull request.
+        It reads the files that changed. It applies the repository policy from the protected branch.
+        It returns one receipt: pass, or fail because a hard finding is in the change.
+      </p>
+      <p>
+        The useful result is a review queue that is already sorted.
+        A change with a conflict marker, a parse error, or a test with no assertion does not need a design discussion.
+        A small clean change can be marked fast-track.
+        A long or mixed change can be marked high-effort, so the reviewer knows the cost before opening the diff.
+        Copilot, or another model reviewer, can then look at intent. That review stays advisory.
+      </p>
+      <div class="aiv-kpis">
+        <div class="aiv-kpi"><div class="num">23</div><div class="lbl">gates the repository can turn on</div></div>
+        <div class="aiv-kpi green"><div class="num">1</div><div class="lbl">receipt for people, CI, and agents</div></div>
+        <div class="aiv-kpi purple"><div class="num">0</div><div class="lbl">models on the blocking path</div></div>
+        <div class="aiv-kpi orange"><div class="num">1</div><div class="lbl">person still decides the merge</div></div>
+      </div>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-reviewer-day.svg" alt="Reviewers face long queues. AIV checks and labels the change. The reviewer still decides the merge." />
+        <figcaption>AIV takes the checkable work off the reviewer. Human review stays. The first pass gets shorter because the queue is labeled before anyone opens the diff. <a class="aiv-figure-open" href="images/aiv-reviewer-day.svg">Open the full diagram</a></figcaption>
       </figure>
+    </section>
+
+    <section class="aiv-panel aiv-read" id="problem">
+      <h2>The problems this is built to handle</h2>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-problem.svg" alt="A review queue mixes checkable defects with changes that need human judgment" />
+        <figcaption>Some findings are true or false. Other questions need a person. AIV separates those two jobs.</figcaption>
+      </figure>
+      <h3>Rushed and agent-written changes leave checkable mess</h3>
       <p>
-        A review queue mixes two kinds of work. Some changes are broken in a way a machine can prove:
-        an unresolved merge conflict, a pasted <code>SEARCH</code>/<code>REPLACE</code> block,
-        a test with no assertion, a file that does not parse, or a credential on an added line.
-        Other changes need judgment: is this fix the right design, and is the edge case worth keeping?
+        Maintainers often call this AI slop. The useful part of that complaint is not a guess about the author.
+        It is the change itself: a pasted search and replace block, placeholder text, commented-out code left behind,
+        a hardcoded path, a one-word title, a test with no assertion, or a production file changed with no test.
+        Those are facts in the diff. AIV reports the file and the line. The author can fix them.
       </p>
       <p>
-        When the first kind sits in the same queue as the second, reviewers spend scarce time on defects
-        that should never have reached them. A model that guesses whether a tool wrote the code is easy to argue with.
-        A finding that says the added lines contain a conflict marker is true or false, and the author can fix it.
+        AIV does not label a pull request as written by AI. Disclosure stays a project policy.
+        A finding that the added lines contain a conflict marker is easier to act on than an authorship score.
+      </p>
+      <h3>Long pull requests hide the real review</h3>
+      <p>
+        A 600-line change, or one pull request that touches unrelated areas, costs more than a small fix.
+        Reviewers still have to read it. What they should not have to do is discover the size only after they open it.
+        <code>review-effort</code> writes a band: fast-track, standard, or high-effort.
+        <code>tangled-change</code> and <code>cohesion</code> mark a change that mixes unrelated areas.
+        Those labels tell the reviewer to read slowly, or to ask for a split. They do not split the pull request by themselves.
+      </p>
+      <h3>Human review is still required</h3>
+      <p>
+        A clean gate result does not mean the change is the right design.
+        It means the repository rules found no hard defect in the diff.
+        The reviewer still decides whether the edge case is worth keeping, whether the API is the one the project wants,
+        and whether the change should merge. AIV makes that judgment start later, after the mechanical problems are already named.
       </p>
       <p>
-        Apache Airflow is one place this showed up at scale. The walkthrough explains the queue, the dataset,
-        and what AIV measured. Read that after the product, so the numbers have a meaning.
+        Apache Airflow is one place this queue showed up at scale.
+        The walkthrough explains the dataset after the product is clear.
         <a href="airflow-benchmark/problem.html">Open the problem walkthrough</a>.
+      </p>
+    </section>
+
+    <section class="aiv-panel aiv-read" id="maintainers">
+      <h2>Maintainers of different repositories share the same queue problem</h2>
+      <p>
+        The complaint shows up in more than one project. Making a pull request is cheap.
+        Reading it is not. Coding agents and busy contributors can open more changes than a maintainer can inspect.
+        Some of those changes are unfinished, unrequested, or impossible to check from the description alone.
+        The shared pain is review capacity. The merge decision still needs a person who knows the project.
+      </p>
+      <div class="aiv-quote">
+        <p>“These days the bottleneck is clearly reviewing PRs and not creating PRs.”</p>
+        <cite>Vincent Beck, Apache Airflow developer list</cite>
+      </div>
+      <div class="aiv-quote">
+        <p>“I'm bored of wasting my time on drive-by AI slop.”</p>
+        <cite>Ash Berlin-Taylor, Apache Airflow developer list</cite>
+      </div>
+      <h3>What repeats across projects</h3>
+      <ul class="aiv-plain">
+        <li><strong>The queue grows faster than review.</strong> Airflow's contributor queue grew from about 260 open pull requests in January 2026 to about 870 in September 2026. A later cap of 5 open pull requests per non-collaborator brought it down to about 590.</li>
+        <li><strong>Drive-by changes consume the first look.</strong> Maintainers spend time on a change nobody asked for, a description that does not match the diff, or an author who cannot explain the patch.</li>
+        <li><strong>Long and mixed pull requests hide the real review.</strong> Size is a review-cost problem. A 600-line change, or one change that touches unrelated areas, should be visible before anyone opens the diff.</li>
+        <li><strong>Project rules are easy to skip.</strong> A title in the wrong form, a placeholder issue key, an unticked attestation, or a stray planning file can be a fact. Each project enforces a different subset.</li>
+        <li><strong>Disclosure is a project policy.</strong> Several projects ask the author to say whether a tool was used. That statement is not a detector, and a missing checkbox is not proof of who wrote the code.</li>
+        <li><strong>Human review stays.</strong> A disclosed change can still be the wrong design. A small fix can still be worth merging. The repository still needs a person for that judgment.</li>
+      </ul>
+      <h3>What each project is dealing with</h3>
+      <p>
+        These notes come from the stored review of Airflow maintainer threads and from 879 pull-request records in COSMIC, curl, Flink, Ghostty, Godot, and Kafka.
+        The six-project sample over-represents search hits for disclosure and slop language. These notes describe that sample. They are not a census of all open source.
+      </p>
+      <div class="aiv-maintainers">
+        <article class="aiv-maintainer">
+          <h3>Apache Airflow</h3>
+          <p>Maintainers named review capacity, a huge open queue, drive-by AI slop, bulk pull requests from single accounts, missing motivation, and untested provider changes. Triage comments also buried the human review.</p>
+        </article>
+        <article class="aiv-maintainer">
+          <h3>COSMIC</h3>
+          <p>The project banned LLM-written code on 30 September 2026. In the sample, closed changes were larger than merged ones, and several authors said they could not evaluate the code they submitted.</p>
+        </article>
+        <article class="aiv-maintainer">
+          <h3>Ghostty</h3>
+          <p>Since 22 January 2026, AI-generated contributions are allowed only for accepted issues and maintainers. The policy note said the bad count could grow by 10x if not more. Fast closes were a large share of rejections.</p>
+        </article>
+        <article class="aiv-maintainer">
+          <h3>Godot</h3>
+          <p>From 30 June 2026, vibe-coded pull requests are an auto-ban, and new contributors need permission for features. A maintainer wrote that some contributors let the AI run loose and do not double-check the result.</p>
+        </article>
+        <article class="aiv-maintainer">
+          <h3>Apache Flink</h3>
+          <p>The pull-request template says low-effort AI-generated pull requests will be closed. Disclosure is common, including from committers. Some large changes sat for a long time before they were closed.</p>
+        </article>
+        <article class="aiv-maintainer">
+          <h3>Apache Kafka</h3>
+          <p>Merged disclosed changes follow Kafka form: a JIRA key, a Generated-by trailer, a reviewers line, and tests. Closed agent output included identical suggestion-only pull requests and placeholder titles.</p>
+        </article>
+        <article class="aiv-maintainer">
+          <h3>curl</h3>
+          <p>In this pull-request sample, mentions of an AI tool were rare, and curl often lands a change by push and then closes the pull request. The curl AI problem recorded with the corpus was the bug-bounty inbox, which is outside these pull-request records.</p>
+        </article>
+      </div>
+      <h3>What AIV does with that shared pain</h3>
+      <p>
+        AIV gives every one of these queues the same first pass.
+        It reports the checkable facts in the diff, labels review effort and change shape, and can hand a passing change to Copilot for advisory comments.
+        The maintainer still decides whether the change belongs in the project.
+        The research notes are in the <a href="AI-integration/MAINTAINER-PAIN-AND-PR-PATTERNS-ANALYSIS/">Airflow maintainer analysis</a>
+        and the <a href="AI-integration/evidence/MULTI-REPO-PR-PROBLEMS/">six-project pull-request review</a>.
       </p>
     </section>
 
     <section class="aiv-panel aiv-read" id="what">
       <h2>What AIV Integrity Gate is</h2>
       <p>
-        AIV is a Java 17 command-line gate. The same engine runs on a laptop, in CI, and from an agent.
-        It looks at the files that changed. It compares them with policy taken from the protected branch,
-        so the pull request cannot rewrite the rules that judge it.
+        AIV is a Java 17 command-line gate. The same jar runs on a laptop, in GitHub Actions, and from an agent.
+        A developer can run it before opening the pull request. CI runs it on the base-to-head diff.
+        An agent can call the same verify contract and get the same verdict.
       </p>
       <ul class="aiv-plain">
-        <li><strong>It checks the diff.</strong> Old problems outside the change are not re-reported as new findings.</li>
-        <li><strong>It returns one receipt.</strong> Terminal text, JSON, and SARIF describe the same verdict.</li>
-        <li><strong>Hard findings can block CI.</strong> Review signals stay advisory unless the repository promotes them.</li>
-        <li><strong>A person still decides.</strong> AIV does not close, draft, or auto-merge a pull request. Label apply is optional and needs an explicit approve flag.</li>
-        <li><strong>No model sits on the blocking path.</strong> The optional <code>jev</code> gate can ask a model, and that result never blocks.</li>
+        <li><strong>It checks the diff.</strong> Old problems outside the change are not reported as new findings.</li>
+        <li><strong>It pins policy.</strong> The rules come from the protected branch, so the pull request cannot rewrite the check that judges it.</li>
+        <li><strong>It returns one receipt.</strong> Terminal text, JSON, SARIF, and an optional GitHub Check describe the same result.</li>
+        <li><strong>Hard findings can block CI.</strong> Syntax, invariant, dependency, an assertion-free test, and security when enabled can fail the check.</li>
+        <li><strong>Review signals stay advisory.</strong> Missing tests, review effort, category, dead code, and change shape stay on the receipt unless the repository promotes a rule.</li>
+        <li><strong>Labels are optional.</strong> <code>aiv:findings</code> and <code>aiv:review-&lt;tier&gt;</code> are written only when the repository turns labeling on.</li>
+        <li><strong>Copilot can follow a passing gate.</strong> The model review is advisory. It does not replace the AIV verdict.</li>
+        <li><strong>A person still decides.</strong> AIV does not close, draft, or auto-merge. Triage can propose those actions in a dry run. Live apply writes labels only, and only with <code>--approve-labels</code>.</li>
       </ul>
-      <p class="aiv-muted">
-        AIV does not detect which tool wrote a change. Disclosure is a project policy.
-        A low-readiness result means the pull request is not ready for a human judgment yet.
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-category-pipeline.svg" alt="Detect, label, optional AI review, then a person decides" />
+        <figcaption>Detect, label, optional model review, then a person decides. Category and effort order the queue. They do not merge or close.</figcaption>
+      </figure>
+    </section>
+
+    <section class="aiv-panel aiv-read" id="reviewer">
+      <h2>How this makes a reviewer's day easier</h2>
+      <p>
+        The reviewer still reads the change. The difference is what they open first, and what they no longer have to discover by hand.
       </p>
+      <ol class="aiv-steps">
+        <li><strong>Broken changes can stop before review.</strong> A hard finding can fail the GitHub check. The author gets the file, the line, and a fix hint. An optional fix brief can be handed to the author's own tool. AIV does not edit the branch for them.</li>
+        <li><strong>The queue is labeled.</strong> Findings, review effort, and change category are visible before the diff is opened. Fast-track changes can be read first. High-effort changes can wait for a longer slot.</li>
+        <li><strong>Long pull requests are named as long.</strong> The reviewer sees the band and the mixed-area signal. They can ask for a split. AIV does not decide that the change is unworthy.</li>
+        <li><strong>The remaining review is the human part.</strong> Intent, design, and whether the change belongs in the project stay with the maintainer. Optional Copilot review can add comments on that part.</li>
+        <li><strong>The same facts are available later.</strong> JSON and SARIF keep the receipt. A reviewer can reopen why a check failed without reconstructing the run.</li>
+      </ol>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-shift-left.png" alt="Local commit, pull request check, and merge only after hard gates pass" />
+        <figcaption>The earlier workflow picture: a local check, a pull-request check, and a merge only after hard gates pass. A person still decides the merge.</figcaption>
+      </figure>
+    </section>
+
+    <section class="aiv-panel aiv-read" id="copilot">
+      <h2>Connect GitHub Copilot and other model reviewers</h2>
+      <p>
+        AIV does not call Copilot. The repository workflow does, and only after AIV has finished.
+        The order is the control: deterministic evidence first, model comments second, human decision last.
+      </p>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-copilot-controls.svg" alt="Pull request, AIV gate, labels, Copilot review, fix brief, and a person who decides" />
+        <figcaption>AIV runs first. Labels and review tier are optional. Copilot review is advisory. A blocked change can produce a fix brief. A person decides the merge. <a class="aiv-figure-open" href="images/aiv-copilot-controls.svg">Open the full diagram</a></figcaption>
+      </figure>
+      <h3>What happens on a pull request</h3>
+      <ol class="aiv-steps">
+        <li>AIV checks the diff and publishes the receipt. A hard finding can fail the required check.</li>
+        <li>If labeling is on, AIV can apply <code>aiv:findings</code>. That label means selected deterministic findings. It does not say a model wrote the change.</li>
+        <li>If <code>review-routing</code> is on and <code>--label-review-tier</code> is set, AIV can apply <code>aiv:review-none</code>, <code>aiv:review-lite</code>, or <code>aiv:review-balanced</code>. The tier comes from paths, lines, and files.</li>
+        <li>The Copilot workflow listens for a successful AIV run. Default mode is label: a user with write access applies <code>ai-review-requested</code>. Later passing pushes can request one re-review. Removing the label stops that. Setting <code>AIV_COPILOT_MODE=auto</code> reviews every pull request that passes AIV.</li>
+        <li>Tier <code>none</code> gets no Copilot review. Lite and balanced can use different review tokens when the repository configures them.</li>
+        <li>If AIV blocked the change, the workflow can keep a fix brief. The contributor can give that brief to their own tool. AIV does not post a fix on their behalf.</li>
+        <li>The maintainer reads the AIV receipt, any Copilot comments, and the diff, then merges, asks for a change, or closes.</li>
+      </ol>
+      <h3>Why Copilot should not be the gate</h3>
+      <p>
+        A model review can notice intent, missing context, and a surprising interaction.
+        It is a weaker place to decide whether a file parses, whether a credential is on an added line, or whether a test has an assertion.
+        Those checks should be the same on every run. AIV does them without a model.
+        Copilot then spends its review on the questions a model is actually useful for.
+      </p>
+      <p>
+        The same order works with another advisory reviewer. Magpie can read the AIV check as CI evidence.
+        An AI-DLC run can call AIV before the pull request is opened.
+        None of those hosts get a second, different checker.
+      </p>
+      <div class="aiv-callout">
+        <strong>What is shipped, and what still needs a live repository.</strong>
+        The AIV gate, the labels, the review-tier flag, the fix brief, and the Copilot workflow are in the product.
+        A live Copilot request still needs a licensed repository token. The AIV verdict does not depend on that call.
+        This page does not claim a measured drop in review minutes. That number needs a labeled cohort on the repository that adopts AIV.
+      </div>
+      <p>
+        Read the workflow guide:
+        <a href="pipeline-aiv-copilot/">AIV, then Copilot</a>.
+      </p>
+    </section>
+
+    <section class="aiv-panel aiv-read" id="controls">
+      <h2>Controls, so the shortcut cannot become a bypass</h2>
+      <p>
+        A shorter review is useful only if the check itself stays trustworthy.
+        These controls are part of the product, not an afterthought.
+      </p>
+      <ul class="aiv-plain">
+        <li><strong>Protected-branch policy.</strong> CI reads <code>.aiv</code> from the base commit. With trusted config required, a missing or drifted policy fails instead of falling back.</li>
+        <li><strong>Explicit severity.</strong> A gate can be off, warn, or fail. Start advisory. Promote a rule only after it has been measured on the repository's own history.</li>
+        <li><strong>Skip is default-deny.</strong> <code>/aiv skip</code> is ignored unless the allowlist names the author and the head commit signature is <code>G</code>.</li>
+        <li><strong>Missing facts are skipped, not guessed.</strong> An unreachable package registry, a missing model key, or a missing external tool is reported. It is not treated as a silent pass.</li>
+        <li><strong>Labels need permission.</strong> The Action applies labels only when that input is on. Triage apply writes labels only with <code>--approve-labels</code>. Close and draft proposals stay unapplied.</li>
+        <li><strong>Instruction files are untrusted.</strong> Optional invariant rules can flag a change to the files an AI reviewer reads, and hidden Unicode in those files.</li>
+        <li><strong>A model cannot flip the verdict.</strong> <code>jev</code> and Copilot comments are advisory. They never turn a hard fail into a pass.</li>
+        <li><strong>The merge stays human.</strong> AIV does not close the pull request, convert it to draft, or merge it.</li>
+      </ul>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/fig-trust-boundary.png" alt="Earlier comparison of bypasses and a fail-closed trust boundary" />
+        <figcaption>The earlier trust-boundary picture. Current skip is ignored unless the allowlist names the author and the commit signature is G. The proposed change still cannot replace the policy that judges it. <a class="aiv-figure-open" href="images/fig-trust-boundary.png">Open the full diagram</a></figcaption>
+      </figure>
+    </section>
+
+    <section class="aiv-panel" id="end-to-end">
+      <h2>End to end</h2>
+      <p class="aiv-read">
+        Git supplies the change. The maintainer configures the 23 gates. AIV pins that policy, runs the enabled checks, and returns one verdict. Labels and Copilot can follow. The reviewer decides the merge.
+      </p>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-value-flow.png" alt="Pull request diff flows through the gates, then pass continues CI or fail blocks the check" />
+        <figcaption>The short flow from the earlier product art: changed files enter the gates, a pass continues CI, and a hard fail blocks the check. The five gates drawn here are the example path. The current product has 23 gates. A person still decides the merge.</figcaption>
+      </figure>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/fig-pipeline-flow.svg" alt="Git diff and base-ref config enter the orchestrator, then hard and advisory gates, then one report" />
+        <figcaption>The run flow: Git diff and base-ref policy enter the orchestrator. Hard findings can block CI. Advisory findings stay on the report. A person decides the merge.</figcaption>
+      </figure>
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-end-to-end.svg" alt="End to end: who interacts, the Git path, how the 23 gates are configured, and what each gate does" />
+        <figcaption>Author or agent, Git, maintainer, CI, AIV, and the reviewer each have one job. The diagram lists all 23 gates and what each one checks.</figcaption>
+      </figure>
     </section>
 
     <section class="aiv-panel" id="architecture">
@@ -88,11 +314,15 @@
         <li><strong>Apply severity.</strong> The repository can mark a rule as fail, warn, or off. A frozen baseline and an inline suppression can remove a finding, and the report says so.</li>
         <li><strong>Publish one verdict.</strong> Pass, or fail because a blocking gate found a defect. Exit code 2 means the command or policy was invalid. Exit code 3 means Git failed.</li>
       </ol>
-      <figure class="aiv-figure">
+      <figure class="aiv-figure aiv-figure-scroll">
         <img src="images/aiv-architecture.svg" alt="AIV architecture: five entry points, one engine, 23 gates, one verdict" />
         <figcaption>Developers, CI, agents, and lifecycle hosts call the same gate. Policy is frozen before the 23 gates run. One result goes to people, machines, GitHub, and the audit log.</figcaption>
       </figure>
-      <figure class="aiv-figure">
+      <figure class="aiv-figure aiv-figure-scroll">
+        <img src="images/aiv-deployment-map.svg" alt="The same jar on a laptop, in CI, and from an agent" />
+        <figcaption>Local feedback can be light. CI should pin policy. Agents use the same verify contract.</figcaption>
+      </figure>
+      <figure class="aiv-figure aiv-figure-scroll">
         <img src="images/aiv-trust-evidence.svg" alt="The change cannot replace the policy that judges it" />
         <figcaption>The proposed change cannot replace its own rules. AIV pins one policy commit, evaluates against that snapshot, and records the same commit in the evidence.</figcaption>
       </figure>
@@ -131,13 +361,13 @@
         <li><code>security</code> — high-confidence secrets and private-key headers on changed lines.</li>
         <li><code>doc-integrity</code>, <code>pr-metadata</code>, <code>license-header</code> — docs, pull-request text, and required headers.</li>
         <li><code>rules</code> and <code>external</code> — project YAML rules, or a trusted local tool whose SARIF joins the same receipt.</li>
-        <li><code>jev</code> — optional model questions. Always advisory.</li>
+        <li><code>jev</code> — optional model questions. Always advisory. Needs a configured key.</li>
         <li><code>review-routing</code> and <code>change-policy</code> — review tier and pull-request shape. They order or label. They do not decide the merge.</li>
         <li><code>deadcode</code>, <code>build-smell</code>, <code>tangled-change</code>, <code>review-effort</code>, <code>change-category</code> — later advisory gates for commented-out code, build smells, mixed changes, review size, and category.</li>
       </ul>
-      <figure class="aiv-figure">
+      <figure class="aiv-figure aiv-figure-scroll">
         <img src="images/aiv-gate-catalog.svg" alt="All 23 AIV gates grouped by evidence job" />
-        <figcaption>The 23 gates grouped by the job each one does. The older catalog image stopped at the earlier gate set.</figcaption>
+        <figcaption>The 23 gates grouped by the job each one does.</figcaption>
       </figure>
       <div class="aiv-ctas">
         <a class="aiv-btn primary" href="gates/index.html">Configure the gates</a>
@@ -152,6 +382,7 @@
         <li><a href="tutorials/index.html">Open the tutorials</a> and run one small change.</li>
         <li><a href="HELLO-WORLD/">Walk Hello World</a> to see what each gate reports.</li>
         <li><a href="DEMOS/">Use the Airflow or Iceberg demo</a> if you want a ready config. Both configs name all 23 gates.</li>
+        <li><a href="pipeline-aiv-copilot/">Add the Copilot workflow</a> after the AIV check is required.</li>
         <li><a href="DEPLOYMENT/">Put the same jar in CI</a> after the local verdict makes sense.</li>
       </ol>
       <p>
@@ -163,67 +394,43 @@
     </section>
 
     <section class="aiv-panel" id="benchmark">
-      <h2>What the benchmark measured</h2>
+      <h2>Measured results live on their own page</h2>
       <p class="aiv-read">
-        After the product is clear, these numbers are the measured run.
-        AIV scored every stored patch file in the corpus: <strong>2,098</strong> files.
-        <strong>113</strong> were blocked by a gate finding. <strong>1,803</strong> passed. <strong>182</strong> could not be scored.
-        <strong>1,219</strong> of the scored files are Apache Airflow patches.
+        The homepage explains the product. The numbers are on the benchmark page, so a reader can see the method and every blocked file.
+        The current 23-gate run scored <strong>2,098</strong> stored patch files with <code>aiv-cli 3.0.0</code>:
+        <strong>96</strong> blocked, <strong>1,776</strong> passed, <strong>181</strong> unscored, and <strong>45</strong> errors.
+        A block is a hard finding. It is not a label that the pull request is AI slop.
       </p>
-      <div class="aiv-kpis">
-        <div class="aiv-kpi"><div class="num">2,098</div><div class="lbl">stored patch files AIV scored</div></div>
-        <div class="aiv-kpi orange"><div class="num">113</div><div class="lbl">blocked by a gate finding</div></div>
-        <div class="aiv-kpi purple"><div class="num">1,803</div><div class="lbl">passed. 182 were unscored</div></div>
-        <div class="aiv-kpi green"><div class="num">1,219</div><div class="lbl">Airflow patch files in that run</div></div>
-      </div>
-      <div class="aiv-callout navy">
-        <strong>This is the gate run.</strong>
-        Receipt: <a href="data/full-stored-patch-latest.json"><code>full-stored-patch-latest.json</code></a>.
-        The separate 50-case fixture suite is a designed proof, not this scoreboard.
-      </div>
-      <div class="aiv-callout">
-        <strong>15,575 is a census.</strong>
-        That count indexes Airflow pull-request titles, bodies, and sizes for volume context.
-        Those rows have no patch bytes, so AIV cannot score them. Do not read 15,575 as 15,575 gated files.
-      </div>
-
-      <h3>Charts from the receipt</h3>
-      <p class="aiv-muted">Loaded from the stored receipt. These charts are the 2,098-file run, not the 50-case fixtures.</p>
-      <div class="aiv-charts">
-        <div class="aiv-chart-box">
-          <h3>Verdict mix (2,098 files)</h3>
-          <canvas id="chart-verdict" height="220" aria-label="Blocked vs passed vs unscored"></canvas>
-        </div>
-        <div class="aiv-chart-box">
-          <h3>Primary blocking rules</h3>
-          <canvas id="chart-rules" height="220" aria-label="Blocking rules"></canvas>
-        </div>
-        <div class="aiv-chart-box">
-          <h3>Files by corpus folder</h3>
-          <canvas id="chart-folders" height="220" aria-label="Files by folder"></canvas>
-        </div>
-        <div class="aiv-chart-box">
-          <h3>Blocked by folder</h3>
-          <canvas id="chart-blocked" height="220" aria-label="Blocked by folder"></canvas>
-        </div>
-      </div>
-      <p id="chart-status" class="aiv-muted">Loading receipt…</p>
       <div class="aiv-ctas">
         <a class="aiv-btn primary" href="benchmark/index.html">Open the measured results</a>
         <a class="aiv-btn" href="airflow-benchmark/index.html">Read the walkthrough</a>
-        <a class="aiv-btn" href="slides/index.html">Open the slides</a>
+        <a class="aiv-btn" href="data/full-stored-patch-latest.json">Open the receipt</a>
       </div>
+    </section>
+
+    <section class="aiv-panel aiv-read" id="roadmap">
+      <h2>Future roadmap</h2>
+      <p>
+        The current product already checks the diff, pins policy, labels review effort, and can hand a passing change to Copilot.
+        The next work keeps that deterministic receipt and adds only what is still missing.
+      </p>
+      <ul class="aiv-plain">
+        <li><strong>Next:</strong> an MCP server over <code>aiv verify</code>, embedded parsing for languages that currently skip, advisory package provenance, and advisory error-masking rules.</li>
+        <li><strong>Later:</strong> a measured native binary, opt-in mutation proof, wider deterministic autofix, review routing, other source-control hosts, and a compliance export of existing findings.</li>
+        <li><strong>Not planned:</strong> authorship detection, live close or draft, and a savings claim without a measured cohort.</li>
+      </ul>
+      <p><a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/README.md#roadmap">Read the roadmap</a>.</p>
     </section>
 
     <section class="aiv-panel">
       <h2>Where to go next</h2>
       <div class="aiv-grid">
-        <a class="aiv-card hot" href="tutorials/index.html"><span class="step">Start</span><h3>Tutorials</h3><p>Ordered guides for a first run. Opens in the browser.</p></a>
-        <a class="aiv-card hot" href="gates/index.html"><span class="step">Gates</span><h3>All 23 gates</h3><p>What each gate checks, and a config you can copy.</p></a>
+        <a class="aiv-card hot" href="tutorials/index.html"><span class="step">Start</span><h3>Tutorials</h3><p>Ordered guides for a first run.</p></a>
+        <a class="aiv-card hot" href="pipeline-aiv-copilot/"><span class="step">Review</span><h3>AIV plus Copilot</h3><p>Deterministic gate first. Advisory model review second.</p></a>
+        <a class="aiv-card" href="gates/index.html"><span class="step">Gates</span><h3>All 23 gates</h3><p>What each gate checks, and a config you can copy.</p></a>
         <a class="aiv-card" href="DEMOS/"><span class="step">Demos</span><h3>Airflow and Iceberg</h3><p>Ready configs and a one-command sample run.</p></a>
         <a class="aiv-card" href="ARCHITECTURE/"><span class="step">Design</span><h3>Architecture</h3><p>Policy pin, gate lifecycle, and the evidence digest.</p></a>
         <a class="aiv-card" href="benchmark/index.html"><span class="step">Measured</span><h3>2,098-file run</h3><p>Project tables and every blocked file.</p></a>
-        <a class="aiv-card" href="guide/index.html"><span class="step">Docs</span><h3>All documentation</h3><p>Config, deployment, CI, and the machine contract.</p></a>
       </div>
     </section>
   </main>
@@ -232,102 +439,5 @@
     AIV Integrity Gate · not affiliated with the Apache Software Foundation ·
     Bench corpus also at <a href="https://vaquarkhan.github.io/aiv-airflow-bench/">aiv-airflow-bench</a>
   </footer>
-
-  <script src="assets/chart.umd.min.js"></script>
-  <script>
-  (async function () {
-    const status = document.getElementById("chart-status");
-    const colors = {
-      blue: "#1f3a93",
-      orange: "#d9480f",
-      purple: "#6b2fb3",
-      green: "#0f766e",
-      slate: "#94a3b8",
-      gold: "#b7791f"
-    };
-    try {
-      const res = await fetch("data/full-stored-patch-latest.json", { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      status.textContent = "Receipt " + (data.generated_at || "") + " · aiv-cli " + (data.cli || "");
-
-      const common = {
-        responsive: true,
-        maintainAspectRatio: true,
-        plugins: { legend: { position: "bottom" } }
-      };
-
-      new Chart(document.getElementById("chart-verdict"), {
-        type: "doughnut",
-        data: {
-          labels: ["Blocked", "Passed", "Unscored"],
-          datasets: [{
-            data: [data.blocked, data.passed, data.unscored],
-            backgroundColor: [colors.orange, colors.blue, colors.slate]
-          }]
-        },
-        options: common
-      });
-
-      const rules = data.primary_blocking_rules || {};
-      const ruleLabels = Object.keys(rules);
-      new Chart(document.getElementById("chart-rules"), {
-        type: "bar",
-        data: {
-          labels: ruleLabels.map(function (k) { return k.split(".").pop(); }),
-          datasets: [{
-            label: "Primary blocks",
-            data: ruleLabels.map(function (k) { return rules[k]; }),
-            backgroundColor: colors.orange
-          }]
-        },
-        options: {
-          ...common,
-          indexAxis: "y",
-          plugins: { legend: { display: false } },
-          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
-        }
-      });
-
-      const folders = data.by_folder || {};
-      const folderNames = Object.keys(folders);
-      new Chart(document.getElementById("chart-folders"), {
-        type: "bar",
-        data: {
-          labels: folderNames,
-          datasets: [{
-            label: "Files",
-            data: folderNames.map(function (k) { return folders[k].n; }),
-            backgroundColor: colors.blue
-          }]
-        },
-        options: {
-          ...common,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-        }
-      });
-
-      new Chart(document.getElementById("chart-blocked"), {
-        type: "bar",
-        data: {
-          labels: folderNames,
-          datasets: [{
-            label: "Blocked",
-            data: folderNames.map(function (k) { return folders[k].blocked; }),
-            backgroundColor: colors.purple
-          }]
-        },
-        options: {
-          ...common,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-        }
-      });
-    } catch (err) {
-      status.textContent = "Could not load charts from data/full-stored-patch-latest.json (" + err.message + "). Open via http://, not file://.";
-    }
-  })();
-  </script>
 </body>
 </html>

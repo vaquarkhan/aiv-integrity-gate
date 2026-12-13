@@ -41,7 +41,6 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 </head>
 <body>
 <script src="../assets/site-nav.js?v=4" data-depth="1" data-page="results"></script>
-
 <header class="site"><div class="inner">
 <a class="brand" href="index.html">AIV Integrity Gate<small>Full stored-patch benchmark</small></a>
 <nav class="main"><a href="index.html" class="">Overview</a><a href="dataset.html" class="current">Dataset</a><a href="results.html" class="">Full run</a><a href="limits.html" class="">Limits</a></nav>
@@ -53,17 +52,17 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 <thead><tr><th>Layer</th><th class="num">Rows</th><th>What AIV could do</th></tr></thead>
 <tbody>
 <tr><td>Airflow metadata index, one year</td><td class="num">15,575</td><td>Nothing. No patch is stored. Labels are not defect truth.</td></tr>
-<tr><td>Every stored patch file</td><td class="num">2,098</td><td>Executed. The patch was applied onto the file at the recorded base commit, then aiv-cli 2.0 scored the diff.</td></tr>
+<tr><td>Every stored patch file</td><td class="num">2,098</td><td>Executed. The patch was applied onto the file at the recorded base commit, then aiv-cli 3.0.0 scored the diff with all 23 gates enabled.</td></tr>
 <tr><td>of which Apache Airflow files</td><td class="num">1,219</td><td>Executed. Proof folder plus the year folder.</td></tr>
 <tr><td>of which other project files</td><td class="num">879</td><td>Executed. Every stored patch file in those folders.</td></tr>
 <tr><td>Unique pull requests</td><td class="num">2,080</td><td>Some Airflow pull requests are stored twice, once in each Airflow folder.</td></tr>
 </tbody>
 </table>
 <div class="callout">
-<p>Unscored means the stored patch could not be applied or had no file hunks. It is not a pass and not a block. A filled Generated-by line was not treated as a failure. Errors: 0.</p>
+<p>Unscored means the stored patch could not be applied or had no file hunks. It is not a pass and not a block. Errors: 45.</p>
 </div>
 
 </main>
-<footer class="site">Measured with local aiv-cli 2.0 built 2026-10-23 (working tree on ed1afa0 plus the uncommitted gate changes). Rows: benchmarks/industry-e2e/results-full/rows.jsonl. Policy is the Airflow bench .aiv tree, invariant gate set to fail. The 15,575-row index was not executed, because those records have no patch.</footer>
+<footer class="site">Measured with aiv-cli 3.0.0. Rows: benchmarks/industry-e2e/results-full-23/rows.jsonl. Policy enables all 23 gates. Hard findings are syntax, invariant, dependency, assertion-free tests, and security. The other gates are advisory. jev was enabled and skipped because TYPESAFE_API_KEY was not set. The 15,575-row index was not executed, because those records have no patch.</footer>
 </body>
 </html>

@@ -24,6 +24,22 @@ AIV reports those checkable facts. It does not guess whether a model wrote the c
 
 AIV is a Java 17 command-line gate. The same engine runs locally, in CI, and from an agent. It reads the diff, freezes policy from the protected branch, runs the enabled gates, and returns one verdict. Hard findings can block CI. Review signals stay advisory unless the repository promotes them. AIV does not close the pull request.
 
+## End to end
+
+Git supplies the change. The maintainer configures the 23 gates. AIV pins that policy, runs the enabled checks, and returns one verdict. A person decides the merge.
+
+![AIV value flow](images/aiv-value-flow.png)
+
+**Figure 1: The short flow.** Changed files enter the gates. A pass continues CI. A hard fail blocks the check. The five gates in this older picture are the example path. The current product has 23 gates, and a person still decides the merge.
+
+![AIV pipeline flow](images/fig-pipeline-flow.svg)
+
+**Figure 2: The run flow.** Git diff and base-ref policy enter the orchestrator. Hard findings can block CI. Advisory findings stay on the report.
+
+![AIV end to end](images/aiv-end-to-end.svg)
+
+**Figure 3: Who interacts, and what each step does.** The author or agent opens the change. Git supplies the base commit, head commit, and diff. The maintainer turns the 23 gates on, off, fail, or warn. Laptop or CI runs the same jar. AIV pins policy and returns one receipt. The reviewer merges, asks for a fix, or closes.
+
 ## Architecture
 
 1. Take the change between a base commit and the head commit.
@@ -32,21 +48,21 @@ AIV is a Java 17 command-line gate. The same engine runs locally, in CI, and fro
 4. Apply the repository severity, baseline, and suppressions.
 5. Publish one receipt: terminal text, JSON, and SARIF.
 
-![AIV complete architecture](../images/aiv-architecture.svg)
+![AIV complete architecture](images/aiv-architecture.svg)
 
-**Figure 1: One engine, multiple delivery surfaces.** Developers, CI, agents, AI-DLC, and policy hosts call the same gate engine. AIV freezes policy before evaluation and publishes one result to human, machine, GitHub, and audit surfaces.
+**Figure 4: One engine, multiple delivery surfaces.** Developers, CI, agents, AI-DLC, and policy hosts call the same gate engine. AIV freezes policy before evaluation and publishes one result to human, machine, GitHub, and audit surfaces.
 
-![AIV immutable policy flow](../images/aiv-trust-evidence.svg)
+![AIV immutable policy flow](images/aiv-trust-evidence.svg)
 
-**Figure 2: The proposed change cannot replace its own rules.** AIV pins one policy commit, freezes its `.aiv` tree, evaluates against that snapshot, and binds the same commit and bytes into evidence and audit metadata.
+**Figure 5: The proposed change cannot replace its own rules.** AIV pins one policy commit, freezes its `.aiv` tree, evaluates against that snapshot, and binds the same commit and bytes into evidence and audit metadata.
 
 ## The 23 gates
 
 The current product ships **23 gate ids**. Nine are on by default: `syntax`, `invariant`, `dependency`, `package-existence`, `test-adequacy`, `design`, `density`, `cohesion`, and `duplication`. Fourteen stay off until the repository enables them, including `security` and the five later advisory gates `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`.
 
-![AIV complete gate catalog](../images/aiv-gate-catalog.svg)
+![AIV complete gate catalog](images/aiv-gate-catalog.svg)
 
-**Figure 3: All 23 gates, grouped by evidence job.** Change-integrity and behavioral gates supply the strongest blocking candidates. Review-focus gates stay advisory. Triage and policy gates label or order the queue. They do not decide the merge. Every result carries a stable rule id and severity.
+**Figure 6: All 23 gates, grouped by evidence job.** Change-integrity and behavioral gates supply the strongest blocking candidates. Review-focus gates stay advisory. Triage and policy gates label or order the queue. They do not decide the merge. Every result carries a stable rule id and severity.
 
 Open [the gate page](gates/index.html) for the full list and a copy-paste config.
 
@@ -59,12 +75,12 @@ Open [the gate page](gates/index.html) for the full list and a copy-paste config
 
 ## Benchmark
 
-Read the numbers after the product. AIV scored **2,098** stored patch files. **113** were blocked, **1,803** passed, and **182** could not be scored. **1,219** of those files are Apache Airflow patches. The separate **15,575** count is an Airflow metadata census with no patch bytes, so AIV did not score those rows.
+Read the numbers after the product. aiv-cli 3.0.0 scored **2,098** stored patch files with all 23 gates enabled. **96** were blocked, **1,776** passed, **181** could not be scored, and **45** stopped with an error. **1,219** of those files are Apache Airflow patches. The separate **15,575** count is an Airflow metadata census with no patch bytes, so AIV did not score those rows.
 
 <div class="aiv-kpis">
   <a class="aiv-kpi hot" href="benchmark/index.html"><span class="num">2,098</span><span class="lbl">stored patch files executed</span></a>
-  <a class="aiv-kpi hot" href="benchmark/results.html"><span class="num">113</span><span class="lbl">blocked by a gate finding</span></a>
-  <a class="aiv-kpi" href="benchmark/index.html"><span class="num">1,803</span><span class="lbl">passed. 182 could not be scored</span></a>
+  <a class="aiv-kpi hot" href="benchmark/results.html"><span class="num">96</span><span class="lbl">blocked by a hard finding</span></a>
+  <a class="aiv-kpi" href="benchmark/index.html"><span class="num">1,776</span><span class="lbl">passed. 181 unscored. 45 errors</span></a>
   <a class="aiv-kpi" href="benchmark/index.html"><span class="num">1,219</span><span class="lbl">Airflow patch files inside the 2,098-file run</span></a>
 </div>
 

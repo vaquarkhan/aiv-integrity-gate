@@ -1,6 +1,6 @@
 # In-memory and agent verification (`--diff-json`, `aiv verify`)
 
-![AIV verify contract](../images/aiv-verify-flow.svg)
+![AIV verify contract](images/aiv-verify-flow.svg)
 
 **Figure 1: Strict request in, policy-bound verdict out.** The machine boundary parses RFC 8259 JSON, freezes policy, runs the same core gate pipeline, and returns one schema-v2 JSON object on stdout. Diagnostics remain on stderr.
 

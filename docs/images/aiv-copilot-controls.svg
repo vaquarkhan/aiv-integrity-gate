@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 700" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">AIV first, then optional Copilot review, with controls</title>
+  <desc id="desc">The pull request is checked by AIV. Labels and review tier are optional. Copilot review is advisory. A person decides the merge.</desc>
+  <rect width="980" height="700" rx="18" fill="#f8fafc"/>
+  <text x="28" y="42" font-size="28" font-weight="700" fill="#0f172a">Connect Copilot after the gate, not instead of it</text>
+  <text x="28" y="70" font-size="16" fill="#475569">Deterministic evidence first. Model review only on a change that already cleared that boundary.</text>
+
+  <g text-anchor="middle">
+    <rect x="24" y="96" width="140" height="86" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+    <text x="94" y="132" font-size="15" font-weight="700" fill="#0f172a">Pull request</text>
+    <text x="94" y="154" font-size="12" fill="#64748b">author or agent</text>
+
+    <rect x="184" y="96" width="140" height="86" rx="12" fill="#0b1f3a"/>
+    <text x="254" y="132" font-size="15" font-weight="700" fill="#ffffff">AIV gate</text>
+    <text x="254" y="154" font-size="12" fill="#cbd5e1">23 gates, one receipt</text>
+
+    <rect x="344" y="96" width="150" height="86" rx="12" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+    <text x="419" y="132" font-size="15" font-weight="700" fill="#1e3a8a">Labels</text>
+    <text x="419" y="154" font-size="12" fill="#475569">findings and tier</text>
+
+    <rect x="514" y="96" width="160" height="86" rx="12" fill="#ffffff" stroke="#6b2fb3" stroke-width="2"/>
+    <text x="594" y="132" font-size="15" font-weight="700" fill="#6b21a8">Copilot review</text>
+    <text x="594" y="154" font-size="12" fill="#475569">optional, advisory</text>
+
+    <rect x="694" y="96" width="130" height="86" rx="12" fill="#ffffff" stroke="#d9480f" stroke-width="2"/>
+    <text x="759" y="132" font-size="15" font-weight="700" fill="#9a3412">Fix brief</text>
+    <text x="759" y="154" font-size="12" fill="#475569">if AIV blocked</text>
+
+    <rect x="844" y="96" width="112" height="86" rx="12" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+    <text x="900" y="132" font-size="15" font-weight="700" fill="#115e59">Person</text>
+    <text x="900" y="154" font-size="12" fill="#115e59">decides</text>
+  </g>
+  <g stroke="#64748b" stroke-width="3">
+    <path d="M164 139 H178"/>
+    <path d="M324 139 H338"/>
+    <path d="M494 139 H508"/>
+    <path d="M674 139 H688"/>
+    <path d="M824 139 H838"/>
+  </g>
+  <polygon points="184,139 174,133 174,145" fill="#64748b"/>
+  <polygon points="344,139 334,133 334,145" fill="#64748b"/>
+  <polygon points="514,139 504,133 504,145" fill="#64748b"/>
+  <polygon points="694,139 684,133 684,145" fill="#64748b"/>
+  <polygon points="844,139 834,133 834,145" fill="#64748b"/>
+
+  <text x="28" y="220" font-size="18" font-weight="700" fill="#0f172a">Labels the queue can use</text>
+
+  <rect x="28" y="240" width="292" height="150" rx="14" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+  <text x="48" y="272" font-size="16" font-weight="700" fill="#1e3a8a">aiv:findings</text>
+  <text x="48" y="300" font-size="14" fill="#334155">Selected deterministic findings.</text>
+  <text x="48" y="322" font-size="14" fill="#334155">Not a claim about authorship.</text>
+  <text x="48" y="360" font-size="13" fill="#64748b">Applied only if labeling is on.</text>
+
+  <rect x="344" y="240" width="292" height="150" rx="14" fill="#ffffff" stroke="#6b2fb3" stroke-width="2"/>
+  <text x="364" y="272" font-size="16" font-weight="700" fill="#6b21a8">aiv:review-lite</text>
+  <text x="364" y="294" font-size="16" font-weight="700" fill="#6b21a8">aiv:review-balanced</text>
+  <text x="364" y="322" font-size="14" fill="#334155">review-routing picks the tier</text>
+  <text x="364" y="344" font-size="14" fill="#334155">from paths, lines, and files.</text>
+  <text x="364" y="368" font-size="13" fill="#64748b">Tier none skips Copilot review.</text>
+
+  <rect x="660" y="240" width="292" height="150" rx="14" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text x="680" y="272" font-size="16" font-weight="700" fill="#115e59">ai-review-requested</text>
+  <text x="680" y="300" font-size="14" fill="#334155">Default Copilot mode is label.</text>
+  <text x="680" y="322" font-size="14" fill="#334155">A writer asks for the review.</text>
+  <text x="680" y="360" font-size="13" fill="#64748b">Auto mode can review every pass.</text>
+
+  <text x="28" y="430" font-size="18" font-weight="700" fill="#0f172a">Controls that stay on</text>
+
+  <rect x="28" y="450" width="450" height="200" rx="14" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text x="48" y="482" font-size="16" font-weight="700" fill="#115e59">Before anyone trusts the result</text>
+  <text x="48" y="512" font-size="14" fill="#0f172a">Policy is read from the protected branch.</text>
+  <text x="48" y="536" font-size="14" fill="#0f172a">Each gate is on, off, fail, or warn.</text>
+  <text x="48" y="560" font-size="14" fill="#0f172a">A skip needs an allowlist and signature G.</text>
+  <text x="48" y="584" font-size="14" fill="#0f172a">A missing tool or key is reported, not hidden.</text>
+  <text x="48" y="620" font-size="13" fill="#115e59">The pull request cannot rewrite its own rules.</text>
+
+  <rect x="502" y="450" width="450" height="200" rx="14" fill="#ffffff" stroke="#d9480f" stroke-width="2"/>
+  <text x="522" y="482" font-size="16" font-weight="700" fill="#9a3412">What AIV will not do</text>
+  <text x="522" y="512" font-size="14" fill="#0f172a">It does not detect which tool wrote the code.</text>
+  <text x="522" y="536" font-size="14" fill="#0f172a">It does not close, draft, or merge the pull request.</text>
+  <text x="522" y="560" font-size="14" fill="#0f172a">Copilot and jev never change the AIV verdict.</text>
+  <text x="522" y="584" font-size="14" fill="#0f172a">Label writes need an explicit approve flag.</text>
+  <text x="522" y="620" font-size="13" fill="#9a3412">A person still owns the merge.</text>
+
+  <text x="28" y="678" font-size="14" fill="#64748b">Live Copilot request calls need a licensed repository token. The AIV verdict does not depend on that call.</text>
+</svg>

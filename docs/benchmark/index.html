@@ -41,91 +41,130 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 </head>
 <body>
 <script src="../assets/site-nav.js?v=4" data-depth="1" data-page="results"></script>
-
 <header class="site"><div class="inner">
 <a class="brand" href="index.html">AIV Integrity Gate<small>Full stored-patch benchmark</small></a>
 <nav class="main"><a href="index.html" class="current">Overview</a><a href="dataset.html" class="">Dataset</a><a href="results.html" class="">Full run</a><a href="limits.html" class="">Limits</a></nav>
 </div></header>
 <main>
 
-<h1>Full stored-patch run, not a sample</h1>
-<p class="lede">AIV was executed on every stored patch file: 2,098 files, 2,080 unique pull requests. 1,219 of the files are Apache Airflow. 879 are from other projects.</p>
+<h1>23-gate stored-patch run</h1>
+<p class="lede">aiv-cli 3.0.0 scored every stored patch file: 2,098 files, 2,080 unique pull requests. 1,219 of the files are Apache Airflow. 879 are from other projects.</p>
 <div class="kpis">
-<div class="kpi"><div class="num">2,098</div><div class="lbl">files AIV actually scored</div></div>
-<div class="kpi orange"><div class="num">113</div><div class="lbl">blocked by a gate finding</div></div>
-<div class="kpi purple"><div class="num">1,803</div><div class="lbl">passed. 182 could not be scored</div></div>
-<div class="kpi"><div class="num">1,219</div><div class="lbl">Airflow patch files inside that run</div></div>
+<div class="kpi"><div class="num">2,098</div><div class="lbl">files AIV executed</div></div>
+<div class="kpi orange"><div class="num">96</div><div class="lbl">blocked by a hard finding</div></div>
+<div class="kpi purple"><div class="num">1,776</div><div class="lbl">passed. 181 could not be scored</div></div>
+<div class="kpi"><div class="num">45</div><div class="lbl">errors. Not a pass and not a block</div></div>
 </div>
 <div class="callout">
 <h3>What was executed</h3>
-<p>This is every stored <code>prs/*.json</code> patch file in the corpus (Airflow year + proof folders + six other projects). <strong>2,098 files is the complete gate scoreboard.</strong> It is not the 555-case sample and not the 55-case fixture subset. A block is a gate finding, not a label that the PR is AI slop. Unscored is not a pass.</p>
-<p><strong>15,575 is not a skipped AIV run.</strong> That number is a separate Airflow metadata census (title/body/size only, no patch). Slides use it to show queue volume. AIV cannot score rows without a diff, so those 15,575 were never part of this scoreboard.</p>
-<p>Of these files, 1,605 had been scored earlier. Those verdicts are the same, except two Airflow files that were previously unscored because the base file could not be fetched. Those two, pull requests 61939 and 69095, are now blocked for an AI-generated marker. The other 493 files are the Airflow year folder, scored in this run. Eighteen Airflow pull requests are stored in both Airflow folders. Each of those pairs has the same verdict.</p>
+<p>This is every stored <code>prs/*.json</code> patch file. All 23 gates were enabled. A block is a hard finding, not a label that the pull request is AI slop. An advisory finding stays on the receipt and does not block. Unscored is not a pass. Errors are also not a pass: 45 files stopped on a Git size limit, a path error, or a timeout.</p>
+<p>Every scored file received a <code>review-effort</code> band and a <code>change-category</code>. Those two gates label the queue. They are not defect counts. The other advisory gates fired less often. See the gate table.</p>
+<p>The earlier aiv-cli 2.0 run on the same 2,098 files blocked 113, passed 1,803, and left 182 unscored. That run used a smaller policy. This run enables all 23 gates, so the two scoreboards are not the same measurement.</p>
+<p><strong>15,575 is not a skipped AIV run.</strong> That number is an Airflow metadata census with no patch bytes.</p>
+<p>Median scored case time was 40,176 ms. jev was enabled and skipped on this machine because <code>TYPESAFE_API_KEY</code> was not set, so this run has no model answers.</p>
 </div>
 <h2>Airflow stored patches</h2>
-<p>Airflow files include the labeled proof set and the extra year folder. Where the same pull request is stored in both folders, both files were executed, so the Airflow file count can be higher than the unique pull-request count.</p>
 <table>
 <thead><tr><th>Label</th><th class="num">Files</th><th class="num">Blocked</th><th class="num">Passed</th><th class="num">Unscored</th><th class="num">Errors</th></tr></thead>
-<tbody><tr><td>AI disclosed</td><td class='num'>311</td><td class='num'>10</td><td class='num'>296</td><td class='num'>5</td><td class='num'>0</td></tr><tr><td>Merged control</td><td class='num'>108</td><td class='num'>4</td><td class='num'>98</td><td class='num'>6</td><td class='num'>0</td></tr><tr><td>Closed, not merged</td><td class='num'>135</td><td class='num'>9</td><td class='num'>108</td><td class='num'>18</td><td class='num'>0</td></tr><tr><td>Objective marker</td><td class='num'>1</td><td class='num'>1</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td></tr><tr><td>Stored patch</td><td class='num'>664</td><td class='num'>67</td><td class='num'>507</td><td class='num'>90</td><td class='num'>0</td></tr></tbody>
+<tbody><tr><td>AI disclosed</td><td class='num'>311</td><td class='num'>9</td><td class='num'>289</td><td class='num'>5</td><td class='num'>8</td></tr><tr><td>Merged control</td><td class='num'>108</td><td class='num'>8</td><td class='num'>91</td><td class='num'>6</td><td class='num'>3</td></tr><tr><td>Closed, not merged</td><td class='num'>135</td><td class='num'>6</td><td class='num'>108</td><td class='num'>18</td><td class='num'>3</td></tr><tr><td>Objective marker</td><td class='num'>1</td><td class='num'>1</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td></tr><tr><td>Stored patch</td><td class='num'>664</td><td class='num'>44</td><td class='num'>509</td><td class='num'>89</td><td class='num'>22</td></tr></tbody>
 </table>
-<p class="muted">Airflow files: 91 blocked, 1,009 passed, 119 unscored, 0 errors.</p>
+<p class="muted">Airflow files: 68 blocked, 997 passed, 118 unscored, 36 errors.</p>
 <h2>Why a patch blocked</h2>
-<svg viewBox="0 0 720 302" role="img">
+<svg viewBox="0 0 720 470" role="img">
 <text x="0" y="26">Assertion-free test</text>
-<rect x="260" y="8" width="390.0" height="24" rx="3" fill="#d9480f"/>
-<text x="658.0" y="26">50</text>
-<text x="0" y="68">AI-generated marker in the diff</text>
-<rect x="260" y="50" width="296.4" height="24" rx="3" fill="#d9480f"/>
-<text x="564.4" y="68">38</text>
-<text x="0" y="110">Placeholder text</text>
-<rect x="260" y="92" width="117.0" height="24" rx="3" fill="#d9480f"/>
-<text x="385.0" y="110">15</text>
+<rect x="280" y="8" width="370.0" height="24" rx="3" fill="#d9480f"/>
+<text x="658.0" y="26">49</text>
+<text x="0" y="68">Placeholder text</text>
+<rect x="280" y="50" width="120.8" height="24" rx="3" fill="#d9480f"/>
+<text x="408.8" y="68">16</text>
+<text x="0" y="110">dependency.unresolved-python-import</text>
+<rect x="280" y="92" width="60.4" height="24" rx="3" fill="#d9480f"/>
+<text x="348.4" y="110">8</text>
 <text x="0" y="152">Syntax error</text>
-<rect x="260" y="134" width="54.6" height="24" rx="3" fill="#d9480f"/>
-<text x="322.6" y="152">7</text>
-<text x="0" y="194">Provenance trailer in the diff</text>
-<rect x="260" y="176" width="7.8" height="24" rx="3" fill="#d9480f"/>
-<text x="275.8" y="194">1</text>
-<text x="0" y="236">Placeholder test</text>
-<rect x="260" y="218" width="7.8" height="24" rx="3" fill="#d9480f"/>
-<text x="275.8" y="236">1</text>
-<text x="0" y="278">Merge-conflict marker</text>
-<rect x="260" y="260" width="7.8" height="24" rx="3" fill="#d9480f"/>
-<text x="275.8" y="278">1</text>
+<rect x="280" y="134" width="60.4" height="24" rx="3" fill="#d9480f"/>
+<text x="348.4" y="152">8</text>
+<text x="0" y="194">security.assigned-secret</text>
+<rect x="280" y="176" width="37.8" height="24" rx="3" fill="#d9480f"/>
+<text x="325.8" y="194">5</text>
+<text x="0" y="236">dependency.unresolved-import</text>
+<rect x="280" y="218" width="22.7" height="24" rx="3" fill="#d9480f"/>
+<text x="310.7" y="236">3</text>
+<text x="0" y="278">Provenance trailer in the diff</text>
+<rect x="280" y="260" width="22.7" height="24" rx="3" fill="#d9480f"/>
+<text x="310.7" y="278">3</text>
+<text x="0" y="320">Secret on an added line</text>
+<rect x="280" y="302" width="7.6" height="24" rx="3" fill="#d9480f"/>
+<text x="295.6" y="320">1</text>
+<text x="0" y="362">Placeholder test</text>
+<rect x="280" y="344" width="7.6" height="24" rx="3" fill="#d9480f"/>
+<text x="295.6" y="362">1</text>
+<text x="0" y="404">security.private-key</text>
+<rect x="280" y="386" width="7.6" height="24" rx="3" fill="#d9480f"/>
+<text x="295.6" y="404">1</text>
+<text x="0" y="446">Merge-conflict marker</text>
+<rect x="280" y="428" width="7.6" height="24" rx="3" fill="#d9480f"/>
+<text x="295.6" y="446">1</text>
 </svg>
-<p class="muted">One primary rule per blocked file. A missing-tests finding is not counted as the reason when a harder finding is on the same gate.</p>
+<p class="muted">One primary hard rule per blocked file.</p>
+<h2>Advisory findings by gate</h2>
+<svg viewBox="0 0 720 680" role="img">
+<text x="0" y="26">review-effort</text>
+<rect x="280" y="8" width="370.0" height="24" rx="3" fill="#1f3a93"/>
+<text x="658.0" y="26">1872</text>
+<text x="0" y="68">change-category</text>
+<rect x="280" y="50" width="370.0" height="24" rx="3" fill="#1f3a93"/>
+<text x="658.0" y="68">1872</text>
+<text x="0" y="110">test-adequacy</text>
+<rect x="280" y="92" width="123.3" height="24" rx="3" fill="#1f3a93"/>
+<text x="411.3" y="110">624</text>
+<text x="0" y="152">change-policy</text>
+<rect x="280" y="134" width="116.8" height="24" rx="3" fill="#1f3a93"/>
+<text x="404.8" y="152">591</text>
+<text x="0" y="194">doc-integrity</text>
+<rect x="280" y="176" width="58.9" height="24" rx="3" fill="#1f3a93"/>
+<text x="346.9" y="194">298</text>
+<text x="0" y="236">cohesion</text>
+<rect x="280" y="218" width="45.7" height="24" rx="3" fill="#1f3a93"/>
+<text x="333.7" y="236">231</text>
+<text x="0" y="278">deadcode</text>
+<rect x="280" y="260" width="31.6" height="24" rx="3" fill="#1f3a93"/>
+<text x="319.6" y="278">160</text>
+<text x="0" y="320">pr-metadata</text>
+<rect x="280" y="302" width="29.4" height="24" rx="3" fill="#1f3a93"/>
+<text x="317.4" y="320">149</text>
+<text x="0" y="362">tangled-change</text>
+<rect x="280" y="344" width="17.2" height="24" rx="3" fill="#1f3a93"/>
+<text x="305.2" y="362">87</text>
+<text x="0" y="404">density</text>
+<rect x="280" y="386" width="15.6" height="24" rx="3" fill="#1f3a93"/>
+<text x="303.6" y="404">79</text>
+<text x="0" y="446">external</text>
+<rect x="280" y="428" width="14.6" height="24" rx="3" fill="#1f3a93"/>
+<text x="302.6" y="446">74</text>
+<text x="0" y="488">rules</text>
+<rect x="280" y="470" width="11.1" height="24" rx="3" fill="#1f3a93"/>
+<text x="299.1" y="488">56</text>
+<text x="0" y="530">license-header</text>
+<rect x="280" y="512" width="8.1" height="24" rx="3" fill="#1f3a93"/>
+<text x="296.1" y="530">41</text>
+<text x="0" y="572">design</text>
+<rect x="280" y="554" width="7.5" height="24" rx="3" fill="#1f3a93"/>
+<text x="295.5" y="572">38</text>
+<text x="0" y="614">build-smell</text>
+<rect x="280" y="596" width="3.6" height="24" rx="3" fill="#1f3a93"/>
+<text x="291.6" y="614">18</text>
+<text x="0" y="656">duplication</text>
+<rect x="280" y="638" width="2.6" height="24" rx="3" fill="#1f3a93"/>
+<text x="290.6" y="656">13</text>
+</svg>
+<p class="muted">A file can have advisory findings from more than one gate. 1,872 files were scored.</p>
+<h2>What each gate returned</h2>
+<table>
+<thead><tr><th>Gate</th><th class="num">Fired</th><th class="num">Hard</th><th class="num">Advisory</th><th class="num">Skipped</th><th class="num">Passed</th><th>Most common rules</th></tr></thead>
+<tbody><tr><td><code>syntax</code></td><td class='num'>10</td><td class='num'>10</td><td class='num'>0</td><td class='num'>261</td><td class='num'>1,862</td><td>Syntax error (12)</td></tr><tr><td><code>invariant</code></td><td class='num'>21</td><td class='num'>21</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1,851</td><td>Placeholder text (33), Provenance trailer in the diff (3), Placeholder test (1)</td></tr><tr><td><code>dependency</code></td><td class='num'>11</td><td class='num'>11</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1,861</td><td>dependency.unresolved-import (77), dependency.unresolved-python-import (46)</td></tr><tr><td><code>package-existence</code></td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1,872</td><td>none</td></tr><tr><td><code>test-adequacy</code></td><td class='num'>673</td><td class='num'>49</td><td class='num'>624</td><td class='num'>1</td><td class='num'>1,199</td><td>Missing tests (2201), Assertion-free test (129), test-adequacy.unreferenced-change (25)</td></tr><tr><td><code>design</code></td><td class='num'>38</td><td class='num'>0</td><td class='num'>38</td><td class='num'>0</td><td class='num'>1,834</td><td>AI-generated marker in the diff (84)</td></tr><tr><td><code>density</code></td><td class='num'>79</td><td class='num'>0</td><td class='num'>79</td><td class='num'>0</td><td class='num'>1,793</td><td>density.entropy (81), density.ldr (10)</td></tr><tr><td><code>cohesion</code></td><td class='num'>231</td><td class='num'>0</td><td class='num'>231</td><td class='num'>0</td><td class='num'>1,641</td><td>cohesion.areas (231)</td></tr><tr><td><code>duplication</code></td><td class='num'>13</td><td class='num'>0</td><td class='num'>13</td><td class='num'>0</td><td class='num'>1,859</td><td>duplication.clone (18)</td></tr><tr><td><code>security</code></td><td class='num'>7</td><td class='num'>7</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1,865</td><td>security.assigned-secret (45), Secret on an added line (4), security.private-key (2)</td></tr><tr><td><code>deadcode</code></td><td class='num'>160</td><td class='num'>0</td><td class='num'>160</td><td class='num'>0</td><td class='num'>1,712</td><td>deadcode.commented-out-block (336)</td></tr><tr><td><code>build-smell</code></td><td class='num'>18</td><td class='num'>0</td><td class='num'>18</td><td class='num'>0</td><td class='num'>1,854</td><td>build-smell.hardcoded-path (70)</td></tr><tr><td><code>tangled-change</code></td><td class='num'>87</td><td class='num'>0</td><td class='num'>87</td><td class='num'>0</td><td class='num'>1,785</td><td>tangled-change.many-categories (87)</td></tr><tr><td><code>review-effort</code></td><td class='num'>1,872</td><td class='num'>0</td><td class='num'>1,872</td><td class='num'>0</td><td class='num'>0</td><td>review-effort.standard (1072), review-effort.fast-track (495), review-effort.high-effort (305)</td></tr><tr><td><code>change-category</code></td><td class='num'>1,872</td><td class='num'>0</td><td class='num'>1,872</td><td class='num'>0</td><td class='num'>0</td><td>change-category.source-change (1232), change-category.fix (318), change-category.chore-build (123)</td></tr><tr><td><code>review-routing</code></td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1,872</td><td>none</td></tr><tr><td><code>change-policy</code></td><td class='num'>591</td><td class='num'>0</td><td class='num'>591</td><td class='num'>146</td><td class='num'>1,281</td><td>policy.missing-verification-note (480), policy.untested-source-change (114), policy.public-surface-small-intent (61)</td></tr><tr><td><code>pr-metadata</code></td><td class='num'>149</td><td class='num'>0</td><td class='num'>149</td><td class='num'>0</td><td class='num'>1,723</td><td>pr-metadata.title-prefix (146), pr-metadata.body-repeats-title (2), pr-metadata.title-too-short (1)</td></tr><tr><td><code>doc-integrity</code></td><td class='num'>298</td><td class='num'>0</td><td class='num'>298</td><td class='num'>0</td><td class='num'>1,574</td><td>doc-integrity.file-existence (5933), doc-integrity.path-fabrication (705), doc-integrity.markdown-link (639)</td></tr><tr><td><code>license-header</code></td><td class='num'>41</td><td class='num'>0</td><td class='num'>41</td><td class='num'>0</td><td class='num'>1,831</td><td>license-header.missing (91)</td></tr><tr><td><code>rules</code></td><td class='num'>56</td><td class='num'>0</td><td class='num'>56</td><td class='num'>0</td><td class='num'>1,816</td><td>rules.airflow.sensor-no-timeout (231), rules.airflow.missing-catchup (83), rules.airflow.example-dag-id (65)</td></tr><tr><td><code>external</code></td><td class='num'>74</td><td class='num'>0</td><td class='num'>74</td><td class='num'>0</td><td class='num'>1,798</td><td>external.ruff.E731 (71), external.ruff.E402 (55), external.ruff.invalid-syntax (26)</td></tr><tr><td><code>jev</code></td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1,872</td><td class='num'>1,872</td><td>none</td></tr></tbody>
+</table>
 
-<div class="callout" id="graphs">
-<h3>Live charts from the receipt</h3>
-<p class="muted">Same numbers as <code>data/full-stored-patch-latest.json</code>. Open from the site home for the full four-chart panel.</p>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px">
-<div style="background:#fff;border:1px solid #d7dce6;border-radius:10px;padding:12px"><canvas id="chart-verdict-bench" height="200"></canvas></div>
-<div style="background:#fff;border:1px solid #d7dce6;border-radius:10px;padding:12px"><canvas id="chart-rules-bench" height="200"></canvas></div>
-</div>
-<p><a href="../index.html#graphs">Open all charts on the site home</a> · <a href="../index.html">Back to parent site</a></p>
-</div>
-<script src="../assets/chart.umd.min.js"></script>
-<script>
-(async function () {
-  try {
-    const data = await (await fetch("../data/full-stored-patch-latest.json")).json();
-    const common = { responsive: true, plugins: { legend: { position: "bottom" } } };
-    new Chart(document.getElementById("chart-verdict-bench"), {
-      type: "doughnut",
-      data: { labels: ["Blocked", "Passed", "Unscored"], datasets: [{ data: [data.blocked, data.passed, data.unscored], backgroundColor: ["#d9480f", "#1f3a93", "#94a3b8"] }] },
-      options: common
-    });
-    const rules = data.primary_blocking_rules || {};
-    const labels = Object.keys(rules);
-    new Chart(document.getElementById("chart-rules-bench"), {
-      type: "bar",
-      data: { labels: labels.map(k => k.split(".").pop()), datasets: [{ label: "Primary blocks", data: labels.map(k => rules[k]), backgroundColor: "#d9480f" }] },
-      options: { ...common, indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
-    });
-  } catch (e) { console.warn(e); }
-})();
-</script>
 </main>
-<footer class="site">Measured with local aiv-cli 2.0 built 2026-10-23 (working tree on ed1afa0 plus the uncommitted gate changes). Rows: benchmarks/industry-e2e/results-full/rows.jsonl. Policy is the Airflow bench .aiv tree, invariant gate set to fail. The 15,575-row index was not executed, because those records have no patch.</footer>
+<footer class="site">Measured with aiv-cli 3.0.0. Rows: benchmarks/industry-e2e/results-full-23/rows.jsonl. Policy enables all 23 gates. Hard findings are syntax, invariant, dependency, assertion-free tests, and security. The other gates are advisory. jev was enabled and skipped because TYPESAFE_API_KEY was not set. The 15,575-row index was not executed, because those records have no patch.</footer>
 </body>
 </html>

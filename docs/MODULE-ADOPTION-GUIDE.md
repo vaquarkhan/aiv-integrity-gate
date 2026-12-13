@@ -2,7 +2,7 @@
 
 AIV contains 31 child modules and 23 gate ids, but a user does not install 31 separate products. The shaded `aiv-cli` jar bundles the runtime graph. You choose which **gates execute** through `.aiv/config.yaml`, which **publishers activate** through flags/environment, and whether standalone evidence/governance commands are used.
 
-![AIV module dependency map](../images/aiv-module-map.svg)
+![AIV module dependency map](images/aiv-module-map.svg)
 
 **Figure 1: Build modules are not the same as enabled gates.** The CLI bundles the kernel, adapters, gate implementations, reports, proposals, and transitive audit support. `aiv-governance` is the only child code module intentionally outside the CLI dependency graph.
 

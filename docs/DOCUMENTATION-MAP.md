@@ -46,7 +46,8 @@ This map separates authored product guidance from examples, benchmark evidence, 
 
 | Artifact | Purpose |
 |----------|---------|
-| [Technical article](blog/AIV-VERIFIABLE-CHANGE.md) | long-form technical narrative |
+| [Article](blog/AIV-VERIFIABLE-CHANGE.md) | long-form technical narrative |
+| [Roadmap](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/README.md#roadmap) | future work only |
 | [images/](https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/docs/images) | architecture and gate diagrams used by the docs |
 
 ## Evidence and review records

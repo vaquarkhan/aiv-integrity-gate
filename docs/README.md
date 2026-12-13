@@ -7,7 +7,8 @@
 3. **[Gate map](GATES.md):** open one gate without walking the whole lab.
 4. **[Module adoption guide](MODULE-ADOPTION-GUIDE.md):** which modules/gates are mandatory, optional, advisory, or standalone.
 5. **[Architecture](ARCHITECTURE.md):** all 32 projects, 23 gates, and the runtime, trust, evidence, and integration flows.
-6. **[Technical article](blog/AIV-VERIFIABLE-CHANGE.md):** long-form problem, design, lessons, and adoption narrative.
+6. **[Article](blog/AIV-VERIFIABLE-CHANGE.md):** long-form problem, design, lessons, and adoption narrative.
+7. **[Roadmap](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/README.md#roadmap):** future work only. Shipped gates and contracts are not repeated there.
 
 ## Operate AIV
 

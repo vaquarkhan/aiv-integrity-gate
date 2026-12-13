@@ -6,9 +6,13 @@ For a hands-on walkthrough, start with [HELLO-WORLD.md](HELLO-WORLD.md). For the
 
 ## 1. System context
 
-![AIV complete architecture](../images/aiv-architecture.svg)
+![AIV end to end](images/aiv-end-to-end.svg)
 
-**Figure 1: Complete product architecture.** Five entry points call the same composition root: developer/pre-commit, CI/Action, agent/MCP-style wrapper, AI-DLC sensor, and a policy host. The CLI separates the source workspace from the policy boundary. It resolves policy once, freezes it, runs the configured gates, and publishes one result to terminal, JSON, SARIF, GitHub, audit, and report surfaces.
+**Figure 1: End-to-end path.** An author or agent opens a change. Git supplies the base commit, head commit, and diff. The maintainer configures the 23 gates in `.aiv/config.yaml`. Laptop or CI runs the same jar and pins policy from the protected branch. AIV runs the enabled gates and publishes one verdict. The reviewer reads that receipt and decides the merge. AIV does not close the pull request.
+
+![AIV complete architecture](images/aiv-architecture.svg)
+
+**Figure 2: Complete product architecture.** Five entry points call the same composition root: developer/pre-commit, CI/Action, agent/MCP-style wrapper, AI-DLC sensor, and a policy host. The CLI separates the source workspace from the policy boundary. It resolves policy once, freezes it, runs the configured gates, and publishes one result to terminal, JSON, SARIF, GitHub, audit, and report surfaces.
 
 The central design principle is simple: AIV computes evidence, while the repository or orchestration platform decides how that evidence controls workflow. A hard gate can block CI; an advisory gate focuses review; a host can consume `aiv verify` and make its own allow, deny, or human-routing decision.
 
@@ -26,9 +30,9 @@ The central design principle is simple: AIV computes evidence, while the reposit
 
 ## 2. Maven project and module dependency architecture
 
-![AIV module dependency map](../images/aiv-module-map.svg)
+![AIV module dependency map](images/aiv-module-map.svg)
 
-**Figure 2: Module dependency map.** The reactor contains one parent/aggregator and 31 child modules. `aiv-api` is the contract foundation. `aiv-core` runs the gate lifecycle. Twenty-two plugin modules contribute 23 gate ids because `aiv-plugin-design` contains both `design` and `cohesion`. The Git and GitHub adapters connect the kernel to repositories and review surfaces. Audit, report, and proposal modules provide evidence services. `aiv-cli` bundles the runtime dependency graph into one shaded jar. `aiv-governance` is a separate library and is not bundled into the CLI.
+**Figure 3: Module dependency map.** The reactor contains one parent/aggregator and 31 child modules. `aiv-api` is the contract foundation. `aiv-core` runs the gate lifecycle. Twenty-two plugin modules contribute 23 gate ids because `aiv-plugin-design` contains both `design` and `cohesion`. The Git and GitHub adapters connect the kernel to repositories and review surfaces. Audit, report, and proposal modules provide evidence services. `aiv-cli` bundles the runtime dependency graph into one shaded jar. `aiv-governance` is a separate library and is not bundled into the CLI.
 
 ### Exact project count
 
@@ -80,9 +84,11 @@ The dependency graph stays one-way. Gate plugins depend on API contracts and nev
 
 ## 3. End-to-end runtime architecture
 
-![AIV runtime flow](../images/aiv-runtime-flow.svg)
+![AIV runtime flow](images/aiv-runtime-flow.png)
 
-**Figure 3: One AIV run.** The CLI first parses arguments strictly and selects a Git or memory diff. It resolves the policy source, pins a symbolic ref to one commit OID, and freezes the policy. The core then evaluates gates using two roots: the live source workspace for code/repository evidence and the immutable policy workspace for rules and baselines. Publishers receive the already-computed result. The snapshot is removed after evaluation.
+![AIV pipeline flow](images/fig-pipeline-flow.svg)
+
+**Figure 4: One AIV run.** The earlier runtime picture keeps the source workspace and the policy workspace separate. The pipeline picture shows the same run from the Git diff and base-ref config through the hard and advisory lanes to one report. The CLI first parses arguments strictly and selects a Git or memory diff. It resolves the policy source, pins a symbolic ref to one commit OID, and freezes the policy. The core then evaluates gates using two roots: the live source workspace for code/repository evidence and the immutable policy workspace for rules and baselines. Publishers receive the already-computed result. The snapshot is removed after evaluation.
 
 ### Phase 1: parse and choose the change source
 
@@ -180,9 +186,9 @@ A gate must use the policy workspace when it reads something that changes what i
 
 ## 5. Gate architecture
 
-![AIV gate catalog](../images/aiv-gate-catalog.svg)
+![AIV gate catalog](images/aiv-gate-catalog.svg)
 
-**Figure 4: Gate catalog.** The figure shows all 23 gate ids, including `review-routing`, `change-policy`, `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`. Change-integrity and behavioral-evidence gates contain the strongest blocking candidates. Review-focus gates are advisory. Governance surfaces are opt-in or advisory. Every gate still uses the same `QualityGate` contract, stable findings, severity pipeline, and report surfaces.
+**Figure 5: Gate catalog.** The figure shows all 23 gate ids, including `review-routing`, `change-policy`, `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`. Change-integrity and behavioral-evidence gates contain the strongest blocking candidates. Review-focus gates are advisory. Governance surfaces are opt-in or advisory. Every gate still uses the same `QualityGate` contract, stable findings, severity pipeline, and report surfaces.
 
 ### Change integrity
 
@@ -231,9 +237,11 @@ The detailed algorithm, configuration, examples, and test map for each gate live
 
 ## 6. Trust and evidence architecture
 
-![AIV trust and evidence flow](../images/aiv-trust-evidence.svg)
+![AIV trust and evidence flow](images/aiv-trust-evidence.svg)
 
-**Figure 5: Trust chain.** The proposed change is untrusted. A symbolic policy ref is pinned once to an immutable commit. The `.aiv` tree is materialized from those Git blobs into a frozen snapshot. The verdict is bound to request/config/sidecar/commit evidence. An optional OS-locked hash-chain record produces a head that can be anchored outside the log.
+![AIV trust boundary comparison](images/fig-trust-boundary.png)
+
+**Figure 6: Trust chain.** The comparison picture is the earlier fail-closed boundary. Current `/aiv skip` is ignored unless `skip_allowlist` names the author and the commit signature is `G`. The proposed change is untrusted. A symbolic policy ref is pinned once to an immutable commit. The `.aiv` tree is materialized from those Git blobs into a frozen snapshot. The verdict is bound to request/config/sidecar/commit evidence. An optional OS-locked hash-chain record produces a head that can be anchored outside the log.
 
 ### Evidence digest
 
@@ -265,9 +273,9 @@ The response separately includes `policy.digest`, `policy.commit`, `policy.sourc
 
 ## 7. Agent and machine interface
 
-![AIV verify interface](../images/aiv-verify-flow.svg)
+![AIV verify interface](images/aiv-verify-flow.svg)
 
-**Figure 6: `aiv verify`.** An agent or tool sends strict JSON containing changed files/raw diff and optional policy context. The CLI resolves and freezes policy, runs the same core gates, and returns one schema-v2 JSON object on stdout. Logs remain on stderr. The response includes verdict, findings, policy/evidence digests, external inputs, and optional audit head.
+**Figure 7: `aiv verify`.** An agent or tool sends strict JSON containing changed files/raw diff and optional policy context. The CLI resolves and freezes policy, runs the same core gates, and returns one schema-v2 JSON object on stdout. Logs remain on stderr. The response includes verdict, findings, policy/evidence digests, external inputs, and optional audit head.
 
 ```bash
 java -jar aiv-cli.jar verify \
@@ -282,9 +290,9 @@ java -jar aiv-cli.jar verify \
 
 ## 8. AI-DLC architecture
 
-![AIV AI-DLC flow](../images/aiv-aidlc-flow.svg)
+![AIV AI-DLC flow](images/aiv-aidlc-flow.svg)
 
-**Figure 7: AI-DLC phase integration.** The complete plugin contributes an advisory sensor and a fail-closed sensor. File mode provides fast file-local evidence. Full-request mode carries the raw diff and complete changed-file set for authoritative cross-file evidence. Blocking mode requires a trusted policy ref and rejects undeclared external inputs.
+**Figure 8: AI-DLC phase integration.** The complete plugin contributes an advisory sensor and a fail-closed sensor. File mode provides fast file-local evidence. Full-request mode carries the raw diff and complete changed-file set for authoritative cross-file evidence. Blocking mode requires a trusted policy ref and rejects undeclared external inputs.
 
 Plugin source:
 
@@ -300,9 +308,9 @@ See [AIDLC.md](AIDLC.md) and [integrations/aidlc/README.md](https://github.com/v
 
 ## 9. Deployment architecture
 
-![AIV deployment topology](../images/aiv-deployment-map.svg)
+![AIV deployment topology](images/aiv-deployment-map.svg)
 
-**Figure 8: Deployment topology.** Developers normally use a small local profile. CI uses the strict trusted-policy path, machine reports, and an optional audit log. Agents and lifecycle hosts call `aiv verify` or the AI-DLC wrapper. Repository policy is one reviewed input; result outputs feed branch protection, policy engines, or human review.
+**Figure 9: Deployment topology.** Developers normally use a small local profile. CI uses the strict trusted-policy path, machine reports, and an optional audit log. Agents and lifecycle hosts call `aiv verify` or the AI-DLC wrapper. Repository policy is one reviewed input; result outputs feed branch protection, policy engines, or human review.
 
 ### Recommended deployment layers
 

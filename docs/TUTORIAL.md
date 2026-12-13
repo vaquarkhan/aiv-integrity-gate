@@ -2,7 +2,7 @@
 
 This page gets the current source build running on one repository. For a guided lab that exercises **all 23 gates one by one**, continue to [AIV Hello World](HELLO-WORLD.md).
 
-![AIV deployment path](../images/aiv-deployment-map.svg)
+![AIV deployment path](images/aiv-deployment-map.svg)
 
 **Figure 1: Start small and move the same verdict into CI.** The developer path gives fast local feedback. CI adds trusted-policy enforcement and machine reports. Agents and AI-DLC call the same core through `aiv verify`.
 
@@ -93,7 +93,7 @@ java -jar "$AIV_JAR" --workspace . --diff origin/main --head HEAD \
 
 Strict mode refuses fallback, ignored/untracked `.aiv` extras, symlinks, path escapes, and any policy-tree mismatch. A pull request cannot replace its own yardstick.
 
-![Immutable policy and evidence](../images/aiv-trust-evidence.svg)
+![Immutable policy and evidence](images/aiv-trust-evidence.svg)
 
 **Figure 2: Strict policy comes from a pinned commit, not the proposed change.** The same snapshot is used for design, generic rules, documentation rules, baselines, evidence digests, and audit metadata.
 

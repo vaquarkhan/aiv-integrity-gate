@@ -50,7 +50,7 @@ This is a compositional product stance: use the best existing tool for each deep
 
 ## The architecture: one engine, many entry points
 
-![AIV complete architecture](../../images/aiv-architecture.svg)
+![AIV complete architecture](../images/aiv-architecture.svg)
 
 **Figure 1: AIV has multiple delivery surfaces but one verdict engine.** Pre-commit, CI, agents, AI-DLC sensors, and policy hosts all enter through the CLI/core. The engine runs configured gates and publishes the same severity-aware result to human and machine channels.
 
@@ -63,7 +63,7 @@ The Maven reactor contains one parent and 31 child modules. The important archit
 - audit, report, proposal, and standalone governance modules.
 - `aiv-cli`: the shaded executable composition root.
 
-![AIV module dependency map](../../images/aiv-module-map.svg)
+![AIV module dependency map](../images/aiv-module-map.svg)
 
 **Figure 2: The dependency direction stays one-way.** Plugins depend on API contracts rather than the CLI. The CLI bundles all runtime gate implementations through ServiceLoader. The standalone governance library remains outside the executable graph.
 
@@ -91,7 +91,7 @@ This makes every output surface consistent. JSON, SARIF, GitHub annotations, PR 
 
 ## Blocking facts and advisory signals
 
-![AIV gate catalog](../../images/aiv-gate-catalog.svg)
+![AIV gate catalog](../images/aiv-gate-catalog.svg)
 
 **Figure 3: Gates are grouped by evidence job.** The figure shows all 23 gate ids. `review-routing`, `change-policy`, and the five later advisory gates are off by default. The architecture separates objective defects from review-focus signals and optional governance or model surfaces.
 
@@ -131,7 +131,7 @@ The deepest trust failure in a repository gate is simple: if a pull request can 
 
 Protecting `.aiv/config.yaml` alone is insufficient. Configuration can point at design rules, generic rules, documentation rules, and baselines. Those sidecars are policy too.
 
-![AIV trust and evidence flow](../../images/aiv-trust-evidence.svg)
+![AIV trust and evidence flow](../images/aiv-trust-evidence.svg)
 
 **Figure 4: Policy is pinned and frozen before use.** A symbolic ref is resolved once to a commit OID. AIV lists and reads every policy blob through that OID, rejects symlinks/path escapes/type changes, and materializes a private snapshot. Every policy-bearing gate consumes the snapshot. The verdict and audit record name the same commit.
 
@@ -160,7 +160,7 @@ AIV's shared `JsonLite` parser enforces RFC 8259 lexical rules:
 
 ## One JSON request, one JSON verdict
 
-![AIV verify interface](../../images/aiv-verify-flow.svg)
+![AIV verify interface](../images/aiv-verify-flow.svg)
 
 **Figure 5: `aiv verify` is the language-neutral contract.** It accepts strict JSON from stdin or a file, resolves/freeze policy, runs the same gates, and writes one schema-v2 result to stdout. Diagnostics stay on stderr.
 
@@ -232,7 +232,7 @@ A chain alone is tamper-evident against ordinary edits; a privileged writer coul
 
 ## AI-DLC: verification at phase boundaries
 
-![AIV AI-DLC integration](../../images/aiv-aidlc-flow.svg)
+![AIV AI-DLC integration](../images/aiv-aidlc-flow.svg)
 
 **Figure 6: AI-DLC controls the lifecycle; AIV supplies evidence.** The plugin has an advisory sensor and a fail-closed sensor. File mode is fast/local. Full-request mode carries all changed files/raw diff for cross-file evidence.
 
@@ -240,7 +240,7 @@ Blocking mode requires a trusted policy ref and rejects declared package-registr
 
 ## A practical adoption path
 
-![AIV deployment topology](../../images/aiv-deployment-map.svg)
+![AIV deployment topology](../images/aiv-deployment-map.svg)
 
 **Figure 7: Adoption has three surfaces.** Local feedback should be small. CI should be strict and policy-bound. Agent/lifecycle calls should use the versioned verify contract.
 

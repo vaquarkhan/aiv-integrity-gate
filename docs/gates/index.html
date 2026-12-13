@@ -55,6 +55,9 @@
     <section id="how">
       <h2>Detect → label → categorise → the human decides</h2>
       <p class="sub">Every PR gets a quality lane (defect / low-readiness / ready), a change category (feature / fix / docs / chore…), and a review-effort band. You set which categories are worth your time; AIV labels and orders, you approve or close.</p>
+      <figure><img src="../images/aiv-value-flow.png" alt="Pull request diff flows through the gates to pass or fail"/><figcaption>The earlier short flow: changed files enter the gates, a pass continues CI, and a hard fail blocks the check. The five gates drawn here are the example path. The current product has 23 gates.</figcaption></figure>
+      <figure><img src="../images/fig-pipeline-flow.svg" alt="Git diff and pinned config flow through hard and advisory gates to one report"/><figcaption>The run flow: Git diff and base-ref policy enter the orchestrator, then the hard and advisory lanes, then one report.</figcaption></figure>
+      <figure><img src="../images/aiv-end-to-end.svg" alt="End to end: Git, configuration, the 23 gates, and who decides"/><figcaption>End to end: Git supplies the diff, the maintainer configures the 23 gates, AIV runs the enabled checks, and a person decides the merge.</figcaption></figure>
       <figure><img src="../images/aiv-gate-flow.svg" alt="How a pull request flows through the AIV gates"/><figcaption>How a PR flows through the gates: AIV reads the diff + pinned policy, runs the gate lanes (hard / advisory / triage), emits one verdict with labels, and the human reviews worth-it PRs first.</figcaption></figure>
       <figure><img src="../images/aiv-category-pipeline.svg" alt="AIV category + triage pipeline"/><figcaption>The detect → label → categorise → decide flow in detail. Stage 2 advisory AI (Copilot / Bedrock) is optional and never blocks.</figcaption></figure>
     </section>
@@ -174,7 +177,7 @@ Put AI-written context below a horizontal rule, in your own words.</pre>
     <section id="explore">
       <h2>Explore the rest of the site</h2>
       <div class="aiv-grid">
-        <a class="aiv-card hot" href="../benchmark/index.html"><span class="step">Measured</span><h3>2,098-file run</h3><p>Every stored patch scored; 113 blocked.</p></a>
+        <a class="aiv-card hot" href="../benchmark/index.html"><span class="step">Measured</span><h3>2,098-file run</h3><p>Every stored patch scored with 23 gates; 96 blocked.</p></a>
         <a class="aiv-card" href="../slides/index.html"><span class="step">Deck</span><h3>Slides</h3><p>Problem, architecture, every gate, benchmark context.</p></a>
         <a class="aiv-card" href="../dashboard/index.html"><span class="step">Live</span><h3>Dashboard</h3><p>Pass/fail trends.</p></a>
         <a class="aiv-card" href="../guide/index.html"><span class="step">Docs</span><h3>All documentation</h3><p>Gates, config, deployment, architecture.</p></a>

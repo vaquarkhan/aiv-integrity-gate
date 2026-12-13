@@ -40,7 +40,28 @@ Then add the GitHub Action from the [five-minute setup](GITHUB-QUICKSTART.md).
 
 ## See it run
 
-Build the CLI once, then run a demo:
+Download the published `3.0.0` jar from Maven Central, then run a demo:
+
+```bash
+curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
+java -jar aiv-cli.jar --version
+```
+
+Expected: `aiv-cli 3.0.0`.
+
+```bash
+AIV_JAR="$PWD/aiv-cli.jar" bash demos/airflow/run-demo.sh
+```
+
+On Windows PowerShell:
+
+```powershell
+curl.exe -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
+java -jar aiv-cli.jar --version
+.\demos\airflow\run-demo.ps1 -Jar (Resolve-Path aiv-cli.jar)
+```
+
+To build the same jar from this source tree instead:
 
 ```bash
 mvn -pl aiv-cli -am package -DskipTests        # -> aiv-cli/target/aiv-cli-3.0.0.jar

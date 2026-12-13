@@ -12,6 +12,8 @@ Block objective diff defects, replay maintainer policy against PR history, and p
 
 > **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli:**3.0.0**`. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
 
+<p align="center"><img src="docs/images/aiv-end-to-end.svg" alt="AIV end to end: Git, maintainer configuration, 23 gates, one verdict, and a human merge decision" width="900" /></p>
+
 <p align="center"><img src="docs/images/aiv-architecture.svg" alt="AIV architecture: one deterministic engine called from pre-commit, CI, MCP, AI-DLC, and policy engines" width="900" /></p>
 
 **Architecture at a glance.** Every front door reaches the same core. AIV separates the source workspace from an immutable policy snapshot, then publishes one severity-aware result to terminal, JSON, SARIF, GitHub, audit, and report surfaces.
@@ -280,13 +282,38 @@ Start at the [documentation site](https://vaquarkhan.github.io/aiv-integrity-gat
 | [docs/AIDLC.md](docs/AIDLC.md) | AI-DLC sensor integration |
 | [docs/DEVELOPER-CONFIGURATION.md](docs/DEVELOPER-CONFIGURATION.md) | `.aiv/config.yaml` and CLI flags |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 27-project module, runtime, trust, evidence, and deployment architecture |
-| [InfoQ-style technical article](docs/blog/AIV-VERIFIABLE-CHANGE.md) | Long-form verification-gap and architecture narrative |
+| [Article](docs/blog/AIV-VERIFIABLE-CHANGE.md) | Long-form verification-gap and architecture narrative |
 | [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md) | Build and contribute |
 | [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md) | Audit log, report, proposal checks |
-| [LinkedIn carousel PDF](docs/deck/AIV-LinkedIn-Carousel.pdf) | Self-contained 16-page portrait share document |
-| [Editable LinkedIn carousel](docs/deck/AIV-LinkedIn-Carousel.pptx) | PowerPoint source for the carousel |
 | [Detailed sales deck](docs/deck/AIV-Integrity-Gate-Sales-Deck.pptx) | Presenter-led problem, gates, trust, integration, and pilot pitch |
 | [Adversarial product review](docs/ADVERSARIAL-PRODUCT-REVIEW.md) | Hardening ledger and Critical 0 / High 0 certification |
+
+## Roadmap
+
+This list is future work only. Shipped capabilities stay in the sections above: 23 gates, pinned policy, `aiv verify`, Copilot after a passing gate, review-effort labels, triage label apply, and the SHA-256 audit chain.
+
+### Next
+
+- **MCP server.** Wrap the existing `aiv verify` JSON contract as a local MCP server so an agent can read `.aiv` design rules and re-run the same verdict before a pull request opens. The JSON contract already exists. The server binary does not.
+- **Embedded parsing.** Parse TypeScript, JSX, TSX, and the other languages that currently skip when a local toolchain is missing. A missing tool stays a reported skip until the embedded parser is measured.
+- **Package provenance.** Keep `package-existence` as the registry check. Add an advisory signal for a newly declared package that is very new, has no source link, or needs a person to approve the dependency. A young package is not treated as malware by age alone.
+- **Error-masking rules.** Advisory checks for an empty catch, a swallowed async rejection, a stub return, or a test that only asserts a mock. These start advisory and are measured on the repository before any rule can fail CI.
+
+### Later
+
+- **Native binary.** Ship a native CLI after startup time is measured on this project. Do not claim a latency number before that measurement.
+- **Diff-scoped mutation proof.** An opt-in CI check that mutates only changed lines and asks whether the pull request tests kill those mutants. A negative control can show that a new bug-fix test fails on the pre-change commit. This stays off until a repository calibrates it.
+- **Wider deterministic autofix.** Extend the current `--fix` cleanup to unused imports, missing license headers, and paste debris, then re-run the same gate. A model-written fix stays opt-in and must pass the gate again.
+- **Review routing.** Use the existing effort and tier labels to decide whether an advisory model review runs. Record that choice. Do not claim a credit saving without a measured cohort.
+- **Other source-control hosts.** Add native merge-request publishing for GitLab, Bitbucket, and Azure DevOps. CI snippets for GitLab and Azure already exist.
+- **Compliance export.** Map existing AIV and SARIF findings to a named control list. The hash chain remains tamper-evident evidence. It is not a SOC 2 certification.
+- **Shared baseline.** A team may copy an organization baseline into each repository's protected branch. A central service must not replace the pinned `.aiv` policy that judges a change.
+
+### Not planned
+
+- Authorship detection, or a hard block based on which tool wrote the change. A repository may store its own disclosure record. That record is not proof of who wrote the code.
+- Live close or draft of a pull request. Triage may propose those actions. Apply writes labels only.
+- A review-minute or credit-savings claim without a labeled cohort on the adopting repository.
 
 ## License
 

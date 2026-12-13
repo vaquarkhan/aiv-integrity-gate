@@ -66,7 +66,18 @@ the site's Gates pages (`docs/gates/`).
 
 ## See it run
 
-Build the CLI once from the repo root, then run a demo:
+Download the published `3.0.0` jar from Maven Central, then run a demo:
+
+```bash
+curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
+java -jar aiv-cli.jar --version
+AIV_JAR="$PWD/aiv-cli.jar" bash demos/airflow/run-demo.sh
+AIV_JAR="$PWD/aiv-cli.jar" bash demos/iceberg/run-demo.sh
+```
+
+Expected: `aiv-cli 3.0.0`.
+
+To build the same jar from this source tree instead:
 
 ```bash
 mvn -pl aiv-cli -am package -DskipTests        # -> aiv-cli/target/aiv-cli-3.0.0.jar

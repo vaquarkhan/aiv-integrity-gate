@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">What a reviewer faces, and what AIV takes off the pile</title>
+  <desc id="desc">Long queues, rushed changes, and missing tests reach the reviewer. AIV checks the diff, labels review effort, and leaves the merge decision to a person.</desc>
+  <rect width="980" height="620" rx="18" fill="#f8fafc"/>
+  <text x="28" y="42" font-size="28" font-weight="700" fill="#0f172a">The queue is the problem. Judgment stays with the reviewer.</text>
+  <text x="28" y="70" font-size="16" fill="#475569">AIV handles the checkable work. A person still decides whether the change is worth merging.</text>
+
+  <rect x="28" y="96" width="292" height="250" rx="16" fill="#ffffff" stroke="#d9480f" stroke-width="2"/>
+  <text x="48" y="132" font-size="18" font-weight="700" fill="#9a3412">What reviewers face</text>
+  <text x="48" y="168" font-size="15" fill="#0f172a">More pull requests than hours</text>
+  <text x="48" y="194" font-size="15" fill="#0f172a">Long diffs mixed with tiny fixes</text>
+  <text x="48" y="220" font-size="15" fill="#0f172a">Placeholders, paste marks, no tests</text>
+  <text x="48" y="246" font-size="15" fill="#0f172a">A model opinion that is hard to check</text>
+  <text x="48" y="292" font-size="14" fill="#9a3412">The scarce resource is reviewer time.</text>
+  <text x="48" y="314" font-size="14" fill="#9a3412">Not another guess about who wrote it.</text>
+
+  <rect x="344" y="96" width="292" height="250" rx="16" fill="#0b1f3a"/>
+  <text x="364" y="132" font-size="18" font-weight="700" fill="#ffffff">What AIV does first</text>
+  <text x="364" y="168" font-size="15" fill="#e2e8f0">Read only the changed files</text>
+  <text x="364" y="194" font-size="15" fill="#e2e8f0">Apply policy from the base branch</text>
+  <text x="364" y="220" font-size="15" fill="#e2e8f0">Block a hard defect, or report it</text>
+  <text x="364" y="246" font-size="15" fill="#e2e8f0">Label effort, category, and findings</text>
+  <text x="364" y="292" font-size="14" fill="#cbd5e1">Same result every time.</text>
+  <text x="364" y="314" font-size="14" fill="#cbd5e1">File and line, not a vibe.</text>
+
+  <rect x="660" y="96" width="292" height="250" rx="16" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+  <text x="680" y="132" font-size="18" font-weight="700" fill="#115e59">What the reviewer still does</text>
+  <text x="680" y="168" font-size="15" fill="#115e59">Open the labeled queue</text>
+  <text x="680" y="194" font-size="15" fill="#115e59">Skip the already-broken change</text>
+  <text x="680" y="220" font-size="15" fill="#115e59">Read design, intent, and risk</text>
+  <text x="680" y="246" font-size="15" fill="#115e59">Merge, ask for a fix, or close</text>
+  <text x="680" y="292" font-size="14" fill="#115e59">Human review stays.</text>
+  <text x="680" y="314" font-size="14" fill="#115e59">The first pass gets shorter.</text>
+
+  <text x="28" y="386" font-size="18" font-weight="700" fill="#0f172a">How the day gets easier</text>
+
+  <rect x="28" y="406" width="214" height="150" rx="14" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+  <text x="46" y="438" font-size="16" font-weight="700" fill="#1e3a8a">1. Fast-track</text>
+  <text x="46" y="466" font-size="14" fill="#334155">Small, clean changes</text>
+  <text x="46" y="488" font-size="14" fill="#334155">get a short review.</text>
+  <text x="46" y="522" font-size="13" fill="#64748b">review-effort says so.</text>
+
+  <rect x="262" y="406" width="214" height="150" rx="14" fill="#ffffff" stroke="#b7791f" stroke-width="2"/>
+  <text x="280" y="438" font-size="16" font-weight="700" fill="#92400e">2. Split or hold</text>
+  <text x="280" y="466" font-size="14" fill="#334155">A long or mixed pull</text>
+  <text x="280" y="488" font-size="14" fill="#334155">request is marked high-effort.</text>
+  <text x="280" y="522" font-size="13" fill="#64748b">The person decides the split.</text>
+
+  <rect x="496" y="406" width="214" height="150" rx="14" fill="#ffffff" stroke="#d9480f" stroke-width="2"/>
+  <text x="514" y="438" font-size="16" font-weight="700" fill="#9a3412">3. Send back</text>
+  <text x="514" y="466" font-size="14" fill="#334155">A hard finding can fail</text>
+  <text x="514" y="488" font-size="14" fill="#334155">the check before review.</text>
+  <text x="514" y="522" font-size="13" fill="#64748b">The author fixes a fact.</text>
+
+  <rect x="730" y="406" width="222" height="150" rx="14" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text x="748" y="438" font-size="16" font-weight="700" fill="#115e59">4. Then Copilot</text>
+  <text x="748" y="466" font-size="14" fill="#334155">Optional model review</text>
+  <text x="748" y="488" font-size="14" fill="#334155">runs after AIV, not instead.</text>
+  <text x="748" y="522" font-size="13" fill="#64748b">The model never blocks.</text>
+
+  <text x="28" y="590" font-size="14" fill="#64748b">AIV does not close the pull request. Labels apply only when the repository turns that on.</text>
+</svg>

@@ -2,7 +2,7 @@
 
 This tutorial builds the current source version of AIV, creates a small multi-language lab repository, produces a clean verdict, and then exercises every gate one by one. It finishes with strict policy, JSON/SARIF, `aiv verify`, the audit chain, evidence reporting, GitHub Actions, and AI-DLC.
 
-![AIV deployment and integration topology](../images/aiv-deployment-map.svg)
+![AIV deployment and integration topology](images/aiv-deployment-map.svg)
 
 **Figure 1: The lab follows the same deployment path as a real repository.** You run a small local profile while learning, then move the same jar and policy into strict CI. Agent and lifecycle integrations use the same `aiv verify` engine rather than a separate implementation.
 
@@ -38,7 +38,7 @@ $env:AIV_JAR = Join-Path $env:AIV_SOURCE "aiv-cli\target\aiv-cli-3.0.0.jar"
 java -jar $env:AIV_JAR --version
 ```
 
-Expected: `aiv-cli 2.0`.
+Expected: `aiv-cli 3.0.0`.
 
 ## 3. Create the lab repository
 
@@ -564,7 +564,7 @@ java -jar "$AIV_JAR" --workspace . --diff main --head HEAD --require-trusted-con
 
 Expected: strict policy-tree drift refusal. AIV pins `main` once to a commit OID, compares the complete `.aiv` tree including ignored files, rejects symlinks, materializes policy from Git blobs, and makes all policy-bearing gates consume that frozen snapshot.
 
-![AIV immutable policy and evidence flow](../images/aiv-trust-evidence.svg)
+![AIV immutable policy and evidence flow](images/aiv-trust-evidence.svg)
 
 **Figure 2: The artifact and the yardstick remain separate.** The change is untrusted. The policy comes from one pinned commit and is frozen before gate execution. The verdict and audit name the same policy commit.
 

@@ -73,7 +73,7 @@ AIV is a single Java program. You either **download** it or **build** it.
 curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.0/aiv-cli-3.0.0.jar"
 java -jar aiv-cli.jar --version
 ```
-Expected: it prints `aiv-cli 2.0`. Remember where `aiv-cli.jar` is; you will
+Expected: it prints `aiv-cli 3.0.0`. Remember where `aiv-cli.jar` is; you will
 point at it below.
 
 ### Option B ,  build from source (gets the newest gates)

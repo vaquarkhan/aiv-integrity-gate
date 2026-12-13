@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1360" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">AIV end to end, from Git to a review decision</title>
+  <desc id="desc">An author or agent opens a change. Git supplies the diff. The maintainer configures the 23 gates. AIV pins that policy, runs the enabled gates, and returns one verdict. A person decides the merge.</desc>
+  <rect width="980" height="1360" rx="18" fill="#f8fafc"/>
+  <text x="28" y="42" font-size="28" font-weight="700" fill="#0f172a">From Git to a review decision</text>
+  <text x="28" y="70" font-size="16" fill="#475569">Each actor has one job. AIV checks the change. A person decides the merge.</text>
+
+  <text x="28" y="108" font-size="18" font-weight="700" fill="#0f172a">Who interacts</text>
+
+  <g>
+    <rect x="28" y="122" width="292" height="112" rx="14" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+    <text x="46" y="150" font-size="16" font-weight="700" fill="#0f172a">1. Author or agent</text>
+    <text x="46" y="176" font-size="14" fill="#334155">Writes the change.</text>
+    <text x="46" y="198" font-size="14" fill="#334155">Opens the pull request.</text>
+    <text x="46" y="220" font-size="13" fill="#64748b">Does not write the verdict.</text>
+
+    <rect x="344" y="122" width="292" height="112" rx="14" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+    <text x="362" y="150" font-size="16" font-weight="700" fill="#1e3a8a">2. Git</text>
+    <text x="362" y="176" font-size="14" fill="#334155">Holds the base and head commits.</text>
+    <text x="362" y="198" font-size="14" fill="#334155">Supplies the file diff.</text>
+    <text x="362" y="220" font-size="13" fill="#64748b">A Git failure stops the run.</text>
+
+    <rect x="660" y="122" width="292" height="112" rx="14" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+    <text x="678" y="150" font-size="16" font-weight="700" fill="#115e59">3. Maintainer</text>
+    <text x="678" y="176" font-size="14" fill="#334155">Writes .aiv/config.yaml.</text>
+    <text x="678" y="198" font-size="14" fill="#334155">Turns each of the 23 gates</text>
+    <text x="678" y="220" font-size="13" fill="#64748b">on, off, fail, or warn.</text>
+
+    <rect x="28" y="248" width="292" height="112" rx="14" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+    <text x="46" y="276" font-size="16" font-weight="700" fill="#1e3a8a">4. Laptop or CI</text>
+    <text x="46" y="302" font-size="14" fill="#334155">Runs the same AIV jar.</text>
+    <text x="46" y="324" font-size="14" fill="#334155">CI pins policy from the</text>
+    <text x="46" y="346" font-size="13" fill="#64748b">protected branch.</text>
+
+    <rect x="344" y="248" width="292" height="112" rx="14" fill="#0b1f3a"/>
+    <text x="362" y="276" font-size="16" font-weight="700" fill="#ffffff">5. AIV</text>
+    <text x="362" y="302" font-size="14" fill="#e2e8f0">Pins the policy.</text>
+    <text x="362" y="324" font-size="14" fill="#e2e8f0">Runs the enabled gates.</text>
+    <text x="362" y="346" font-size="13" fill="#cbd5e1">Returns one verdict.</text>
+
+    <rect x="660" y="248" width="292" height="112" rx="14" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+    <text x="678" y="276" font-size="16" font-weight="700" fill="#115e59">6. Reviewer</text>
+    <text x="678" y="302" font-size="14" fill="#115e59">Reads the findings.</text>
+    <text x="678" y="324" font-size="14" fill="#115e59">Merges, asks for a fix,</text>
+    <text x="678" y="346" font-size="13" fill="#115e59">or closes. AIV does not.</text>
+  </g>
+
+  <text x="28" y="396" font-size="18" font-weight="700" fill="#0f172a">The path</text>
+
+  <g text-anchor="middle">
+    <rect x="28" y="412" width="148" height="88" rx="12" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+    <text x="102" y="446" font-size="15" font-weight="700" fill="#1e3a8a">1. Git diff</text>
+    <text x="102" y="468" font-size="12" fill="#475569">base to head</text>
+
+    <rect x="188" y="412" width="148" height="88" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+    <text x="262" y="446" font-size="15" font-weight="700" fill="#115e59">2. Pin policy</text>
+    <text x="262" y="468" font-size="12" fill="#475569">one base commit</text>
+
+    <rect x="348" y="412" width="148" height="88" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+    <text x="422" y="446" font-size="15" font-weight="700" fill="#115e59">3. Configure</text>
+    <text x="422" y="468" font-size="12" fill="#475569">on, off, fail, warn</text>
+
+    <rect x="508" y="412" width="148" height="88" rx="12" fill="#0b1f3a"/>
+    <text x="582" y="446" font-size="15" font-weight="700" fill="#ffffff">4. Run gates</text>
+    <text x="582" y="468" font-size="12" fill="#cbd5e1">enabled checks</text>
+
+    <rect x="668" y="412" width="148" height="88" rx="12" fill="#ffffff" stroke="#d9480f" stroke-width="2"/>
+    <text x="742" y="446" font-size="15" font-weight="700" fill="#9a3412">5. One receipt</text>
+    <text x="742" y="468" font-size="12" fill="#475569">JSON and SARIF</text>
+
+    <rect x="828" y="412" width="124" height="88" rx="12" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+    <text x="890" y="446" font-size="15" font-weight="700" fill="#115e59">6. Review</text>
+    <text x="890" y="468" font-size="12" fill="#115e59">person decides</text>
+  </g>
+  <g stroke="#64748b" stroke-width="3">
+    <path d="M176 456 H184"/>
+    <path d="M336 456 H344"/>
+    <path d="M496 456 H504"/>
+    <path d="M656 456 H664"/>
+    <path d="M816 456 H824"/>
+  </g>
+  <polygon points="188,456 178,450 178,462" fill="#64748b"/>
+  <polygon points="348,456 338,450 338,462" fill="#64748b"/>
+  <polygon points="508,456 498,450 498,462" fill="#64748b"/>
+  <polygon points="668,456 658,450 658,462" fill="#64748b"/>
+  <polygon points="828,456 818,450 818,462" fill="#64748b"/>
+
+  <text x="28" y="536" font-size="14" fill="#334155">The pull request cannot replace the policy that judges it. CI reads .aiv from the protected branch, not from the change.</text>
+
+  <text x="28" y="572" font-size="18" font-weight="700" fill="#0f172a">What the 23 gates do</text>
+  <text x="28" y="596" font-size="14" fill="#475569">Nine gates are on unless the config turns them off. Fourteen stay off until the repository enables them.</text>
+
+  <rect x="28" y="614" width="450" height="292" rx="16" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text x="48" y="644" font-size="17" font-weight="700" fill="#115e59">Change integrity · 4 gates</text>
+  <text x="48" y="674" font-size="14" fill="#0f172a"><tspan font-weight="700">syntax</tspan> — changed source parses</text>
+  <text x="48" y="700" font-size="14" fill="#0f172a"><tspan font-weight="700">invariant</tspan> — conflicts, paste marks, placeholders</text>
+  <text x="48" y="726" font-size="14" fill="#0f172a"><tspan font-weight="700">dependency</tspan> — imports match the manifest</text>
+  <text x="48" y="752" font-size="14" fill="#0f172a"><tspan font-weight="700">package-existence</tspan> — new package found or not</text>
+  <text x="48" y="792" font-size="13" fill="#115e59">On by default. A missing parser or registry</text>
+  <text x="48" y="812" font-size="13" fill="#115e59">is reported, not treated as a pass.</text>
+  <text x="48" y="844" font-size="13" fill="#115e59">package-existence stays advisory.</text>
+  <text x="48" y="878" font-size="13" fill="#475569">These catch a change that is already broken.</text>
+
+  <rect x="502" y="614" width="450" height="292" rx="16" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
+  <text x="522" y="644" font-size="17" font-weight="700" fill="#1e3a8a">Behavioral evidence · 4 gates</text>
+  <text x="522" y="674" font-size="14" fill="#0f172a"><tspan font-weight="700">test-adequacy</tspan> — an added test has an assertion</text>
+  <text x="522" y="700" font-size="14" fill="#0f172a"><tspan font-weight="700">security</tspan> — secrets on added lines</text>
+  <text x="522" y="726" font-size="14" fill="#0f172a"><tspan font-weight="700">design</tspan> — repository call rules</text>
+  <text x="522" y="752" font-size="14" fill="#0f172a"><tspan font-weight="700">rules</tspan> — project YAML checks</text>
+  <text x="522" y="792" font-size="13" fill="#1e3a8a">On by default: test-adequacy and design.</text>
+  <text x="522" y="812" font-size="13" fill="#1e3a8a">Off until enabled: security and rules.</text>
+  <text x="522" y="844" font-size="13" fill="#1e3a8a">An added test with no assertion can block.</text>
+  <text x="522" y="878" font-size="13" fill="#475569">A missing test is advisory, not a hard fail.</text>
+
+  <rect x="28" y="922" width="450" height="292" rx="16" fill="#ffffff" stroke="#b7791f" stroke-width="2"/>
+  <text x="48" y="952" font-size="17" font-weight="700" fill="#92400e">Review focus · 6 gates</text>
+  <text x="48" y="982" font-size="14" fill="#0f172a"><tspan font-weight="700">density</tspan> — thin or low-signal change</text>
+  <text x="48" y="1008" font-size="14" fill="#0f172a"><tspan font-weight="700">cohesion</tspan> — unrelated areas in one change</text>
+  <text x="48" y="1034" font-size="14" fill="#0f172a"><tspan font-weight="700">duplication</tspan> — copied blocks</text>
+  <text x="48" y="1060" font-size="14" fill="#0f172a"><tspan font-weight="700">deadcode</tspan> — commented-out code</text>
+  <text x="48" y="1086" font-size="14" fill="#0f172a"><tspan font-weight="700">build-smell</tspan> — build-file smells</text>
+  <text x="48" y="1112" font-size="14" fill="#0f172a"><tspan font-weight="700">tangled-change</tspan> — mixed file categories</text>
+  <text x="48" y="1152" font-size="13" fill="#92400e">On by default and advisory:</text>
+  <text x="48" y="1172" font-size="13" fill="#92400e">density, cohesion, duplication.</text>
+  <text x="48" y="1196" font-size="13" fill="#92400e">Off until enabled: the other three.</text>
+
+  <rect x="502" y="922" width="450" height="292" rx="16" fill="#ffffff" stroke="#6b2fb3" stroke-width="2"/>
+  <text x="522" y="952" font-size="17" font-weight="700" fill="#6b21a8">Triage and policy · 9 gates</text>
+  <text x="522" y="982" font-size="14" fill="#0f172a"><tspan font-weight="700">review-effort</tspan> — size of the review</text>
+  <text x="522" y="1008" font-size="14" fill="#0f172a"><tspan font-weight="700">change-category</tspan> — feature, fix, docs, chore</text>
+  <text x="522" y="1034" font-size="14" fill="#0f172a"><tspan font-weight="700">review-routing</tspan> — review tier</text>
+  <text x="522" y="1060" font-size="14" fill="#0f172a"><tspan font-weight="700">change-policy</tspan> — pull-request shape</text>
+  <text x="522" y="1086" font-size="14" fill="#0f172a"><tspan font-weight="700">pr-metadata</tspan> — title, body, disclosure</text>
+  <text x="522" y="1112" font-size="14" fill="#0f172a"><tspan font-weight="700">doc-integrity</tspan> — docs links and commands</text>
+  <text x="522" y="1138" font-size="14" fill="#0f172a"><tspan font-weight="700">license-header</tspan> — required file header</text>
+  <text x="522" y="1164" font-size="14" fill="#0f172a"><tspan font-weight="700">external</tspan> — trusted tool, SARIF joined in</text>
+  <text x="522" y="1190" font-size="14" fill="#0f172a"><tspan font-weight="700">jev</tspan> — optional model questions, never blocks</text>
+
+  <text x="28" y="1250" font-size="15" fill="#334155">A hard finding can fail the GitHub check. An advisory finding stays on the receipt for the reviewer.</text>
+  <text x="28" y="1276" font-size="15" fill="#334155">Triage gates label or order the queue. Optional labels need an explicit approve flag.</text>
+  <text x="28" y="1302" font-size="15" fill="#334155">A person still decides whether the change is merged. AIV does not close the pull request.</text>
+  <text x="28" y="1332" font-size="13" fill="#64748b">One run, one verdict. Terminal text, JSON, and SARIF describe the same result.</text>
+</svg>

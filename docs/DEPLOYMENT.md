@@ -2,7 +2,7 @@
 
 AIV is a local/CI executable, not a long-running server. Deployment means placing a compatible CLI jar in the workflow, committing explicit `.aiv/` policy, and selecting the result surfaces required by the repository.
 
-![AIV deployment topology](../images/aiv-deployment-map.svg)
+![AIV deployment topology](images/aiv-deployment-map.svg)
 
 **Figure 1: Three deployment surfaces share one engine.** Developers run a small profile before commit. CI runs a strict policy-bound profile and publishes machine evidence. Agents and lifecycle tools call the schema-v2 verify contract.
 

@@ -1,41 +1,532 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-10-24T03:58:28Z",
+  "generated_at": "2026-12-13T14:31:06Z",
   "tag": "VERIFIED",
-  "cli": "aiv-cli 2.0 local jar",
-  "source": "every corpus/**/prs/*.json file in this repository",
+  "cli": "aiv-cli 3.0.0",
+  "source": "every stored prs/*.json file in the bench corpus",
+  "policy": "all 23 gates enabled; hard findings are syntax, invariant, dependency, assertion-free tests, and security",
   "n_files": 2098,
   "n_unique_pull_requests": 2080,
-  "blocked": 113,
-  "passed": 1803,
-  "unscored": 182,
-  "errors": 0,
+  "blocked": 96,
+  "passed": 1776,
+  "unscored": 181,
+  "errors": 45,
+  "files_with_advisory": 1872,
+  "median_scored_ms": 40176,
   "by_folder": {
-    "ai-year": {"n": 493, "blocked": 48, "passed": 422, "unscored": 23},
-    "e2e-proof": {"n": 726, "blocked": 43, "passed": 587, "unscored": 96},
-    "curl": {"n": 249, "blocked": 6, "passed": 233, "unscored": 10},
-    "godot": {"n": 191, "blocked": 5, "passed": 166, "unscored": 20},
-    "flink": {"n": 131, "blocked": 6, "passed": 111, "unscored": 14},
-    "ghostty": {"n": 130, "blocked": 1, "passed": 120, "unscored": 9},
-    "kafka": {"n": 104, "blocked": 4, "passed": 95, "unscored": 5},
-    "cosmic": {"n": 74, "blocked": 0, "passed": 69, "unscored": 5}
+    "ai-year": {
+      "n": 493,
+      "blocked": 38,
+      "passed": 415,
+      "unscored": 22
+    },
+    "cosmic": {
+      "n": 74,
+      "blocked": 0,
+      "passed": 69,
+      "unscored": 5
+    },
+    "curl": {
+      "n": 249,
+      "blocked": 7,
+      "passed": 232,
+      "unscored": 10
+    },
+    "flink": {
+      "n": 131,
+      "blocked": 9,
+      "passed": 100,
+      "unscored": 14
+    },
+    "ghostty": {
+      "n": 130,
+      "blocked": 2,
+      "passed": 118,
+      "unscored": 9
+    },
+    "godot": {
+      "n": 191,
+      "blocked": 5,
+      "passed": 166,
+      "unscored": 20
+    },
+    "kafka": {
+      "n": 104,
+      "blocked": 5,
+      "passed": 94,
+      "unscored": 5
+    },
+    "airflow": {
+      "n": 726,
+      "blocked": 30,
+      "passed": 582,
+      "unscored": 96
+    }
   },
   "apache_airflow_files": {
     "n": 1219,
-    "blocked": 91,
-    "passed": 1009,
-    "unscored": 119
+    "blocked": 68,
+    "passed": 997,
+    "unscored": 118
   },
   "primary_blocking_rules": {
-    "test-adequacy.assertion-free-test": 50,
-    "design.forbidden.no-ai-generated-markers": 38,
-    "invariant.placeholder": 15,
-    "syntax.parse": 7,
-    "invariant.ai-provenance": 1,
+    "test-adequacy.assertion-free-test": 49,
+    "invariant.placeholder": 16,
+    "security.assigned-secret": 5,
+    "dependency.unresolved-python-import": 8,
+    "security.aws-key": 1,
+    "dependency.unresolved-import": 3,
+    "invariant.ai-provenance": 3,
+    "syntax.parse": 8,
     "invariant.placeholder-test": 1,
+    "security.private-key": 1,
     "invariant.merge-conflict": 1
   },
-  "objective_marker_example": "https://github.com/apache/airflow/pull/59957",
+  "advisory_gate_files": {
+    "test-adequacy": 624,
+    "external": 74,
+    "rules": 56,
+    "review-effort": 1872,
+    "change-category": 1872,
+    "change-policy": 591,
+    "cohesion": 231,
+    "pr-metadata": 149,
+    "tangled-change": 87,
+    "density": 79,
+    "design": 38,
+    "deadcode": 160,
+    "doc-integrity": 298,
+    "duplication": 13,
+    "build-smell": 18,
+    "license-header": 41
+  },
+  "gates": [
+    {
+      "gate": "syntax",
+      "scored": 1872,
+      "fired": 10,
+      "blocked": 10,
+      "advisory": 0,
+      "skipped": 261,
+      "passed": 1862,
+      "top_rules": [
+        {
+          "rule": "syntax.parse",
+          "n": 12
+        }
+      ]
+    },
+    {
+      "gate": "invariant",
+      "scored": 1872,
+      "fired": 21,
+      "blocked": 21,
+      "advisory": 0,
+      "skipped": 0,
+      "passed": 1851,
+      "top_rules": [
+        {
+          "rule": "invariant.placeholder",
+          "n": 33
+        },
+        {
+          "rule": "invariant.ai-provenance",
+          "n": 3
+        },
+        {
+          "rule": "invariant.placeholder-test",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "gate": "dependency",
+      "scored": 1872,
+      "fired": 11,
+      "blocked": 11,
+      "advisory": 0,
+      "skipped": 0,
+      "passed": 1861,
+      "top_rules": [
+        {
+          "rule": "dependency.unresolved-import",
+          "n": 77
+        },
+        {
+          "rule": "dependency.unresolved-python-import",
+          "n": 46
+        }
+      ]
+    },
+    {
+      "gate": "package-existence",
+      "scored": 1872,
+      "fired": 0,
+      "blocked": 0,
+      "advisory": 0,
+      "skipped": 0,
+      "passed": 1872,
+      "top_rules": []
+    },
+    {
+      "gate": "test-adequacy",
+      "scored": 1872,
+      "fired": 673,
+      "blocked": 49,
+      "advisory": 624,
+      "skipped": 1,
+      "passed": 1199,
+      "top_rules": [
+        {
+          "rule": "test-adequacy.missing-tests",
+          "n": 2201
+        },
+        {
+          "rule": "test-adequacy.assertion-free-test",
+          "n": 129
+        },
+        {
+          "rule": "test-adequacy.unreferenced-change",
+          "n": 25
+        }
+      ]
+    },
+    {
+      "gate": "design",
+      "scored": 1872,
+      "fired": 38,
+      "blocked": 0,
+      "advisory": 38,
+      "skipped": 0,
+      "passed": 1834,
+      "top_rules": [
+        {
+          "rule": "design.forbidden.no-ai-generated-markers",
+          "n": 84
+        }
+      ]
+    },
+    {
+      "gate": "density",
+      "scored": 1872,
+      "fired": 79,
+      "blocked": 0,
+      "advisory": 79,
+      "skipped": 0,
+      "passed": 1793,
+      "top_rules": [
+        {
+          "rule": "density.entropy",
+          "n": 81
+        },
+        {
+          "rule": "density.ldr",
+          "n": 10
+        }
+      ]
+    },
+    {
+      "gate": "cohesion",
+      "scored": 1872,
+      "fired": 231,
+      "blocked": 0,
+      "advisory": 231,
+      "skipped": 0,
+      "passed": 1641,
+      "top_rules": [
+        {
+          "rule": "cohesion.areas",
+          "n": 231
+        }
+      ]
+    },
+    {
+      "gate": "duplication",
+      "scored": 1872,
+      "fired": 13,
+      "blocked": 0,
+      "advisory": 13,
+      "skipped": 0,
+      "passed": 1859,
+      "top_rules": [
+        {
+          "rule": "duplication.clone",
+          "n": 18
+        }
+      ]
+    },
+    {
+      "gate": "security",
+      "scored": 1872,
+      "fired": 7,
+      "blocked": 7,
+      "advisory": 0,
+      "skipped": 0,
+      "passed": 1865,
+      "top_rules": [
+        {
+          "rule": "security.assigned-secret",
+          "n": 45
+        },
+        {
+          "rule": "security.aws-key",
+          "n": 4
+        },
+        {
+          "rule": "security.private-key",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "gate": "deadcode",
+      "scored": 1872,
+      "fired": 160,
+      "blocked": 0,
+      "advisory": 160,
+      "skipped": 0,
+      "passed": 1712,
+      "top_rules": [
+        {
+          "rule": "deadcode.commented-out-block",
+          "n": 336
+        }
+      ]
+    },
+    {
+      "gate": "build-smell",
+      "scored": 1872,
+      "fired": 18,
+      "blocked": 0,
+      "advisory": 18,
+      "skipped": 0,
+      "passed": 1854,
+      "top_rules": [
+        {
+          "rule": "build-smell.hardcoded-path",
+          "n": 70
+        }
+      ]
+    },
+    {
+      "gate": "tangled-change",
+      "scored": 1872,
+      "fired": 87,
+      "blocked": 0,
+      "advisory": 87,
+      "skipped": 0,
+      "passed": 1785,
+      "top_rules": [
+        {
+          "rule": "tangled-change.many-categories",
+          "n": 87
+        }
+      ]
+    },
+    {
+      "gate": "review-effort",
+      "scored": 1872,
+      "fired": 1872,
+      "blocked": 0,
+      "advisory": 1872,
+      "skipped": 0,
+      "passed": 0,
+      "top_rules": [
+        {
+          "rule": "review-effort.standard",
+          "n": 1072
+        },
+        {
+          "rule": "review-effort.fast-track",
+          "n": 495
+        },
+        {
+          "rule": "review-effort.high-effort",
+          "n": 305
+        }
+      ]
+    },
+    {
+      "gate": "change-category",
+      "scored": 1872,
+      "fired": 1872,
+      "blocked": 0,
+      "advisory": 1872,
+      "skipped": 0,
+      "passed": 0,
+      "top_rules": [
+        {
+          "rule": "change-category.source-change",
+          "n": 1232
+        },
+        {
+          "rule": "change-category.fix",
+          "n": 318
+        },
+        {
+          "rule": "change-category.chore-build",
+          "n": 123
+        }
+      ]
+    },
+    {
+      "gate": "review-routing",
+      "scored": 1872,
+      "fired": 0,
+      "blocked": 0,
+      "advisory": 0,
+      "skipped": 0,
+      "passed": 1872,
+      "top_rules": []
+    },
+    {
+      "gate": "change-policy",
+      "scored": 1872,
+      "fired": 591,
+      "blocked": 0,
+      "advisory": 591,
+      "skipped": 146,
+      "passed": 1281,
+      "top_rules": [
+        {
+          "rule": "policy.missing-verification-note",
+          "n": 480
+        },
+        {
+          "rule": "policy.untested-source-change",
+          "n": 114
+        },
+        {
+          "rule": "policy.public-surface-small-intent",
+          "n": 61
+        }
+      ]
+    },
+    {
+      "gate": "pr-metadata",
+      "scored": 1872,
+      "fired": 149,
+      "blocked": 0,
+      "advisory": 149,
+      "skipped": 0,
+      "passed": 1723,
+      "top_rules": [
+        {
+          "rule": "pr-metadata.title-prefix",
+          "n": 146
+        },
+        {
+          "rule": "pr-metadata.body-repeats-title",
+          "n": 2
+        },
+        {
+          "rule": "pr-metadata.title-too-short",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "gate": "doc-integrity",
+      "scored": 1872,
+      "fired": 298,
+      "blocked": 0,
+      "advisory": 298,
+      "skipped": 0,
+      "passed": 1574,
+      "top_rules": [
+        {
+          "rule": "doc-integrity.file-existence",
+          "n": 5933
+        },
+        {
+          "rule": "doc-integrity.path-fabrication",
+          "n": 705
+        },
+        {
+          "rule": "doc-integrity.markdown-link",
+          "n": 639
+        }
+      ]
+    },
+    {
+      "gate": "license-header",
+      "scored": 1872,
+      "fired": 41,
+      "blocked": 0,
+      "advisory": 41,
+      "skipped": 0,
+      "passed": 1831,
+      "top_rules": [
+        {
+          "rule": "license-header.missing",
+          "n": 91
+        }
+      ]
+    },
+    {
+      "gate": "rules",
+      "scored": 1872,
+      "fired": 56,
+      "blocked": 0,
+      "advisory": 56,
+      "skipped": 0,
+      "passed": 1816,
+      "top_rules": [
+        {
+          "rule": "rules.airflow.sensor-no-timeout",
+          "n": 231
+        },
+        {
+          "rule": "rules.airflow.missing-catchup",
+          "n": 83
+        },
+        {
+          "rule": "rules.airflow.example-dag-id",
+          "n": 65
+        }
+      ]
+    },
+    {
+      "gate": "external",
+      "scored": 1872,
+      "fired": 74,
+      "blocked": 0,
+      "advisory": 74,
+      "skipped": 0,
+      "passed": 1798,
+      "top_rules": [
+        {
+          "rule": "external.ruff.E731",
+          "n": 71
+        },
+        {
+          "rule": "external.ruff.E402",
+          "n": 55
+        },
+        {
+          "rule": "external.ruff.invalid-syntax",
+          "n": 26
+        }
+      ]
+    },
+    {
+      "gate": "jev",
+      "scored": 1872,
+      "fired": 0,
+      "blocked": 0,
+      "advisory": 0,
+      "skipped": 1872,
+      "passed": 1872,
+      "top_rules": []
+    }
+  ],
+  "jev": "enabled and skipped; TYPESAFE_API_KEY was not set",
+  "prior_2_0": {
+    "blocked": 113,
+    "passed": 1803,
+    "unscored": 182,
+    "note": "Earlier run used aiv-cli 2.0 and a smaller policy."
+  },
   "not_executed": {
     "airflow_metadata_index_rows": 15575,
     "reason": "Those rows have titles, bodies, and line counts only. No patch bytes."
@@ -44,11 +535,7 @@
     "That a block means the pull request is AI slop.",
     "That disclosure is a defect.",
     "What share of all real AI slop AIV would catch.",
-    "That the 15,575-row index was scored by AIV."
-  ],
-  "pages": {
-    "walkthrough": "airflow-benchmark/index.html",
-    "measured": "benchmark/index.html",
-    "blocked_table": "benchmark/results.html"
-  }
+    "That the 15,575-row index was scored by AIV.",
+    "That jev produced a model answer in this run."
+  ]
 }

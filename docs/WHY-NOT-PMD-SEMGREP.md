@@ -2,7 +2,7 @@
 
 AIV does not replace mature analyzers. It creates a diff-scoped evidence boundary that runs before or around them, protects the policy used to judge a change, and folds trusted SARIF into one verdict.
 
-![AIV complete architecture](../images/aiv-architecture.svg)
+![AIV complete architecture](images/aiv-architecture.svg)
 
 **Figure 1: External analyzers are inputs to the evidence engine.** AIV can run its own bounded integrity checks and ingest PMD/Semgrep/gitleaks/ruff/other SARIF through the `external` gate. The repository receives one severity-aware report without asking AIV to reimplement every analyzer.
 

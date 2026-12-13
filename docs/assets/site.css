@@ -154,7 +154,15 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   text-decoration: none;
 }
 .aiv-jump a:hover { border-color: var(--blue); text-decoration: none; }
-.aiv-read { max-width: 46rem; }
+.aiv-read { max-width: none; }
+.aiv-read > p,
+.aiv-read > ul,
+.aiv-read > ol,
+.aiv-read > h3,
+.aiv-read > .aiv-callout,
+.aiv-read > .aiv-muted {
+  max-width: 46rem;
+}
 .aiv-read p, .aiv-panel p { font-size: 1.02rem; }
 .aiv-plain, .aiv-gate-list, .aiv-steps {
   margin: 12px 0 8px;
@@ -277,6 +285,30 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 .aiv-card h3 { margin: 0 0 6px; color: var(--blue); font-size: 1.15rem; }
 .aiv-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.aiv-maintainers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+.aiv-maintainer {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--orange);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.aiv-maintainer h3 { margin: 0 0 6px; font-size: 1.02rem; }
+.aiv-maintainer p { margin: 0; color: var(--ink); font-size: 0.96rem; }
+.aiv-quote {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-left: 6px solid var(--blue);
+  background: #eef2fb;
+  border-radius: 0 12px 12px 0;
+}
+.aiv-quote p { margin: 0 0 6px; }
+.aiv-quote cite { color: var(--muted); font-style: normal; font-size: 0.92rem; }
 
 .aiv-panel {
   background: var(--card);
@@ -284,6 +316,13 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   border-radius: 14px;
   padding: 18px 20px;
   margin: 0 0 22px;
+  scroll-margin-top: calc(var(--nav-h) + 18px);
+}
+.aiv-figure-open {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.92rem;
+  font-weight: 650;
 }
 .aiv-panel h2 {
   margin: 0 0 8px;
@@ -352,6 +391,17 @@ body.aiv-has-chrome header.site nav.main a:hover { border-color: var(--blue) !im
 body.aiv-has-chrome header.site nav.main a.current { background: var(--blue) !important; color: #fff !important; }
 body.aiv-has-chrome .dashboard-legacy-brand { display: none !important; }
 
+@media (max-width: 760px) {
+  .aiv-figure-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .aiv-figure-scroll img {
+    width: 760px;
+    max-width: none;
+  }
+}
 @media (max-width: 640px) {
   .aiv-chrome .brand small { display: none; }
   .aiv-shell h1 { font-size: 1.7rem; }

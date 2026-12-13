@@ -41,7 +41,6 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 </head>
 <body>
 <script src="../assets/site-nav.js?v=4" data-depth="1" data-page="results"></script>
-
 <header class="site"><div class="inner">
 <a class="brand" href="index.html">AIV Integrity Gate<small>Full stored-patch benchmark</small></a>
 <nav class="main"><a href="index.html" class="">Overview</a><a href="dataset.html" class="">Dataset</a><a href="results.html" class="">Full run</a><a href="limits.html" class="current">Limits</a></nav>
@@ -50,17 +49,18 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 
 <h1>What these results do not say</h1>
 <div class="callout">
-<p>They do not say what share of real AI slop AIV would catch. Disclosure is not a defect. A long function is not unused code. Closed and not merged is not slop. The 15,575 index was not an AIV run.</p>
+<p>They do not say what share of real AI slop AIV would catch. Disclosure is not a defect. A long function is not unused code. Closed and not merged is not slop. The 15,575 index was not an AIV run. jev did not answer a model question in this run.</p>
 </div>
 <h2>Measured limits</h2>
 <ul>
-<li>On the added lines, a new function of 80 lines or more appears in about 9 percent of AI-disclosed patches and about 11 percent of merged controls. A length block would fail both.</li>
-<li>A new name that appears once in the diff appears in about 51 percent of disclosed patches and about 22 percent of merged controls. That is not unused code, because the caller can live in a file the pull request did not change.</li>
-<li>Four Airflow scheduler checks already exist and stay at warn: start_date=datetime.now(), missing catchup=, a sensor with no timeout=, and an empty execute(). This corpus is mostly core and provider diffs, not DAG files, so those rules barely appear here.</li>
+<li>Advisory gates can fire on ordinary pull requests. A fired advisory gate is a review cue, not a block.</li>
+<li>Dependency and package-existence depend on the files present in the stored patch workspace. A missing manifest can change what those gates can check.</li>
+<li>change-policy skipped some facts when author tier or pull-request body was not in the stored record.</li>
+<li>The earlier 2.0 scoreboard used a smaller hard-gate policy. Comparing only the block counts hides that policy change.</li>
 </ul>
-<p>The small fixture suite remains 35 expected failures blocked and 15 expected passes clear. That is agreement with designed fixtures. It is not this full run.</p>
+<p>The small fixture suite is agreement with designed fixtures. It is not this full run.</p>
 
 </main>
-<footer class="site">Measured with local aiv-cli 2.0 built 2026-10-23 (working tree on ed1afa0 plus the uncommitted gate changes). Rows: benchmarks/industry-e2e/results-full/rows.jsonl. Policy is the Airflow bench .aiv tree, invariant gate set to fail. The 15,575-row index was not executed, because those records have no patch.</footer>
+<footer class="site">Measured with aiv-cli 3.0.0. Rows: benchmarks/industry-e2e/results-full-23/rows.jsonl. Policy enables all 23 gates. Hard findings are syntax, invariant, dependency, assertion-free tests, and security. The other gates are advisory. jev was enabled and skipped because TYPESAFE_API_KEY was not set. The 15,575-row index was not executed, because those records have no patch.</footer>
 </body>
 </html>

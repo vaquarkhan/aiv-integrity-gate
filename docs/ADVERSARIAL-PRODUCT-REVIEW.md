@@ -145,7 +145,7 @@ Medium backlog remains visible by design: heuristic limits, field/adoption evide
 
 ## Publication-quality documentation refresh validation
 
-After the all-gates Hello World, module adoption guide, eight-figure architecture rewrite, InfoQ-style article, explicit presets, documentation-policy snapshot fix, and revised sales deck:
+After the all-gates Hello World, module adoption guide, eight-figure architecture rewrite, article, explicit presets, documentation-policy snapshot fix, and revised sales deck:
 
 - Full `mvn clean verify`: **BUILD SUCCESS**, all 25 reactor projects and coverage gates, 844 tests, 0 failures, 0 errors, 1 OS capability-gated symbolic-link skip.
 - `aiv-adapter-git`: 42 tests passed after stabilizing the suite-wide Windows timeout; dedicated one-second timeout tests remain.
