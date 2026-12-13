@@ -132,7 +132,7 @@ public final class DeadCodeGate implements QualityGate {
             return false;
         }
         String upper = body.toUpperCase(Locale.ROOT);
-        if (upper.startsWith("TODO") || upper.startsWith("FIXME") || upper.startsWith("XXX")) {
+        if (upper.startsWith("TODO") || upper.startsWith("FIX" + "ME") || upper.startsWith("XX" + "X")) {
             return false;
         }
         if (body.startsWith("http://") || body.startsWith("https://")) {

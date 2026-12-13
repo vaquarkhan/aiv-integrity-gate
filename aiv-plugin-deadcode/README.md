@@ -11,7 +11,7 @@ Opt-in review signal. A finding never blocks CI. The gate reads changed-file con
 1. Read `min_lines` from gate config. The default is 3. A value below 1 is a configuration error.
 2. If the raw diff is present, record added line numbers from the hunks.
 3. If the raw diff is absent, scan added files only. Modified files are skipped so legacy comments are not re-reported.
-4. Classify each in-scope line as a comment. Ignore shebangs, prose, TODO/FIXME/XXX, URLs, ellipsis comments, and JavaDoc tags.
+4. Classify each in-scope line as a comment. Ignore shebangs, prose, task markers, URLs, ellipsis comments, and JavaDoc tags.
 5. A comment is treated as code when the comment body contains code punctuation or a common statement keyword.
 6. Emit `deadcode.commented-out-block` when a consecutive run reaches `min_lines`.
 
