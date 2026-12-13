@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -32,6 +33,18 @@ public final class ChangeCategoryGate implements QualityGate {
     public static final String ID = "change-category";
     private static final Pattern PREFIX = Pattern.compile(
             "(?i)^(feat|feature|fix|docs|doc|chore|ci|build|refactor|perf|test|tests|style)(?:\\([^)]*\\))?:");
+
+    private final Function<String, String> env;
+
+    /** Production constructor: reads a blank config title from the process environment. */
+    public ChangeCategoryGate() {
+        this(System::getenv);
+    }
+
+    /** Package-private seam so tests can inject environment lookups. */
+    ChangeCategoryGate(Function<String, String> env) {
+        this.env = env == null ? key -> null : env;
+    }
 
     @Override
     public String getId() {
@@ -54,13 +67,13 @@ public final class ChangeCategoryGate implements QualityGate {
                 List.of(Finding.atLine("change-category." + category, "(diff)", 1, message)));
     }
 
-    static String title(Map<String, Object> cfg) {
+    String title(Map<String, Object> cfg) {
         Object configured = cfg.get("pr_title");
         if (configured instanceof String text && !text.isBlank()) {
             return text;
         }
-        String env = System.getenv("AIV_PR_TITLE");
-        return env == null ? "" : env;
+        String value = env.apply("AIV_PR_TITLE");
+        return value == null ? "" : value;
     }
 
     static String fromTitle(String title) {

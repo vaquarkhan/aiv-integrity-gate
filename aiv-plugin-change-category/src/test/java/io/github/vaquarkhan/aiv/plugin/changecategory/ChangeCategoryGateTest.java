@@ -17,6 +17,7 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -89,7 +90,7 @@ class ChangeCategoryGateTest {
     void missingGateConfigAndBlankPathsStillLabel() {
         AIVConfig config = new AIVConfig(List.of(), Map.of());
         ChangedFile blank = new ChangedFile(" ", ChangedFile.ChangeType.MODIFIED, "x");
-        GateResult result = new ChangeCategoryGate().evaluate(new AIVContext(
+        GateResult result = isolated().evaluate(new AIVContext(
                 Paths.get("."), new Diff("main", "HEAD", List.of(blank, file("src/App.java")), ""), config));
         assertEquals("change-category.source-change", result.getFindings().get(0).getRuleId());
         assertEquals(null, ChangeCategoryGate.leadingVerb("add dag"));
@@ -103,14 +104,34 @@ class ChangeCategoryGateTest {
 
     @Test
     void configuredTitleBeatsBlankConfig() {
-        assertEquals("feat: x", ChangeCategoryGate.title(Map.of("pr_title", "feat: x")));
-        String env = System.getenv("AIV_PR_TITLE");
-        assertEquals(env == null ? "" : env, ChangeCategoryGate.title(Map.of("pr_title", " ")));
+        ChangeCategoryGate blank = isolated();
+        assertEquals("feat: x", blank.title(Map.of("pr_title", "feat: x")));
+        assertEquals("", blank.title(Map.of("pr_title", " ")));
+        ChangeCategoryGate fromEnv = new ChangeCategoryGate(env("fix: restore parser"));
+        assertEquals("fix: restore parser", fromEnv.title(Map.of("pr_title", " ")));
+        assertEquals("", new ChangeCategoryGate(null).title(Map.of()));
+    }
+
+    @Test
+    void environmentTitleWinsWhenConfigTitleIsBlank() {
+        AIVConfig config = new AIVConfig(List.of(new AIVConfig.GateConfig(
+                ChangeCategoryGate.ID, true, Map.of("pr_title", " "))), Map.of());
+        GateResult result = new ChangeCategoryGate(env("fix: restore parser")).evaluate(new AIVContext(
+                Paths.get("."), new Diff("main", "HEAD", List.of(file("src/App.java")), ""), config));
+        assertEquals("change-category.fix", result.getFindings().get(0).getRuleId());
+    }
+
+    private static ChangeCategoryGate isolated() {
+        return new ChangeCategoryGate(key -> null);
+    }
+
+    private static Function<String, String> env(String title) {
+        return key -> "AIV_PR_TITLE".equals(key) ? title : null;
     }
 
     private static GateResult run(Map<String, Object> cfg, ChangedFile... files) {
         AIVConfig config = new AIVConfig(List.of(new AIVConfig.GateConfig(ChangeCategoryGate.ID, true, cfg)), Map.of());
-        return new ChangeCategoryGate().evaluate(
+        return isolated().evaluate(
                 new AIVContext(Paths.get("."), new Diff("main", "HEAD", List.of(files), ""), config));
     }
 

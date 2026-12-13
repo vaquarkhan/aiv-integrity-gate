@@ -51,7 +51,7 @@ The gate is advisory. A non-list `review_categories` value, or a non-string entr
 
 ## Tests and build
 
-`ChangeCategoryGateTest` covers discovery, title precedence, file composition, worth-review policy, prefixes, and invalid config.
+`ChangeCategoryGateTest` covers discovery, title precedence, file composition, worth-review policy, prefixes, and invalid config. Tests inject the title environment so a shell `AIV_PR_TITLE` cannot change the verdict.
 
 ```bash
 mvn -pl aiv-plugin-change-category test
