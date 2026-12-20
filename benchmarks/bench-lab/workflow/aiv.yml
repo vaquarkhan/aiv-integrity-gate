@@ -1,0 +1,76 @@
+name: AIV Gate
+
+# Runs every pull request against the 23-gate lab policy on main.
+# aiv-cli is built from vaquarkhan/aiv-integrity-gate main so unreleased calibration fixes apply.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: aiv-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  aiv:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+
+      - name: Check out AIV source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          repository: vaquarkhan/aiv-integrity-gate
+          ref: main
+          path: .aiv-build
+
+      - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: .aiv-build/pom.xml
+
+      - name: Build aiv-cli from source
+        shell: bash
+        run: |
+          mvn -B -ntp -q -f .aiv-build/pom.xml -pl aiv-cli -am package -DskipTests -Djacoco.skip=true
+          JAR="$(ls .aiv-build/aiv-cli/target/aiv-cli-*.jar | grep -v -e sources -e javadoc -e original | head -n 1)"
+          mkdir -p "$RUNNER_TEMP/aiv-source-build"
+          cp "$JAR" "$RUNNER_TEMP/aiv-source-build/aiv-cli.jar"
+          rm -rf .aiv-build
+          echo "AIV_CLI_JAR=$RUNNER_TEMP/aiv-source-build/aiv-cli.jar" >> "$GITHUB_ENV"
+
+      - name: Install ruff for the external gate
+        run: pipx install ruff
+
+      - name: Run AIV
+        uses: vaquarkhan/aiv-integrity-gate@main
+        with:
+          base-ref: origin/${{ github.base_ref }}
+          cli-jar-path: ${{ env.AIV_CLI_JAR }}
+          publish-github-checks: "true"
+          label-pr-on-advisory: "true"
+          advisory-pr-label: aiv:advisory
+          label-deterministic-findings: "true"
+          deterministic-findings-label: aiv:findings
+          comment-deterministic-findings: "true"
+          label-review-tier: "true"
+
+      - name: Upload AIV evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aiv-report-${{ github.event.pull_request.number }}
+          path: |
+            aiv-report.json
+            aiv-results.sarif
+          if-no-files-found: ignore

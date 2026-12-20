@@ -1,0 +1,14 @@
+# Repository-owned design rules for the AIV lab.
+# The design gate matches forbidden_calls as literal substrings in changed files.
+constraints:
+  - id: no-placeholder-markers
+    keywords: []
+    forbidden_calls:
+      - "YOUR_CODE_HERE"
+      - "INSERT_YOUR_CODE"
+      - "as an AI language model"
+    required_calls: []
+  - id: no-process-exit
+    keywords: [java]
+    forbidden_calls: [System.exit]
+    required_calls: []

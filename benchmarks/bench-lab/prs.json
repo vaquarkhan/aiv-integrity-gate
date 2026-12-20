@@ -1,0 +1,232 @@
+[
+  {
+    "id": "syntax-trigger",
+    "branch": "lab/syntax-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/93"
+  },
+  {
+    "id": "syntax-clean",
+    "branch": "lab/syntax-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/94"
+  },
+  {
+    "id": "invariant-trigger",
+    "branch": "lab/invariant-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/95"
+  },
+  {
+    "id": "invariant-clean",
+    "branch": "lab/invariant-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/96"
+  },
+  {
+    "id": "dependency-trigger",
+    "branch": "lab/dependency-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/97"
+  },
+  {
+    "id": "dependency-clean",
+    "branch": "lab/dependency-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/98"
+  },
+  {
+    "id": "package-existence-trigger",
+    "branch": "lab/package-existence-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/99"
+  },
+  {
+    "id": "package-existence-clean",
+    "branch": "lab/package-existence-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/100"
+  },
+  {
+    "id": "test-adequacy-trigger",
+    "branch": "lab/test-adequacy-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/101"
+  },
+  {
+    "id": "test-adequacy-clean",
+    "branch": "lab/test-adequacy-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/102"
+  },
+  {
+    "id": "security-trigger",
+    "branch": "lab/security-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/103"
+  },
+  {
+    "id": "security-clean",
+    "branch": "lab/security-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/104"
+  },
+  {
+    "id": "design-trigger",
+    "branch": "lab/design-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/105"
+  },
+  {
+    "id": "design-clean",
+    "branch": "lab/design-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/106"
+  },
+  {
+    "id": "rules-trigger",
+    "branch": "lab/rules-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/107"
+  },
+  {
+    "id": "rules-clean",
+    "branch": "lab/rules-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/108"
+  },
+  {
+    "id": "density-trigger",
+    "branch": "lab/density-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/109"
+  },
+  {
+    "id": "density-clean",
+    "branch": "lab/density-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/110"
+  },
+  {
+    "id": "cohesion-trigger",
+    "branch": "lab/cohesion-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/111"
+  },
+  {
+    "id": "cohesion-clean",
+    "branch": "lab/cohesion-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/112"
+  },
+  {
+    "id": "duplication-trigger",
+    "branch": "lab/duplication-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/113"
+  },
+  {
+    "id": "duplication-clean",
+    "branch": "lab/duplication-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/114"
+  },
+  {
+    "id": "external-trigger",
+    "branch": "lab/external-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/115"
+  },
+  {
+    "id": "external-clean",
+    "branch": "lab/external-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/116"
+  },
+  {
+    "id": "doc-integrity-trigger",
+    "branch": "lab/doc-integrity-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/117"
+  },
+  {
+    "id": "doc-integrity-clean",
+    "branch": "lab/doc-integrity-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/118"
+  },
+  {
+    "id": "pr-metadata-trigger",
+    "branch": "lab/pr-metadata-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/119"
+  },
+  {
+    "id": "pr-metadata-clean",
+    "branch": "lab/pr-metadata-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/120"
+  },
+  {
+    "id": "license-header-trigger",
+    "branch": "lab/license-header-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/121"
+  },
+  {
+    "id": "license-header-clean",
+    "branch": "lab/license-header-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/122"
+  },
+  {
+    "id": "review-routing-trigger",
+    "branch": "lab/review-routing-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/123"
+  },
+  {
+    "id": "review-routing-clean",
+    "branch": "lab/review-routing-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/124"
+  },
+  {
+    "id": "change-policy-trigger",
+    "branch": "lab/change-policy-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/125"
+  },
+  {
+    "id": "change-policy-clean",
+    "branch": "lab/change-policy-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/126"
+  },
+  {
+    "id": "deadcode-trigger",
+    "branch": "lab/deadcode-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/127"
+  },
+  {
+    "id": "deadcode-clean",
+    "branch": "lab/deadcode-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/128"
+  },
+  {
+    "id": "build-smell-trigger",
+    "branch": "lab/build-smell-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/129"
+  },
+  {
+    "id": "build-smell-clean",
+    "branch": "lab/build-smell-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/130"
+  },
+  {
+    "id": "tangled-change-trigger",
+    "branch": "lab/tangled-change-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/131"
+  },
+  {
+    "id": "tangled-change-clean",
+    "branch": "lab/tangled-change-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/132"
+  },
+  {
+    "id": "review-effort-trigger",
+    "branch": "lab/review-effort-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/133"
+  },
+  {
+    "id": "review-effort-clean",
+    "branch": "lab/review-effort-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/134"
+  },
+  {
+    "id": "change-category-trigger",
+    "branch": "lab/change-category-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/135"
+  },
+  {
+    "id": "change-category-clean",
+    "branch": "lab/change-category-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/136"
+  },
+  {
+    "id": "slop-combo-trigger",
+    "branch": "lab/slop-combo-trigger",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/137"
+  },
+  {
+    "id": "good-combo-clean",
+    "branch": "lab/good-combo-clean",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/138"
+  }
+]

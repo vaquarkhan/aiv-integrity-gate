@@ -1,0 +1,1506 @@
+[
+  {
+    "id": "syntax-trigger",
+    "gate": "syntax",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add partition cleanup helper for daily DAGs",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/93",
+    "number": 93,
+    "check": "FAILURE",
+    "labels": [
+      "aiv:advisory",
+      "aiv:findings",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "block",
+      "rules": [
+        "syntax.parse"
+      ]
+    },
+    "note": "",
+    "blocking": [
+      "syntax"
+    ],
+    "advisory": [
+      "external",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "external.ruff.invalid-syntax",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "syntax.parse"
+    ],
+    "problems": []
+  },
+  {
+    "id": "syntax-clean",
+    "gate": "syntax",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add partition cleanup helper for daily DAGs",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/94",
+    "number": 94,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "invariant-trigger",
+    "gate": "invariant",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Report the maximum sale amount in summaries",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/95",
+    "number": 95,
+    "check": "FAILURE",
+    "labels": [
+      "aiv:findings",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "block",
+      "rules": [
+        "invariant.ai-edit-artifact"
+      ]
+    },
+    "note": "",
+    "blocking": [
+      "invariant"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "invariant.ai-edit-artifact",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "invariant-clean",
+    "gate": "invariant",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Report the maximum sale amount in summaries",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/96",
+    "number": 96,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "dependency-trigger",
+    "gate": "dependency",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Fetch exchange rates for the sales report",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/97",
+    "number": 97,
+    "check": "FAILURE",
+    "labels": [
+      "aiv:findings",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "block",
+      "rules": [
+        "dependency.unresolved-python-import"
+      ]
+    },
+    "note": "",
+    "blocking": [
+      "dependency"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "dependency.unresolved-python-import",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "dependency-clean",
+    "gate": "dependency",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Fetch exchange rates for the sales report",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/98",
+    "number": 98,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "package-existence-trigger",
+    "gate": "package-existence",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add tensor helper package for forecasting",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/99",
+    "number": 99,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "package-existence"
+      ]
+    },
+    "note": "advisory: the package does not exist on PyPI",
+    "blocking": [],
+    "advisory": [
+      "package-existence",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "package-existence.unknown-package",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "package-existence-clean",
+    "gate": "package-existence",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Pin the requests package for rate lookups",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/100",
+    "number": 100,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "test-adequacy-trigger",
+    "gate": "test-adequacy",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add expired snapshot count to retention",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/101",
+    "number": 101,
+    "check": "FAILURE",
+    "labels": [
+      "aiv:findings",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "block",
+      "rules": [
+        "test-adequacy.assertion-free-test"
+      ]
+    },
+    "note": "same shape as the 5 merged Iceberg PRs AIV still flags (for example apache/iceberg#16323)",
+    "blocking": [
+      "test-adequacy"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.assertion-free-test"
+    ],
+    "problems": []
+  },
+  {
+    "id": "test-adequacy-clean",
+    "gate": "test-adequacy",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add expired snapshot count to retention",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/102",
+    "number": 102,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "security-trigger",
+    "gate": "security",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Authenticate report uploads to the sales API",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/103",
+    "number": 103,
+    "check": "FAILURE",
+    "labels": [
+      "aiv:findings",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "block",
+      "rules": [
+        "security"
+      ]
+    },
+    "note": "",
+    "blocking": [
+      "security"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "security.high-entropy-secret"
+    ],
+    "problems": []
+  },
+  {
+    "id": "security-clean",
+    "gate": "security",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Authenticate report uploads to the sales API",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/104",
+    "number": 104,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "design-trigger",
+    "gate": "design",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Stop retention when the catalog is unreachable",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/105",
+    "number": 105,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "design"
+      ]
+    },
+    "note": "advisory: System.exit is forbidden by .aiv/design-rules.yaml",
+    "blocking": [],
+    "advisory": [
+      "design",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "design.forbidden.no-process-exit",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "design-clean",
+    "gate": "design",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Stop retention when the catalog is unreachable",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/106",
+    "number": 106,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "rules-trigger",
+    "gate": "rules",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add daily sales report DAG",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/107",
+    "number": 107,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "rules.airflow.example-dag-id",
+        "rules.airflow.start-date-now",
+        "rules.airflow.missing-catchup"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "external",
+      "rules",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "external.ruff.F401",
+      "review-effort.standard",
+      "review-routing.tier",
+      "rules.airflow.example-dag-id",
+      "rules.airflow.missing-catchup",
+      "rules.airflow.start-date-now"
+    ],
+    "problems": []
+  },
+  {
+    "id": "rules-clean",
+    "gate": "rules",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add daily sales report DAG",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/108",
+    "number": 108,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "density-trigger",
+    "gate": "density",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add snapshot summary field holder",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/109",
+    "number": 109,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "density"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "density",
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "density.ldr",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.missing-tests"
+    ],
+    "problems": []
+  },
+  {
+    "id": "density-clean",
+    "gate": "density",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add snapshot summary formatter",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/110",
+    "number": 110,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "cohesion-trigger",
+    "gate": "cohesion",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add small helpers across the lab",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/111",
+    "number": 111,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "cohesion"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "cohesion",
+      "test-adequacy",
+      "change-policy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "cohesion.areas",
+      "policy.public-surface-small-intent",
+      "review-effort.standard",
+      "review-routing.tier",
+      "test-adequacy.missing-tests"
+    ],
+    "problems": []
+  },
+  {
+    "id": "cohesion-clean",
+    "gate": "cohesion",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add positive value filter for reports",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/112",
+    "number": 112,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "duplication-trigger",
+    "gate": "duplication",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add refund summary for the finance DAG",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/113",
+    "number": 113,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "duplication"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "duplication",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "duplication.clone",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "duplication-clean",
+    "gate": "duplication",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add refund summary for the finance DAG",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/114",
+    "number": 114,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "external-trigger",
+    "gate": "external",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add null check helper for report rows",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/115",
+    "number": 115,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "external"
+      ]
+    },
+    "note": "advisory: ruff F401 and E711 (needs ruff on PATH)",
+    "blocking": [],
+    "advisory": [
+      "external",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "external.ruff.F401",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "external-clean",
+    "gate": "external",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add null check helper for report rows",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/116",
+    "number": 116,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "doc-integrity-trigger",
+    "gate": "doc-integrity",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Link the compaction guide from the lab README",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/117",
+    "number": 117,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "doc-integrity"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "doc-integrity",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.docs",
+      "doc-integrity.file-existence",
+      "doc-integrity.markdown-link",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "doc-integrity-clean",
+    "gate": "doc-integrity",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Describe retention age in the lab README",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/118",
+    "number": 118,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.docs",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "pr-metadata-trigger",
+    "gate": "pr-metadata",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Fix",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/119",
+    "number": 119,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "pr-metadata.title-too-short",
+        "pr-metadata.empty-body"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "pr-metadata",
+      "change-policy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.fix",
+      "policy.public-surface-small-intent",
+      "pr-metadata.empty-body",
+      "pr-metadata.title-too-short",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "pr-metadata-clean",
+    "gate": "pr-metadata",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Ignore non-positive values in report filters",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/120",
+    "number": 120,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "license-header-trigger",
+    "gate": "license-header",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add snapshot id parser for retention",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/121",
+    "number": 121,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "license-header"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "license-header",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "license-header.missing",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "license-header-clean",
+    "gate": "license-header",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add snapshot id parser for retention",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/122",
+    "number": 122,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "review-routing-trigger",
+    "gate": "review-routing",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add threshold bucketing helpers for reports",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/123",
+    "number": 123,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-balanced"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "review-routing"
+      ]
+    },
+    "note": "expects tier balanced (40+ changed lines)",
+    "blocking": [],
+    "advisory": [
+      "external",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "external.ruff.I001",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "review-routing-clean",
+    "gate": "review-routing",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add one threshold bucketing helper",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/124",
+    "number": 124,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "review-routing"
+      ]
+    },
+    "note": "expects tier lite",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "change-policy-trigger",
+    "gate": "change-policy",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add threshold bucketing helpers for reports",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/125",
+    "number": 125,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-balanced"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "change-policy"
+      ]
+    },
+    "note": "body has no verification note",
+    "blocking": [],
+    "advisory": [
+      "external",
+      "change-policy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "external.ruff.I001",
+      "policy.missing-verification-note",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "change-policy-clean",
+    "gate": "change-policy",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add threshold bucketing helpers for reports",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/126",
+    "number": 126,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-balanced"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "external",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "external.ruff.I001",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "deadcode-trigger",
+    "gate": "deadcode",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Simplify the positive value filter",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/127",
+    "number": 127,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "deadcode"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "deadcode",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "deadcode.commented-out-block",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "deadcode-clean",
+    "gate": "deadcode",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Simplify the positive value filter",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/128",
+    "number": 128,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "build-smell-trigger",
+    "gate": "build-smell",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add container image for the report worker",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/129",
+    "number": 129,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "build-smell"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "build-smell",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "build-smell.unpinned-base-image",
+      "change-category.chore-build",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "build-smell-clean",
+    "gate": "build-smell",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add container image for the report worker",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/130",
+    "number": 130,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.chore-build",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "tangled-change-trigger",
+    "gate": "tangled-change",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add retention count with docs and build bump",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/131",
+    "number": 131,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "tangled-change"
+      ]
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "change-policy",
+      "tangled-change",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "policy.public-surface-small-intent",
+      "review-effort.standard",
+      "review-routing.tier",
+      "tangled-change.many-categories"
+    ],
+    "problems": []
+  },
+  {
+    "id": "tangled-change-clean",
+    "gate": "tangled-change",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add expired snapshot count to retention",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/132",
+    "number": 132,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "review-effort-trigger",
+    "gate": "review-effort",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add bucketing helpers for every report threshold",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/133",
+    "number": 133,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-balanced"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "review-effort"
+      ]
+    },
+    "note": "expects high-effort (400+ lines)",
+    "blocking": [],
+    "advisory": [
+      "external",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "external.ruff.I001",
+      "review-effort.high-effort",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "review-effort-clean",
+    "gate": "review-effort",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Ignore non-positive values in report filters",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/134",
+    "number": 134,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "review-effort"
+      ]
+    },
+    "note": "expects fast-track",
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.missing-tests"
+    ],
+    "problems": []
+  },
+  {
+    "id": "change-category-trigger",
+    "gate": "change-category",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Reword the retention notes",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/135",
+    "number": 135,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "change-category"
+      ]
+    },
+    "note": "docs category is not in review_categories",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.docs",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "change-category-clean",
+    "gate": "change-category",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Fix rounding of the average sale amount",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/136",
+    "number": 136,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "change-category"
+      ]
+    },
+    "note": "fix category is in review_categories",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.fix",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "slop-combo-trigger",
+    "gate": "combined",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Update dag",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/137",
+    "number": 137,
+    "check": "FAILURE",
+    "labels": [
+      "aiv:advisory",
+      "aiv:findings",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "block",
+      "rules": [
+        "invariant",
+        "rules.airflow.example-dag-id",
+        "deadcode",
+        "pr-metadata"
+      ]
+    },
+    "note": "the shape of a low-effort PR: elision, dead code, placeholder dag_id, no test, empty description",
+    "blocking": [
+      "invariant"
+    ],
+    "advisory": [
+      "pr-metadata",
+      "test-adequacy",
+      "external",
+      "rules",
+      "deadcode",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "deadcode.commented-out-block",
+      "external.ruff.F401",
+      "invariant.ai-edit-artifact",
+      "pr-metadata.empty-body",
+      "pr-metadata.title-too-short",
+      "review-effort.standard",
+      "review-routing.tier",
+      "rules.airflow.example-dag-id",
+      "rules.airflow.missing-catchup",
+      "rules.airflow.start-date-now",
+      "test-adequacy.missing-tests"
+    ],
+    "problems": []
+  },
+  {
+    "id": "good-combo-clean",
+    "gate": "combined",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add daily sales report DAG with tests",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/138",
+    "number": 138,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": []
+    },
+    "note": "",
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.standard",
+      "review-routing.tier"
+    ],
+    "problems": []
+  }
+]

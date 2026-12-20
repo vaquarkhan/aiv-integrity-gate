@@ -1,0 +1,158 @@
+# AIV lab policy for vaquarkhan/aiv-airflow-bench.
+# Every one of the 23 gates is named explicitly so nothing inherits a default.
+# Hard (can block a PR): syntax, invariant, dependency, test-adequacy, security.
+# Every other gate is advisory: it adds findings and labels and never fails the check.
+# jev stays enabled without a key, so the receipt records SKIPPED instead of a model answer.
+schema_version: 1
+fail_fast: false
+
+advisory_pr_label: aiv:advisory
+advisory_label_gates:
+  - package-existence
+  - design
+  - density
+  - cohesion
+  - duplication
+  - deadcode
+  - build-smell
+  - tangled-change
+  - change-policy
+  - pr-metadata
+  - doc-integrity
+  - license-header
+  - rules
+  - external
+
+deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [syntax, invariant, dependency, test-adequacy, security]
+deterministic_findings_label_rules:
+  - "syntax.*"
+  - "invariant.*"
+  - "dependency.*"
+  - "test-adequacy.assertion-free-test"
+  - "security.*"
+
+exclude_paths:
+  - ".aiv-build/**"
+  - "corpus/**"
+  - "generated/**"
+
+gates:
+  - id: syntax
+    enabled: true
+    severity: fail
+  - id: invariant
+    enabled: true
+    severity: fail
+  - id: dependency
+    enabled: true
+    severity: fail
+    config:
+      # apache-airflow installs the `airflow` module; the gate matches import names to requirement names.
+      whitelist: [airflow, pendulum]
+  - id: test-adequacy
+    enabled: true
+    severity: fail
+  - id: security
+    enabled: true
+    severity: fail
+  - id: package-existence
+    enabled: true
+    severity: warn
+  - id: design
+    enabled: true
+    severity: warn
+    config:
+      rules_path: .aiv/design-rules.yaml
+  - id: density
+    enabled: true
+    severity: warn
+  - id: cohesion
+    enabled: true
+    severity: warn
+    config:
+      max_areas: 3
+      area_depth: 2
+  - id: duplication
+    enabled: true
+    severity: warn
+  - id: deadcode
+    enabled: true
+    severity: warn
+    config:
+      min_lines: 3
+  - id: build-smell
+    enabled: true
+    severity: warn
+  - id: tangled-change
+    enabled: true
+    severity: warn
+    config:
+      max_categories: 3
+  - id: review-effort
+    enabled: true
+    severity: warn
+    config:
+      high_lines: 400
+      high_files: 20
+      small_lines: 20
+      small_files: 3
+  - id: change-category
+    enabled: true
+    severity: warn
+    config:
+      review_categories: [feature, fix, perf]
+  - id: review-routing
+    enabled: true
+    severity: warn
+    config:
+      default_tier: lite
+      tiers:
+        - tier: balanced
+          min_lines_changed: 40
+  - id: change-policy
+    enabled: true
+    severity: warn
+    config:
+      pack: oss-maintainer
+  - id: pr-metadata
+    enabled: true
+    severity: warn
+    config:
+      min_title_words: 3
+      require_disclosure: false
+  - id: doc-integrity
+    enabled: true
+    severity: warn
+  - id: license-header
+    enabled: true
+    severity: warn
+    config:
+      header_markers:
+        - "SPDX-License-Identifier: Apache-2.0"
+  - id: rules
+    enabled: true
+    severity: warn
+    config:
+      packs: [airflow]
+  - id: external
+    enabled: true
+    severity: warn
+    config:
+      tools:
+        - id: ruff
+          command: ["ruff", "check", "--output-format", "sarif", "--exit-zero", "{files}"]
+          sarif: stdout
+          severity: warn
+          file_extensions: [.py]
+          on_missing: skip
+  - id: jev
+    enabled: true
+    severity: warn
+    config:
+      base_url: https://api.typesafe.ai
+      api_key_env: TYPESAFE_API_KEY
+      model: jev-latest
+      checks:
+        description-mismatch: "Does `diff` change behaviour that `pr_title` and `pr_body` do not mention?"
