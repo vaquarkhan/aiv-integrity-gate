@@ -193,6 +193,10 @@ def main():
 <h1>Bench lab: one trigger and one clean PR per gate</h1>
 <p class="lede">We opened {len(rows)} real pull requests on <a href="{REPO}">vaquarkhan/aiv-airflow-bench</a>, a public repository with Airflow DAG code and Iceberg-style Java. Each gate gets a trigger PR that contains the defect and a clean PR with the same intent and the defect fixed. Two combined PRs show a low-effort change and a well-prepared one. AIV ran in GitHub Actions on every PR, set the check result, applied labels, and posted findings.</p>
 
+<div class="callout">
+<p><strong>Live demo.</strong> Open <a href="{REPO}/pulls">the pull requests on vaquarkhan/aiv-airflow-bench</a> and click any PR. Each one shows the <code>aiv</code> check, the labels, a findings comment, and an "AIV: all 23 gates" comment with every gate's result. Good places to start: <a href="{REPO}/pull/139">#139</a> (partial AI paste, blocked), <a href="{REPO}/pull/146">#146</a> (vague DAG PR, advisory), and <a href="{REPO}/pull/149">#149</a> (good PR, passed). Filter by label: <a href="{REPO}/pulls?q=is%3Apr+label%3Aaiv%3Afindings">aiv:findings</a> · <a href="{REPO}/pulls?q=is%3Apr+label%3Aaiv%3Aadvisory">aiv:advisory</a>.</p>
+</div>
+
 <div class="kpis">
 <div class="kpi"><div class="num">{blocked_ok} of {len(expected_blocks)}</div><div class="lbl">Hard-defect PRs blocked (syntax, invariant, dependency, test-adequacy, security, low-effort combo)</div></div>
 <div class="kpi"><div class="num">{clean_blocked} of {len(clean)}</div><div class="lbl">Clean PRs blocked</div></div>

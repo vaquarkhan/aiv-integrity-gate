@@ -47,6 +47,10 @@ footer.site { max-width: 1180px; margin: 0 auto; padding: 18px 24px 40px; color:
 <h1>Bench lab: one trigger and one clean PR per gate</h1>
 <p class="lede">We opened 46 real pull requests on <a href="https://github.com/vaquarkhan/aiv-airflow-bench">vaquarkhan/aiv-airflow-bench</a>, a public repository with Airflow DAG code and Iceberg-style Java. Each gate gets a trigger PR that contains the defect and a clean PR with the same intent and the defect fixed. Two combined PRs show a low-effort change and a well-prepared one. AIV ran in GitHub Actions on every PR, set the check result, applied labels, and posted findings.</p>
 
+<div class="callout">
+<p><strong>Live demo.</strong> Open <a href="https://github.com/vaquarkhan/aiv-airflow-bench/pulls">the pull requests on vaquarkhan/aiv-airflow-bench</a> and click any PR. Each one shows the <code>aiv</code> check, the labels, a findings comment, and an "AIV: all 23 gates" comment with every gate's result. Good places to start: <a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/139">#139</a> (partial AI paste, blocked), <a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/146">#146</a> (vague DAG PR, advisory), and <a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/149">#149</a> (good PR, passed). Filter by label: <a href="https://github.com/vaquarkhan/aiv-airflow-bench/pulls?q=is%3Apr+label%3Aaiv%3Afindings">aiv:findings</a> · <a href="https://github.com/vaquarkhan/aiv-airflow-bench/pulls?q=is%3Apr+label%3Aaiv%3Aadvisory">aiv:advisory</a>.</p>
+</div>
+
 <div class="kpis">
 <div class="kpi"><div class="num">6 of 6</div><div class="lbl">Hard-defect PRs blocked (syntax, invariant, dependency, test-adequacy, security, low-effort combo)</div></div>
 <div class="kpi"><div class="num">0 of 23</div><div class="lbl">Clean PRs blocked</div></div>
