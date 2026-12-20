@@ -61,7 +61,7 @@ jobs:
           label-pr-on-advisory: "true"
           advisory-pr-label: aiv:advisory
           label-deterministic-findings: "true"
-          deterministic-findings-label: aiv:findings
+          deterministic-findings-label: aiv:slop-signals
           comment-deterministic-findings: "true"
           label-review-tier: "true"
 

@@ -53,7 +53,7 @@ def esc(s: str) -> str:
 def labels_html(labels: list[str]) -> str:
     out = []
     for lab in labels:
-        cls = "findings" if lab == "aiv:findings" else "advisory" if lab == "aiv:advisory" else ""
+        cls = "findings" if lab == "aiv:slop-signals" else "advisory" if lab == "aiv:advisory" else ""
         out.append(f'<span class="tag {cls}">{esc(lab)}</span>')
     return "".join(out) or "none"
 
@@ -194,7 +194,7 @@ def main():
 <p class="lede">We opened {len(rows)} real pull requests on <a href="{REPO}">vaquarkhan/aiv-airflow-bench</a>, a public repository with Airflow DAG code and Iceberg-style Java. Each gate gets a trigger PR that contains the defect and a clean PR with the same intent and the defect fixed. Two combined PRs show a low-effort change and a well-prepared one. AIV ran in GitHub Actions on every PR, set the check result, applied labels, and posted findings.</p>
 
 <div class="callout">
-<p><strong>Live demo.</strong> Open <a href="{REPO}/pulls">the pull requests on vaquarkhan/aiv-airflow-bench</a> and click any PR. Each one shows the <code>aiv</code> check, the labels, a findings comment, and an "AIV: all 23 gates" comment with every gate's result. Good places to start: <a href="{REPO}/pull/139">#139</a> (partial AI paste, blocked), <a href="{REPO}/pull/146">#146</a> (vague DAG PR, advisory), and <a href="{REPO}/pull/149">#149</a> (good PR, passed). Filter by label: <a href="{REPO}/pulls?q=is%3Apr+label%3Aaiv%3Afindings">aiv:findings</a> · <a href="{REPO}/pulls?q=is%3Apr+label%3Aaiv%3Aadvisory">aiv:advisory</a>.</p>
+<p><strong>Live demo.</strong> Open <a href="{REPO}/pulls">the pull requests on vaquarkhan/aiv-airflow-bench</a> and click any PR. Each one shows the <code>aiv</code> check, the labels, a findings comment, and an "AIV: all 23 gates" comment with every gate's result. Good places to start: <a href="{REPO}/pull/139">#139</a> (partial AI paste, blocked), <a href="{REPO}/pull/146">#146</a> (vague DAG PR, advisory), and <a href="{REPO}/pull/149">#149</a> (good PR, passed). Filter by label: <a href="{REPO}/pulls?q=is%3Apr+label%3Aaiv%3Aslop-signals">aiv:slop-signals</a> · <a href="{REPO}/pulls?q=is%3Apr+label%3Aaiv%3Aadvisory">aiv:advisory</a>.</p>
 </div>
 
 <div class="kpis">
@@ -205,7 +205,7 @@ def main():
 </div>
 
 <div class="callout">
-<p><strong>How to read the labels.</strong> <span class="tag findings">aiv:findings</span> means a hard gate found an objective defect and the check failed. <span class="tag advisory">aiv:advisory</span> means an advisory gate found something a reviewer should look at; the check still passes. <span class="tag">aiv:review-lite</span> and <span class="tag">aiv:review-balanced</span> are the routing tier, based on size and risk. Labels describe evidence in the diff. They do not say who or what wrote the change.</p>
+<p><strong>How to read the labels.</strong> <span class="tag findings">aiv:slop-signals</span> means a hard gate found an objective defect and the check failed. <span class="tag advisory">aiv:advisory</span> means an advisory gate found something a reviewer should look at; the check still passes. <span class="tag">aiv:review-lite</span> and <span class="tag">aiv:review-balanced</span> are the routing tier, based on size and risk. Labels describe evidence in the diff. They do not say who or what wrote the change.</p>
 </div>
 
 <h2>Per-gate results</h2>

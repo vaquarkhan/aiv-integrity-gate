@@ -10,7 +10,7 @@
     "check": "FAILURE",
     "labels": [
       "aiv:advisory",
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -76,7 +76,7 @@
     "number": 95,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -140,7 +140,7 @@
     "number": 97,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -267,7 +267,7 @@
     "number": 101,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -331,7 +331,7 @@
     "number": 103,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -1433,7 +1433,7 @@
     "check": "FAILURE",
     "labels": [
       "aiv:advisory",
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -1513,7 +1513,7 @@
     "number": 139,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -1554,7 +1554,7 @@
     "number": 140,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -1637,7 +1637,7 @@
     "number": 142,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -1678,7 +1678,7 @@
     "number": 143,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -1719,7 +1719,7 @@
     "number": 144,
     "check": "FAILURE",
     "labels": [
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {
@@ -1763,7 +1763,7 @@
     "check": "FAILURE",
     "labels": [
       "aiv:advisory",
-      "aiv:findings",
+      "aiv:slop-signals",
       "aiv:review-lite"
     ],
     "expected": {

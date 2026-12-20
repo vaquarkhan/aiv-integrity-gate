@@ -23,7 +23,7 @@ advisory_label_gates:
   - rules
   - external
 
-deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_label: aiv:slop-signals
 deterministic_findings_pr_comment: true
 deterministic_findings_label_gates: [syntax, invariant, dependency, test-adequacy, security]
 deterministic_findings_label_rules:
