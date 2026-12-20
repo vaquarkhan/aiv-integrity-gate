@@ -11,7 +11,7 @@ branding:
 
 inputs:
   base-ref:
-    description: 'Base ref for the diff, for example origin/${{ github.base_ref }}.'
+    description: 'Base ref for the diff, for example origin/main (origin/ plus the pull request base branch).'
     required: true
   workspace:
     description: 'Repository root to analyze.'
