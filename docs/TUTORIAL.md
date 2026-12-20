@@ -36,7 +36,7 @@ java -jar "$AIV_JAR" init --preset agent-paste-strict --workspace /path/to/proje
 java -jar "$AIV_JAR" init --preset oss-maintainer --workspace /path/to/project
 ```
 
-Every shipped preset explicitly names all 23 gates. `oss-maintainer` turns on advisory PR metadata, change-policy, and review-routing. Read [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) before enabling optional network/model/tool-backed gates. After a gate report, `aiv triage readiness` maps the findings to a review-ready label. Policy replay is in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
+Every shipped preset explicitly names all 23 gates. Add `--workflow` (releases after 3.0.1) to also write a starter `.github/workflows/aiv.yml` pinned to the CLI version; an existing workflow file is left unchanged. `oss-maintainer` turns on advisory PR metadata, change-policy, and review-routing. Read [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) before enabling optional network/model/tool-backed gates. After a gate report, `aiv triage readiness` maps the findings to a review-ready label. Policy replay is in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
 
 ## 3. Commit policy to the primary branch
 

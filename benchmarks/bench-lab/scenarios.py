@@ -975,6 +975,69 @@ AI_SLOP = [
 ]
 SCENARIOS += AI_SLOP
 
+
+def R(sid, kind, source, title, why, tested, files, verdict, rules=(), absent=(), note=""):
+    scn = S(sid, "regression", kind, source, title, why, tested, files, verdict, rules, note)
+    scn["expect"]["absent"] = list(absent)
+    return scn
+
+
+def retention_test_file(imports: str, methods: str) -> str:
+    return JAVA + d("""
+        package org.apache.iceberg.lab;
+
+        """) + imports + "\nclass TestSnapshotRetention {\n" + methods + "}\n"
+
+
+REGRESSION = [
+    R("regress-yaml-app-tags", "clean", AIRFLOW,
+      "Add mkdocs site config for lab report docs",
+      "The lab docs need a site config; the repo URL comes from the environment like the Airflow docs build.",
+      "Ran `mkdocs build --strict` locally with REPO_URL set; the site built.",
+      {"lab/docs/mkdocs.yml": d("""
+        site_name: Lab reports
+        repo_url: !ENV [REPO_URL, "https://github.com/vaquarkhan/aiv-airflow-bench"]
+        markdown_extensions:
+          - pymdownx.superfences:
+              custom_fences:
+                - name: mermaid
+                  class: mermaid
+                  format: !!python/name:pymdownx.superfences.fence_code_format
+        """)},
+      "pass", absent=["syntax"], note="YAML application tags (!ENV, !!python/name:) must not read as parse errors"),
+    R("regress-snapshot-call-only", "trigger", ICEBERG,
+      "Add expired snapshot test for retention",
+      "Retention had no test for the expired path.", JUNIT,
+      {RETENTION_TEST_PATH: retention_test(
+          "  @Test\n  void countsExpiredSnapshots() {\n"
+          "    new SnapshotRetention(1000L).expired(List.of(1L, 5000L), 5500L);\n  }\n")},
+      "block", ["test-adequacy.assertion-free-test"],
+      note="the word Snapshot in a type name is not an assertion"),
+    R("regress-multiline-annotation", "clean", ICEBERG,
+      "Add parameterized retention test for recent snapshots",
+      "Recent snapshots must never expire, for several ages.", JUNIT,
+      {RETENTION_TEST_PATH: retention_test_file(
+          "import static org.junit.jupiter.api.Assertions.assertTrue;\n\n"
+          "import java.util.List;\n"
+          "import org.junit.jupiter.params.ParameterizedTest;\n"
+          "import org.junit.jupiter.params.provider.ValueSource;\n",
+          "  @ParameterizedTest(\n      name = \"age {0}\")\n"
+          "  @ValueSource(\n      longs = {\n        100L,\n        200L})\n"
+          "  void keepsRecentSnapshots(long age) {\n"
+          "    assertTrue(new SnapshotRetention(1000L).expired(List.of(5000L - age), 5000L).isEmpty());\n  }\n")},
+      "pass", absent=["test-adequacy"], note="annotation arguments that span lines and contain braces"),
+    R("regress-validate-helper", "clean", ICEBERG,
+      "Check retention through a shared validation helper",
+      "Several retention tests repeat the same check; a helper keeps them consistent.", JUNIT,
+      {RETENTION_TEST_PATH: retention_test(
+          "  @Test\n  void expiresOldSnapshotsThroughHelper() {\n"
+          "    validateExpired(List.of(1L), List.of(1L, 5000L));\n  }\n\n"
+          "  private void validateExpired(List<Long> expected, List<Long> input) {\n"
+          "    assertEquals(expected, new SnapshotRetention(1000L).expired(input, 5500L));\n  }\n")},
+      "pass", absent=["test-adequacy"], note="assertions inside a same-file validate* helper count"),
+]
+SCENARIOS += REGRESSION
+
 # --------------------------------------------------------------------------- helpers
 
 
@@ -1029,6 +1092,9 @@ def check(scn: dict, v: dict) -> list[str]:
             hit = want in failed or any(r.startswith(want + ".") for r in all_rules if r)
         if not hit:
             problems.append(f"missing {want}")
+    for gate in scn["expect"].get("absent", []):
+        if gate in failed:
+            problems.append(f"{gate} should not fail")
     if scn["kind"] == "clean" and scn["gate"] not in ("review-routing", "review-effort", "change-category"):
         if scn["gate"] in failed:
             problems.append(f"clean scenario still fails {scn['gate']}")

@@ -288,5 +288,25 @@
     "id": "good-expired-count",
     "branch": "lab/good-expired-count",
     "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/150"
+  },
+  {
+    "id": "regress-yaml-app-tags",
+    "branch": "lab/regress-yaml-app-tags",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/151"
+  },
+  {
+    "id": "regress-snapshot-call-only",
+    "branch": "lab/regress-snapshot-call-only",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/152"
+  },
+  {
+    "id": "regress-multiline-annotation",
+    "branch": "lab/regress-multiline-annotation",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/153"
+  },
+  {
+    "id": "regress-validate-helper",
+    "branch": "lab/regress-validate-helper",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/154"
   }
 ]

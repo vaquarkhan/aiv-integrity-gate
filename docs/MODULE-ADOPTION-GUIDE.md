@@ -114,7 +114,7 @@ java -jar aiv-cli.jar init --preset airflow --workspace .
 java -jar aiv-cli.jar init --preset oss-maintainer --workspace .
 ```
 
-Review and commit `.aiv/` to the primary branch before using strict trusted policy.
+Add `--workflow` (releases after 3.0.1) to any of these to also write a starter `.github/workflows/aiv.yml`. Review and commit `.aiv/` to the primary branch before using strict trusted policy.
 
 ## 6. All 31 modules
 
