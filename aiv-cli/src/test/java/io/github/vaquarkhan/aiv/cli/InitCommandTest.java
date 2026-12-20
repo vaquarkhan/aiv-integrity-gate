@@ -194,6 +194,22 @@ class InitCommandTest {
     }
 
     @Test
+    void starterDesignRulesComeFromTheBundledResource(@TempDir Path root) throws Exception {
+        assertEquals(0, InitCommand.run(root));
+        String rules = Files.readString(root.resolve(".aiv/design-rules.yaml"), StandardCharsets.UTF_8);
+        assertEquals(InitCommand.readResource("/init/design-rules.yaml"), rules);
+        assertTrue(rules.contains("id: no-system-exit"));
+        assertTrue(rules.contains("id: snapshot-expiration"));
+    }
+
+    @Test
+    void missingBundledResourceFails() {
+        var ex = org.junit.jupiter.api.Assertions.assertThrows(
+                java.io.IOException.class, () -> InitCommand.readResource("/init/no-such-file.yaml"));
+        assertTrue(ex.getMessage().contains("/init/no-such-file.yaml"));
+    }
+
+    @Test
     void leavesExistingConfigUnchanged(@TempDir Path root) throws Exception {
         Path dotAiv = Files.createDirectories(root.resolve(".aiv"));
         Path cfg = dotAiv.resolve("config.yaml");
