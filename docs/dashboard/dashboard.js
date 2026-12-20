@@ -77,23 +77,76 @@ function aggregateGateFailures(runs) {
   return counts;
 }
 
+function bucketRuns(runs) {
+  if (runs.length <= 60) {
+    return runs.map((r, i) => {
+      const d = new Date(r.timestamp);
+      const short = Number.isNaN(d.getTime()) ? `#${i + 1}` : `${d.getMonth() + 1}/${d.getDate()}`;
+      return {
+        label: r.branch ? `${short} ${String(r.branch).slice(0, 12)}` : `${short} #${i + 1}`,
+        runs: [r],
+      };
+    });
+  }
+  const times = runs.map((r) => new Date(r.timestamp).getTime()).filter((t) => Number.isFinite(t));
+  const spanDays = times.length >= 2 ? (Math.max(...times) - Math.min(...times)) / 86400000 : 0;
+  if (spanDays > 90) {
+    const byMonth = new Map();
+    for (const r of runs) {
+      const d = new Date(r.timestamp);
+      const key = Number.isNaN(d.getTime())
+        ? "unknown"
+        : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      if (!byMonth.has(key)) byMonth.set(key, []);
+      byMonth.get(key).push(r);
+    }
+    return [...byMonth.entries()].map(([label, list]) => ({ label, runs: list }));
+  }
+  const bucketCount = 24;
+  const size = Math.ceil(runs.length / bucketCount);
+  const out = [];
+  for (let i = 0; i < runs.length; i += size) {
+    const slice = runs.slice(i, i + size);
+    const start = i + 1;
+    const end = i + slice.length;
+    out.push({ label: `#${start}-${end}`, runs: slice });
+  }
+  return out;
+}
+
+function medianMs(list) {
+  const vals = list
+    .map((r) => (typeof r.duration_ms === "number" ? r.duration_ms : null))
+    .filter((v) => v != null)
+    .sort((a, b) => a - b);
+  if (!vals.length) return 0;
+  const mid = Math.floor(vals.length / 2);
+  const ms = vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+  return Math.round(ms / 100) / 10;
+}
+
 function buildCharts(data) {
   destroyCharts();
   const runs = [...(data.runs || [])].sort(
     (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
   );
-  const labels = runs.map((r, i) => {
-    const d = new Date(r.timestamp);
-    const short = `${d.getMonth() + 1}/${d.getDate()}`;
-    return r.branch ? `${short} ${String(r.branch).slice(0, 12)}` : `${short} #${i + 1}`;
+  const bucketed = runs.length > 60;
+  const buckets = bucketRuns(runs);
+  const labels = buckets.map((b) => b.label);
+  const passRate = buckets.map((b) => {
+    const ok = b.runs.filter((r) => r.overall_pass).length;
+    return Math.round((ok / b.runs.length) * 1000) / 10;
   });
-  const passRate = runs.map((r) => (r.overall_pass ? 100 : 0));
   const rolling = [];
   let wins = 0;
-  runs.forEach((r, i) => {
-    if (r.overall_pass) wins += 1;
-    rolling.push((wins / (i + 1)) * 100);
+  let seen = 0;
+  buckets.forEach((b) => {
+    wins += b.runs.filter((r) => r.overall_pass).length;
+    seen += b.runs.length;
+    rolling.push(Math.round((wins / seen) * 1000) / 10);
   });
+  const minLine = Math.min(...passRate, ...rolling);
+  const yMin = bucketed && minLine >= 80 ? Math.max(0, Math.floor((minLine - 2) / 5) * 5) : 0;
 
   const p = getThemePalette();
   const commonScale = {
@@ -139,7 +192,7 @@ function buildCharts(data) {
         labels,
         datasets: [
           {
-            label: "Run pass (100% / 0%)",
+            label: bucketed ? "Period pass rate %" : "Run pass (100% / 0%)",
             data: passRate,
             borderColor: p.accent,
             backgroundColor: `${p.accent}33`,
@@ -171,7 +224,7 @@ function buildCharts(data) {
           x: commonScale,
           y: {
             ...commonScale,
-            min: 0,
+            min: yMin,
             max: 100,
             ticks: {
               ...commonScale.ticks,
@@ -243,8 +296,8 @@ function buildCharts(data) {
         labels,
         datasets: [
           {
-            label: "Duration (seconds)",
-            data: durations.map((d) => (d == null ? 0 : Math.round(d / 100) / 10)),
+            label: bucketed ? "Median duration (seconds)" : "Duration (seconds)",
+            data: buckets.map((b) => medianMs(b.runs)),
             backgroundColor: `${p.warn}99`,
             borderRadius: 4,
           },
@@ -282,10 +335,12 @@ function buildCharts(data) {
         const hue = (idx * 47) % 360;
         return {
           label: gid,
-          data: runs.map((run) => {
-            const g = (run.gates || []).find((x) => x.id === gid);
-            return g && !g.passed ? 1 : 0;
-          }),
+          data: buckets.map((b) =>
+            b.runs.reduce((acc, run) => {
+              const g = (run.gates || []).find((x) => x.id === gid);
+              return acc + (g && !g.passed ? 1 : 0);
+            }, 0)
+          ),
           backgroundColor: `hsla(${hue}, 65%, 55%, 0.85)`,
           stack: "fails",
         };
@@ -325,13 +380,17 @@ function buildCharts(data) {
 function updateKpis(runs) {
   const total = runs.length;
   const passed = runs.filter((r) => r.overall_pass).length;
-  const rate = total ? Math.round((passed / total) * 100) : 0;
+  const pct = total ? (passed / total) * 100 : 0;
+  const rateText =
+    total && passed < total && pct >= 99
+      ? `${pct.toFixed(1)}%`
+      : `${Math.round(pct)}%`;
   const gateFails = aggregateGateFailures(runs);
   const topGate = Object.entries(gateFails).sort((a, b) => b[1] - a[1])[0];
 
-  setText("kpi-runs", String(total));
-  setText("kpi-pass-rate", `${rate}%`);
-  setText("kpi-fails", String(total - passed));
+  setText("kpi-runs", total.toLocaleString());
+  setText("kpi-pass-rate", rateText);
+  setText("kpi-fails", (total - passed).toLocaleString());
   const hasGates = runs.some((r) => Array.isArray(r.gates));
   setText(
     "kpi-top-gate",
@@ -451,6 +510,21 @@ function renderDashboard(data, source, detail) {
   const gateNote = document.getElementById("gate-data-note");
   if (gateNote) gateNote.hidden = runs.some((r) => Array.isArray(r.gates));
   return true;
+}
+
+async function loadBenchmark(kind) {
+  const isIceberg = kind === "iceberg";
+  const file = isIceberg ? "./iceberg-1yr.json" : "./stored-patch-23.json";
+  const detail = isIceberg
+    ? "Apache Iceberg 1-year 23-gate benchmark (aiv-cli 3.0.1 + calibration fixes): 3,558 scored PRs, 17 blocked, 3,541 passed."
+    : "Stored-patch 23-gate benchmark (Apache Airflow + others, aiv-cli 3.0.1 + calibration fixes): 1,872 scored files, 71 blocked, 1,801 passed.";
+  try {
+    const res = await fetch(file, { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    renderDashboard(await res.json(), "live", detail);
+  } catch {
+    renderDashboard(FALLBACK_SAMPLE, "sample", "Could not load benchmark JSON; showing fallback sample.");
+  }
 }
 
 async function loadSample() {
@@ -606,7 +680,7 @@ function loadFromParams() {
   const workflow = q.get("workflow") || DEFAULTS.workflow;
   const url = q.get("url") || "";
   const sel = document.getElementById("source-select");
-  if (sel) sel.value = ["sample", "github", "url"].includes(source) ? source : "sample";
+  if (sel) sel.value = ["sample", "iceberg", "airflow", "github", "url"].includes(source) ? source : "sample";
   const set = (id, v) => {
     const el = document.getElementById(id);
     if (el) el.value = v;
@@ -617,6 +691,8 @@ function loadFromParams() {
   syncSourceFields();
   if (source === "github") return loadGithub(repo, workflow);
   if (source === "url" && url) return loadUrl(url);
+  if (source === "iceberg") return loadBenchmark("iceberg");
+  if (source === "airflow") return loadBenchmark("airflow");
   return loadSample();
 }
 

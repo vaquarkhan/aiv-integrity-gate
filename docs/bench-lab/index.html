@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIV bench lab: one trigger and one clean PR per gate</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.6; color: #1b1f2a; background: #fff; }
+header.site { background: #1f3a93; color: #fff; }
+header.site .inner { max-width: 1180px; margin: 0 auto; padding: 18px 24px; }
+header.site .brand { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 20px; color: #fff; text-decoration: none; }
+header.site .brand small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
+h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.2; }
+h1 { font-size: 38px; margin: 10px 0 8px; }
+h2 { font-size: 26px; margin-top: 40px; border-bottom: 3px solid #d9480f; padding-bottom: 6px; }
+p.lede { font-size: 21px; color: #4b5160; }
+table { border-collapse: collapse; width: 100%; margin: 18px 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; }
+th, td { border: 1px solid #d7dce6; padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: #1f3a93; color: #fff; }
+tbody tr:nth-child(even) { background: #f4f6fb; }
+.callout { border-left: 8px solid #1f3a93; background: #f4f6fb; padding: 14px 20px; margin: 22px 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 24px 0; }
+.kpi { background: #f4f6fb; border: 1px solid #d7dce6; border-top: 6px solid #1f3a93; border-radius: 10px; padding: 16px 18px; font-family: "Segoe UI", Arial, sans-serif; }
+.kpi .num { font-size: 30px; font-weight: 800; line-height: 1.1; }
+.kpi .lbl { font-size: 14px; color: #4b5160; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f7; padding: 1px 5px; border-radius: 4px; }
+a { color: #1f3a93; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 4px; margin: 1px 2px 1px 0; background: #e8eefc; color: #1f3a93; }
+.tag.findings { background: #fde2e1; color: #b42318; }
+.tag.advisory { background: #fff4d6; color: #92400e; }
+.block { color: #b42318; font-weight: 700; }
+.pass { color: #047857; font-weight: 700; }
+.infra { color: #6b7280; font-weight: 700; }
+footer.site { max-width: 1180px; margin: 0 auto; padding: 18px 24px 40px; color: #4b5160; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; border-top: 1px solid #d7dce6; }
+</style>
+<link rel="stylesheet" href="../assets/site.css?v=7">
+</head>
+<body>
+<script src="../assets/site-nav.js?v=4" data-depth="1" data-page="results"></script>
+<header class="site"><div class="inner">
+<a class="brand" href="../index.html">AIV Integrity Gate<small>Bench lab on a live GitHub repository</small></a>
+</div></header>
+<main>
+<h1>Bench lab: one trigger and one clean PR per gate</h1>
+<p class="lede">We opened 46 real pull requests on <a href="https://github.com/vaquarkhan/aiv-airflow-bench">vaquarkhan/aiv-airflow-bench</a>, a public repository with Airflow DAG code and Iceberg-style Java. Each gate gets a trigger PR that contains the defect and a clean PR with the same intent and the defect fixed. Two combined PRs show a low-effort change and a well-prepared one. AIV ran in GitHub Actions on every PR, set the check result, applied labels, and posted findings.</p>
+
+<div class="kpis">
+<div class="kpi"><div class="num">6 of 6</div><div class="lbl">Hard-defect PRs blocked (syntax, invariant, dependency, test-adequacy, security, low-effort combo)</div></div>
+<div class="kpi"><div class="num">0 of 23</div><div class="lbl">Clean PRs blocked</div></div>
+<div class="kpi"><div class="num">16 of 16</div><div class="lbl">Advisory trigger PRs labeled <code>aiv:advisory</code> and left passing</div></div>
+<div class="kpi"><div class="num">46 of 46</div><div class="lbl">PRs where AIV ran and every expected verdict and rule matched</div></div>
+</div>
+
+<div class="callout">
+<p><strong>How to read the labels.</strong> <span class="tag findings">aiv:findings</span> means a hard gate found an objective defect and the check failed. <span class="tag advisory">aiv:advisory</span> means an advisory gate found something a reviewer should look at; the check still passes. <span class="tag">aiv:review-lite</span> and <span class="tag">aiv:review-balanced</span> are the routing tier, based on size and risk. Labels describe evidence in the diff. They do not say who or what wrote the change.</p>
+</div>
+
+<h2>Per-gate results</h2>
+<p>Each cell links to the pull request and shows the verdict, the labels AIV applied, and the rules this gate reported.</p>
+<table>
+<thead><tr><th>Gate</th><th>Mode</th><th>Trigger PR (defect present)</th><th>Clean PR (defect fixed)</th></tr></thead>
+<tbody>
+<tr><td><code>syntax</code></td><td>hard</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/93">#93</a> <span class="block">blocked</span><br><span class="tag advisory">aiv:advisory</span><span class="tag findings">aiv:findings</span><span class="tag ">aiv:review-lite</span><br><code>syntax.parse</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/94">#94</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>invariant</code></td><td>hard</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/95">#95</a> <span class="block">blocked</span><br><span class="tag findings">aiv:findings</span><span class="tag ">aiv:review-lite</span><br><code>invariant.ai-edit-artifact</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/96">#96</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>dependency</code></td><td>hard</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/97">#97</a> <span class="block">blocked</span><br><span class="tag findings">aiv:findings</span><span class="tag ">aiv:review-lite</span><br><code>dependency.unresolved-python-import</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/98">#98</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>package-existence</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/99">#99</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>package-existence.unknown-package</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/100">#100</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>test-adequacy</code></td><td>hard</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/101">#101</a> <span class="block">blocked</span><br><span class="tag findings">aiv:findings</span><span class="tag ">aiv:review-lite</span><br><code>test-adequacy.assertion-free-test</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/102">#102</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>security</code></td><td>hard</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/103">#103</a> <span class="block">blocked</span><br><span class="tag findings">aiv:findings</span><span class="tag ">aiv:review-lite</span><br><code>security.high-entropy-secret</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/104">#104</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>design</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/105">#105</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>design.forbidden.no-process-exit</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/106">#106</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>rules</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/107">#107</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>rules.airflow.example-dag-id</code>, <code>rules.airflow.missing-catchup</code>, <code>rules.airflow.start-date-now</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/108">#108</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>density</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/109">#109</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>density.ldr</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/110">#110</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>cohesion</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/111">#111</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>cohesion.areas</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/112">#112</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>duplication</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/113">#113</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>duplication.clone</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/114">#114</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>external</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/115">#115</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>external.ruff.F401</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/116">#116</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>doc-integrity</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/117">#117</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>doc-integrity.file-existence</code>, <code>doc-integrity.markdown-link</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/118">#118</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>pr-metadata</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/119">#119</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>pr-metadata.empty-body</code>, <code>pr-metadata.title-too-short</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/120">#120</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>license-header</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/121">#121</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>license-header.missing</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/122">#122</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>review-routing</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/123">#123</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-balanced</span><br><code>review-routing.tier</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/124">#124</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br><code>review-routing.tier</code></td></tr>
+<tr><td><code>change-policy</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/125">#125</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-balanced</span><br>none</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/126">#126</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-balanced</span><br>none</td></tr>
+<tr><td><code>deadcode</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/127">#127</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>deadcode.commented-out-block</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/128">#128</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>build-smell</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/129">#129</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>build-smell.unpinned-base-image</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/130">#130</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>tangled-change</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/131">#131</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-lite</span><br><code>tangled-change.many-categories</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/132">#132</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><code>review-effort</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/133">#133</a> <span class="pass">passed</span><br><span class="tag advisory">aiv:advisory</span><span class="tag ">aiv:review-balanced</span><br><code>review-effort.high-effort</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/134">#134</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br><code>review-effort.fast-track</code></td></tr>
+<tr><td><code>change-category</code></td><td>advisory</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/135">#135</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br><code>change-category.docs</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/136">#136</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br><code>change-category.fix</code></td></tr>
+</tbody>
+</table>
+
+<h2>Combined PRs</h2>
+<table>
+<thead><tr><th>Scenario</th><th>Title</th><th>Result and non-routing rules</th></tr></thead>
+<tbody>
+<tr><td>Low-effort PR with several defects</td><td>Update dag</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/137">#137</a> <span class="block">blocked</span><br><span class="tag advisory">aiv:advisory</span><span class="tag findings">aiv:findings</span><span class="tag ">aiv:review-lite</span><br><code>deadcode.commented-out-block</code>, <code>external.ruff.F401</code>, <code>invariant.ai-edit-artifact</code>, <code>pr-metadata.empty-body</code>, <code>pr-metadata.title-too-short</code>, <code>rules.airflow.example-dag-id</code>, <code>rules.airflow.missing-catchup</code>, <code>rules.airflow.start-date-now</code>, <code>test-adequacy.missing-tests</code></td></tr>
+<tr><td>Well-described, tested PR</td><td>Add daily sales report DAG with tests</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/138">#138</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+</tbody>
+</table>
+
+<h2>Notes</h2>
+<ul>
+<li><code>jev</code> is not in this lab because it needs a model API key. The other 22 gates ran as configured in <a href="https://github.com/vaquarkhan/aiv-airflow-bench/blob/main/.aiv/config.yaml">.aiv/config.yaml</a>.</li>
+<li><code>change-category</code> reports a finding on every PR but is not in the label list, so its trigger PR has no extra label by design.</li>
+<li>The <code>change-policy</code> clean PR also received <code>aiv:advisory</code> because the runner's ruff flagged import sorting (<code>I001</code>) on a long import line in the scenario. That finding is correct; the scenario, not the gate, caused it.</li>
+
+<li>Scenario source and expectations: <code>benchmarks/bench-lab/scenarios.py</code>. Raw results: <code>benchmarks/bench-lab/ci-results.json</code>.</li>
+</ul>
+
+<p><strong>More evidence:</strong> <a href="../benchmark/index.html">23-gate benchmarks (Iceberg and Airflow)</a> · <a href="../oss-discussions/index.html">OSS discussions mapped to AIV</a> · <a href="../gates/index.html">Gate reference</a></p>
+</main>
+<footer class="site">AIV Integrity Gate · Bench lab results are generated from GitHub Actions runs on public pull requests.</footer>
+</body>
+</html>

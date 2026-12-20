@@ -1,23 +1,407 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-13T14:31:06Z",
+  "generated_at": "2026-12-20T07:03:58Z",
   "tag": "VERIFIED",
-  "cli": "aiv-cli 3.0.0",
+  "cli": "aiv-cli 3.0.1 + calibration fixes (unreleased)",
+  "cli_note": "Files the calibration fixes cannot change keep their aiv-cli 3.0.0 result.",
+  "before_fixes_3_0_0": {
+    "blocked": 96,
+    "passed": 1776,
+    "unscored": 181,
+    "error": 45
+  },
+  "changed_files": [
+    {
+      "id": "ai-year-56936",
+      "url": "https://github.com/apache/airflow/pull/56936",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-57818",
+      "url": "https://github.com/apache/airflow/pull/57818",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "invariant.placeholder"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-58312",
+      "url": "https://github.com/apache/airflow/pull/58312",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-62509",
+      "url": "https://github.com/apache/airflow/pull/62509",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "invariant.placeholder"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-64545",
+      "url": "https://github.com/apache/airflow/pull/64545",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-66361",
+      "url": "https://github.com/apache/airflow/pull/66361",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-66362",
+      "url": "https://github.com/apache/airflow/pull/66362",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-66375",
+      "url": "https://github.com/apache/airflow/pull/66375",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-66380",
+      "url": "https://github.com/apache/airflow/pull/66380",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-66549",
+      "url": "https://github.com/apache/airflow/pull/66549",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-66721",
+      "url": "https://github.com/apache/airflow/pull/66721",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-66957",
+      "url": "https://github.com/apache/airflow/pull/66957",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-67984",
+      "url": "https://github.com/apache/airflow/pull/67984",
+      "before": "BLOCK",
+      "after": "BLOCK",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ]
+    },
+    {
+      "id": "ai-year-68418",
+      "url": "https://github.com/apache/airflow/pull/68418",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "invariant.placeholder"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-68847",
+      "url": "https://github.com/apache/airflow/pull/68847",
+      "before": "BLOCK",
+      "after": "BLOCK",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests",
+        "test-adequacy.missing-tests"
+      ],
+      "after_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests",
+        "test-adequacy.missing-tests"
+      ]
+    },
+    {
+      "id": "ai-year-68946",
+      "url": "https://github.com/apache/airflow/pull/68946",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "ai-year-70569",
+      "url": "https://github.com/apache/airflow/pull/70569",
+      "before": "BLOCK",
+      "after": "BLOCK",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": [
+        "test-adequacy.assertion-free-test"
+      ]
+    },
+    {
+      "id": "ai-year-72081",
+      "url": "https://github.com/apache/airflow/pull/72081",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "airflow-64545",
+      "url": "https://github.com/apache/airflow/pull/64545",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "airflow-65968",
+      "url": "https://github.com/apache/airflow/pull/65968",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "curl-19356",
+      "url": "https://github.com/curl/curl/pull/19356",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder",
+        "invariant.placeholder"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "curl-20084",
+      "url": "https://github.com/curl/curl/pull/20084",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "invariant.placeholder"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "curl-21486",
+      "url": "https://github.com/curl/curl/pull/21486",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "invariant.placeholder"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "curl-23427",
+      "url": "https://github.com/curl/curl/pull/23427",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "invariant.placeholder"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "flink-27238",
+      "url": "https://github.com/apache/flink/pull/27238",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "flink-27589",
+      "url": "https://github.com/apache/flink/pull/27589",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests",
+        "test-adequacy.missing-tests",
+        "test-adequacy.missing-tests"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "flink-29023",
+      "url": "https://github.com/apache/flink/pull/29023",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_rules": []
+    },
+    {
+      "id": "godot-115286",
+      "url": "https://github.com/godotengine/godot/pull/115286",
+      "before": "BLOCK",
+      "after": "PASS",
+      "before_rules": [
+        "invariant.placeholder"
+      ],
+      "after_rules": []
+    }
+  ],
   "source": "every stored prs/*.json file in the bench corpus",
   "policy": "all 23 gates enabled; hard findings are syntax, invariant, dependency, assertion-free tests, and security",
   "n_files": 2098,
   "n_unique_pull_requests": 2080,
-  "blocked": 96,
-  "passed": 1776,
+  "blocked": 71,
+  "passed": 1801,
   "unscored": 181,
   "errors": 45,
   "files_with_advisory": 1872,
-  "median_scored_ms": 40176,
+  "median_scored_ms": 40567,
   "by_folder": {
     "ai-year": {
       "n": 493,
-      "blocked": 38,
-      "passed": 415,
+      "blocked": 23,
+      "passed": 430,
       "unscored": 22
     },
     "cosmic": {
@@ -28,14 +412,14 @@
     },
     "curl": {
       "n": 249,
-      "blocked": 7,
-      "passed": 232,
+      "blocked": 3,
+      "passed": 236,
       "unscored": 10
     },
     "flink": {
       "n": 131,
-      "blocked": 9,
-      "passed": 100,
+      "blocked": 6,
+      "passed": 103,
       "unscored": 14
     },
     "ghostty": {
@@ -46,8 +430,8 @@
     },
     "godot": {
       "n": 191,
-      "blocked": 5,
-      "passed": 166,
+      "blocked": 4,
+      "passed": 167,
       "unscored": 20
     },
     "kafka": {
@@ -58,23 +442,23 @@
     },
     "airflow": {
       "n": 726,
-      "blocked": 30,
-      "passed": 582,
+      "blocked": 28,
+      "passed": 584,
       "unscored": 96
     }
   },
   "apache_airflow_files": {
     "n": 1219,
-    "blocked": 68,
-    "passed": 997,
+    "blocked": 51,
+    "passed": 1014,
     "unscored": 118
   },
   "primary_blocking_rules": {
-    "test-adequacy.assertion-free-test": 49,
-    "invariant.placeholder": 16,
-    "security.assigned-secret": 5,
+    "test-adequacy.assertion-free-test": 32,
     "dependency.unresolved-python-import": 8,
+    "security.assigned-secret": 5,
     "security.aws-key": 1,
+    "invariant.placeholder": 8,
     "dependency.unresolved-import": 3,
     "invariant.ai-provenance": 3,
     "syntax.parse": 8,
@@ -83,7 +467,7 @@
     "invariant.merge-conflict": 1
   },
   "advisory_gate_files": {
-    "test-adequacy": 624,
+    "test-adequacy": 631,
     "external": 74,
     "rules": 56,
     "review-effort": 1872,
@@ -119,15 +503,15 @@
     {
       "gate": "invariant",
       "scored": 1872,
-      "fired": 21,
-      "blocked": 21,
+      "fired": 13,
+      "blocked": 13,
       "advisory": 0,
       "skipped": 0,
-      "passed": 1851,
+      "passed": 1859,
       "top_rules": [
         {
           "rule": "invariant.placeholder",
-          "n": 33
+          "n": 9
         },
         {
           "rule": "invariant.ai-provenance",
@@ -171,11 +555,11 @@
     {
       "gate": "test-adequacy",
       "scored": 1872,
-      "fired": 673,
-      "blocked": 49,
-      "advisory": 624,
+      "fired": 663,
+      "blocked": 32,
+      "advisory": 631,
       "skipped": 1,
-      "passed": 1199,
+      "passed": 1209,
       "top_rules": [
         {
           "rule": "test-adequacy.missing-tests",
@@ -183,7 +567,7 @@
         },
         {
           "rule": "test-adequacy.assertion-free-test",
-          "n": 129
+          "n": 54
         },
         {
           "rule": "test-adequacy.unreferenced-change",

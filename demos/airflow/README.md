@@ -393,3 +393,5 @@ one is accused of using AI, and nothing is auto-closed.
 More: the cross-project tour is `demos/README.md`; the Airflow calibration method
 is `docs/AIRFLOW-TUTORIAL.md`; every gate explained one-by-one is
 `docs/HELLO-WORLD.md`.
+
+For 23-gate benchmark evidence on real PRs, see the [stored-patch 23-gate benchmark](../../docs/benchmark/index.html) (1,219 Apache Airflow files: 51 blocked, 1,014 passed, 118 unscored, 36 errors) and the [Apache Iceberg 1-year proof](../iceberg/proof-1yr/README.md) (3,767 PRs).

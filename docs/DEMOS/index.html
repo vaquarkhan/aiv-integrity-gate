@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demos: Airflow and Iceberg configs &amp; 23-gate proofs</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.6; color: #1b1f2a; background: #fff; }
+header.site { background: #1f3a93; color: #fff; }
+header.site .inner { max-width: 1080px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+header.site .brand { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 20px; color: #fff; text-decoration: none; }
+header.site .brand small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
+main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 60px; }
+h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.2; }
+h1 { font-size: 38px; margin: 10px 0 8px; }
+h2 { font-size: 26px; margin-top: 38px; border-bottom: 3px solid #d9480f; padding-bottom: 6px; }
+p.lede { font-size: 21px; color: #4b5160; }
+table { border-collapse: collapse; width: 100%; margin: 18px 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; }
+th, td { border: 1px solid #d7dce6; padding: 10px 12px; text-align: left; vertical-align: top; }
+th { background: #1f3a93; color: #fff; }
+tbody tr:nth-child(even) { background: #f4f6fb; }
+pre { background: #f4f6fb; border: 1px solid #d7dce6; border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.5; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 14px; background: #eef1f7; padding: 1px 5px; border-radius: 4px; }
+pre code { background: none; padding: 0; }
+.callout { border-left: 8px solid #d9480f; background: #fff7f1; padding: 14px 20px; margin: 22px 0; }
+a { color: #1f3a93; }
+footer.site { max-width: 1080px; margin: 0 auto; padding: 18px 24px 40px; color: #4b5160; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; border-top: 1px solid #d7dce6; }
+</style>
+<link rel="stylesheet" href="../assets/site.css?v=7">
+</head>
+<body>
+<script src="../assets/site-nav.js?v=4" data-depth="1" data-page="demos"></script>
+<header class="site"><div class="inner">
+<a class="brand" href="../index.html">AIV Integrity Gate<small>Demos &amp; 23-gate benchmark proofs</small></a>
+</div></header>
+
+<main>
+<h1>Demos: Airflow and Iceberg configs &amp; 23-gate proofs</h1>
+<p class="lede">Ready-to-use AIV policies you can copy straight into your repository, one-command offline sample runs, and real 23-gate benchmark proofs on Apache Iceberg and Apache Airflow.</p>
+
+<h2>1. Published 23-gate benchmark proofs</h2>
+<table>
+<thead>
+<tr><th>Project</th><th>Scope</th><th>Result</th><th>Links</th></tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Apache Iceberg</strong></td>
+<td>1-year PR history (3,767 PRs, all 23 gates)</td>
+<td>17 blocked, 3,541 passed, 171 unscored, 38 errors (closed-unmerged multi-smell rate 15.0% vs 7.2% merged)</td>
+<td><a href="../iceberg-proof/index.html">Iceberg 1-year report</a> · <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg/proof-1yr">demos/iceberg/proof-1yr</a> · <a href="../dashboard/index.html?source=iceberg">Dashboard</a></td>
+</tr>
+<tr>
+<td><strong>Apache Airflow &amp; multi-project</strong></td>
+<td>Stored-patch corpus (2,098 files; 1,219 Airflow, all 23 gates)</td>
+<td>71 blocked, 1,801 passed, 181 unscored, 45 errors (Airflow subset: 51 blocked, 1,014 passed)</td>
+<td><a href="../benchmark/index.html">23-gate benchmark</a> · <a href="../airflow-benchmark/index.html">Airflow walkthrough</a> · <a href="../dashboard/index.html?source=airflow">Dashboard</a></td>
+</tr>
+<tr>
+<td><strong>OSS discussions mapped to AIV</strong></td>
+<td>Public AI-PR discussions across Iceberg, Airflow, Ghostty, tldraw, Godot, curl, LLVM, Fedora, Matplotlib</td>
+<td>Side-by-side comparison of workarounds tried vs AIV gates</td>
+<td><a href="../oss-discussions/index.html">Open-source discussions compared with AIV</a></td>
+</tr>
+</tbody>
+</table>
+
+<h2>2. Ready-to-use demo configs (offline, 1 minute)</h2>
+<p>The full demo folder (configs, sample PRs, run scripts, and walkthroughs) lives in the repository under <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos"><code>demos/</code></a>:</p>
+<ul>
+<li><strong>Airflow (Python):</strong> <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow"><code>demos/airflow/</code></a> (Python-oriented config, Java-only gates off, <code>airflow</code> rule pack and ruff via <code>external</code> on)</li>
+<li><strong>Iceberg (Java, ASF):</strong> <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg"><code>demos/iceberg/</code></a> (Java-aware gates on, plus Apache <code>license-header</code> check and <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg/proof-1yr"><code>proof-1yr/</code></a>)</li>
+<li><strong>Public seed:</strong> <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/public-seed"><code>demos/public-seed/</code></a> (minimal two-file PASS/FAIL smoke check)</li>
+</ul>
+
+<div class="callout">
+<p><strong>Advisory by default.</strong> Every gate in these demos starts as <code>severity: warn</code>. Nothing blocks a merge until you promote a rule to <code>fail</code> after calibrating it on your own repository history. AIV never guesses who wrote the code and never auto-closes PRs.</p>
+</div>
+
+<h2>3. See it run</h2>
+<p>Download the published <code>3.0.1</code> jar from Maven Central, then run a demo:</p>
+<pre><code>curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.1/aiv-cli-3.0.1.jar"
+java -jar aiv-cli.jar --version
+AIV_JAR="$PWD/aiv-cli.jar" bash demos/airflow/run-demo.sh
+AIV_JAR="$PWD/aiv-cli.jar" bash demos/iceberg/run-demo.sh</code></pre>
+
+<p>On Windows PowerShell:</p>
+<pre><code>curl.exe -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.1/aiv-cli-3.0.1.jar"
+java -jar aiv-cli.jar --version
+.\demos\airflow\run-demo.ps1 -Jar (Resolve-Path aiv-cli.jar)
+.\demos\iceberg\run-demo.ps1 -Jar (Resolve-Path aiv-cli.jar)</code></pre>
+
+<h3>Airflow sample output</h3>
+<pre><code>Overall: PASS
+  invariant:       ADVISORY - AI edit-artifact / elision marker found in dags/demo_pipeline.py
+  deadcode:        ADVISORY - Commented-out code block (3 lines)
+  build-smell:     ADVISORY - Unpinned container base image on added line in Dockerfile
+  rules:           ADVISORY - dag_id 'demo_pipeline' matches the placeholder pattern
+  review-effort:   ADVISORY - fast-track (27 added lines across 2 files)
+  change-category: ADVISORY - source-change
+  pr-metadata:     ADVISORY - Title is too short
+  test-adequacy:   ADVISORY - Production file changed with no test</code></pre>
+
+<h3>Iceberg sample output</h3>
+<pre><code>Overall: PASS
+  license-header:  ADVISORY - Missing license header in new file .../SnapshotCleaner.java
+  invariant:       ADVISORY - AI edit-artifact / elision marker found
+  deadcode:        ADVISORY - Commented-out code block (5 lines)
+  change-category: ADVISORY - fix
+  review-effort:   ADVISORY - fast-track (20 added lines across 1 files)
+  pr-metadata:     ADVISORY - Title is too short
+  test-adequacy:   ADVISORY - Production file changed with no test</code></pre>
+
+<p><code>Overall: PASS</code> because everything is advisory. Each line is a reviewer cue, and full structured evidence is written to <code>demo-report.json</code>.</p>
+
+<p><strong>Next:</strong> <a href="../gates/index.html">Gates reference</a> · <a href="../benchmark/index.html">23-gate benchmarks</a> · <a href="../oss-discussions/index.html">OSS discussions mapped to AIV</a></p>
+</main>
+
+<footer class="site">
+AIV Integrity Gate · Offline demos and 23-gate benchmark proofs.
+</footer>
+</body>
+</html>

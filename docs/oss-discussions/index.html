@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open-source AI PR discussions, compared with AIV</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.6; color: #1b1f2a; background: #fff; }
+header.site { background: #1f3a93; color: #fff; }
+header.site .inner { max-width: 1120px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+header.site .brand { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 20px; color: #fff; text-decoration: none; }
+header.site .brand small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 60px; }
+h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.2; }
+h1 { font-size: 38px; margin: 10px 0 8px; }
+h2 { font-size: 26px; margin-top: 40px; border-bottom: 3px solid #d9480f; padding-bottom: 6px; }
+p.lede { font-size: 21px; color: #4b5160; }
+table { border-collapse: collapse; width: 100%; margin: 18px 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; }
+th, td { border: 1px solid #d7dce6; padding: 10px 12px; text-align: left; vertical-align: top; }
+th { background: #1f3a93; color: #fff; }
+tbody tr:nth-child(even) { background: #f4f6fb; }
+.callout { border-left: 8px solid #d9480f; background: #fff7f1; padding: 14px 20px; margin: 22px 0; }
+.callout.blue { border-left-color: #1f3a93; background: #f4f6fb; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 24px 0; }
+.kpi { background: #f4f6fb; border: 1px solid #d7dce6; border-top: 6px solid #1f3a93; border-radius: 10px; padding: 16px 18px; font-family: "Segoe UI", Arial, sans-serif; }
+.kpi .num { font-size: 30px; font-weight: 800; line-height: 1.1; }
+.kpi .lbl { font-size: 14px; color: #4b5160; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 14px; background: #eef1f7; padding: 1px 5px; border-radius: 4px; }
+a { color: #1f3a93; }
+.tag { display: inline-block; font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #e8eefc; color: #1f3a93; margin: 1px 2px 1px 0; }
+.good { color: #047857; font-weight: 700; }
+.gap { color: #b45309; font-weight: 700; }
+footer.site { max-width: 1120px; margin: 0 auto; padding: 18px 24px 40px; color: #4b5160; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; border-top: 1px solid #d7dce6; }
+</style>
+<link rel="stylesheet" href="../assets/site.css?v=7">
+</head>
+<body>
+<script src="../assets/site-nav.js?v=4" data-depth="1" data-page="results"></script>
+<header class="site"><div class="inner">
+<a class="brand" href="../index.html">AIV Integrity Gate<small>Open-source PR discussions, compared with AIV</small></a>
+</div></header>
+
+<main>
+<h1>Open-source AI PR discussions, compared with AIV</h1>
+<p class="lede">Major open-source projects have discussed the same review-load problem in public and tried different workarounds: disclosure checkboxes, PR templates, per-user caps, vouch lists, bans, and closing external PRs. This page shows what each approach solves, what it costs, and where AIV fits. AIV covers the mechanical part of review. It does not replace the policy choices these projects are making.</p>
+
+<div class="callout blue">
+<h3>What AIV does (and does not do)</h3>
+<p>AIV is deterministic and runs no model. It checks objective, file-and-line facts in the diff and PR body, applies neutral labels, and sorts the review queue. It does <strong>not</strong> detect whether a human or an AI wrote a change, does <strong>not</strong> close or draft PRs, does <strong>not</strong> cap how many PRs one person can open, and does <strong>not</strong> maintain allowlists or vouch lists.</p>
+</div>
+
+<h2>Measured on real history</h2>
+<div class="kpis">
+<div class="kpi"><div class="num">3,767</div><div class="lbl">Apache Iceberg PRs scored over one year (all 23 gates)</div></div>
+<div class="kpi"><div class="num">15.0% vs 7.2%</div><div class="lbl">Multi-smell rate, closed-unmerged vs merged (about 2.1x)</div></div>
+<div class="kpi"><div class="num">0.7% vs 0.3%</div><div class="lbl">Hard-block rate, closed-unmerged vs merged (8 vs 5 PRs)</div></div>
+<div class="kpi"><div class="num">85 to 17</div><div class="lbl">Blocks before and after calibration fixes from this test</div></div>
+</div>
+<p class="muted">These numbers show that the signal separates past outcomes. They do not measure reviewer hours saved, and we have not yet run a timed pilot.</p>
+
+<h2>What each project tried, and how AIV compares</h2>
+<table>
+<thead>
+<tr>
+<th>What they tried</th>
+<th>Who (public source)</th>
+<th>What it solves</th>
+<th>What it costs or misses</th>
+<th>AIV equivalent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AI-use disclosure checkbox or trailer</strong></td>
+<td>Airflow (<a href="https://github.com/apache/airflow/blob/main/.github/PULL_REQUEST_TEMPLATE.md">PR template</a>), Iceberg (<a href="https://lists.apache.org/thread/tj5spv4w2xzbommyqrqvf5347y024h47">dev list</a>), Matplotlib (<a href="https://github.com/matplotlib/matplotlib/issues/30848">#30848</a>), LLVM and Fedora (<code>Assisted-by:</code>), Ghostty (<a href="https://codenote.net/en/posts/oss-ai-slop-contribution-policy-shift/">policy timeline</a>)</td>
+<td>Tells reviewers the tool was used, so they can calibrate.</td>
+<td>Self-reported. Matplotlib's discussion noted that the checkboxes get ticked whether or not the claim is true.</td>
+<td><span class="gap">Partial.</span> <code>pr-metadata</code> checks that the disclosure marker is present in the PR body. It does not detect AI use and does not verify trailers.</td>
+</tr>
+<tr>
+<td><strong>PR template with verification questions</strong></td>
+<td>Iceberg (<a href="https://github.com/apache/iceberg/pull/19382">PR #19382</a>), Airflow (quality criteria in <a href="https://github.com/apache/airflow/blob/main/contributing-docs/05_pull_requests.rst">05_pull_requests.rst</a>)</td>
+<td>Forces the author to state the problem, who hits it, and what was run.</td>
+<td>Boilerplate can fill every field. Iceberg contributors asked for proof, such as "does the new test fail without the fix?", which a template cannot check.</td>
+<td><span class="good">Yes for presence and substance.</span> <code>pr-metadata</code> checks title and body substance and template use. <span class="gap">It cannot judge whether the reasoning is right.</span></td>
+</tr>
+<tr>
+<td><strong>Quality bar before review (draft conversion)</strong></td>
+<td>Airflow (<a href="https://github.com/apache/airflow/blob/main/contributing-docs/05_pull_requests.rst">quality criteria</a>): PRs that fail the bar are converted to draft by project tooling</td>
+<td>Stops low-effort PRs from entering the maintainer queue.</td>
+<td>Needs automation that acts on PRs, which carries its own risk of false drafts.</td>
+<td><span class="gap">Not shipped.</span> AIV labels and orders PRs. Live close and draft are not planned. The maintainer decides.</td>
+</tr>
+<tr>
+<td><strong>Per-user open-PR cap (3 to 5, with a bypass list)</strong></td>
+<td>Iceberg dev list, Dec 2026 (<a href="https://lists.apache.org/thread/tj5spv4w2xzbommyqrqvf5347y024h47">thread</a>)</td>
+<td>Stops one person from flooding the queue.</td>
+<td>Hurts honest contributors. A reviewer on the thread said the cap barely changes total review load, because most authors have only 1 or 2 PRs open.</td>
+<td><span class="gap">Not a feature.</span> AIV sorts the queue by effort and findings, so review load is visible per PR, but it does not limit how many PRs a person opens.</td>
+</tr>
+<tr>
+<td><strong>Vouch list or allowlist for new contributors</strong></td>
+<td>Ghostty (Vouch Request system, Feb 2026), Godot (contributors with three or fewer merged PRs need permission for large changes)</td>
+<td>Trust per person, so reviewers know who they are dealing with.</td>
+<td>Excludes newcomers unless someone vouches for them. Requires a maintainer to keep the list current.</td>
+<td><span class="gap">Not a feature.</span> AIV is per PR and does not track people. <code>review-effort</code> and <code>change-category</code> can route large changes to a human, but the rule is yours to set.</td>
+</tr>
+<tr>
+<td><strong>Auto-close external PRs</strong></td>
+<td>tldraw (<a href="https://github.com/tldraw/tldraw/issues/7695">#7695</a>)</td>
+<td>Removes the queue load entirely.</td>
+<td>Ends outside contributions, including good ones.</td>
+<td><span class="gap">Not a feature.</span> AIV never closes anything. The <code>aiv:findings</code> label and the findings list are the only outputs.</td>
+</tr>
+<tr>
+<td><strong>Ban AI-authored code</strong></td>
+<td>Gentoo (2024), Godot (Jun 2026)</td>
+<td>A clear rule that is easy to state.</td>
+<td>Hard to enforce, since nothing reliable detects authorship. AIV does not detect authorship either.</td>
+<td><span class="gap">Not applicable.</span> AIV checks the diff, not the author.</td>
+</tr>
+<tr>
+<td><strong>Human-in-the-loop with human-written PR text</strong></td>
+<td>LLVM (<a href="https://llvm.org/docs/AIToolPolicy.html">AI Tool Use Policy</a>): PR descriptions must be human-written, and autonomous agents that post without approval are banned</td>
+<td>Makes the author explain the change in their own words.</td>
+<td>Cannot be checked by a tool. "Human-written" is a claim about the process.</td>
+<td><span class="gap">Not checkable.</span> <code>pr-metadata</code> checks that the body has substance. It does not check who wrote it.</td>
+</tr>
+<tr>
+<td><strong>CI-first gating before human time</strong></td>
+<td>curl (<a href="https://openresource.dev/articles/ai-slop-contribution-policy/">summary</a>): PRs do not reach a human until 200 CI jobs pass</td>
+<td>Human time goes only to PRs that pass automated checks.</td>
+<td>Depends on having a deep CI suite. Tests alone miss missing assertions and placeholder text.</td>
+<td><span class="good">Yes, as a CI step.</span> AIV runs deterministic gates on the diff and adds findings to the PR. The <code>security</code> gate is off by default, so turn it on for this use.</td>
+</tr>
+<tr>
+<td><strong>Gate on linters and scanners</strong></td>
+<td>Airflow (ruff, pre-commit), curl (CI jobs)</td>
+<td>Catches style and secret issues automatically.</td>
+<td>Each tool reports separately, so reviewers read several outputs.</td>
+<td><span class="good">Yes.</span> The <code>external</code> gate runs ruff, semgrep, and gitleaks, and folds SARIF into one receipt.</td>
+</tr>
+</tbody>
+</table>
+
+<h2>Where AIV maps to what reviewers already check</h2>
+<table>
+<thead>
+<tr>
+<th>Reviewer concern</th>
+<th>AIV gate</th>
+<th>What it reports</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>Assertion-free or missing tests</td><td><code>test-adequacy</code></td><td>Assertion-free added tests (hard), and production changes with no test (advisory). Calibrated on Iceberg.</td></tr>
+<tr><td>Parse errors, merge-conflict markers, AI elisions such as <code>// ... existing code ...</code></td><td><code>syntax</code>, <code>invariant</code></td><td>Hard blocks on added lines.</td></tr>
+<tr><td>Hardcoded secrets or private keys</td><td><code>security</code> (off by default)</td><td>Hard block on added lines.</td></tr>
+<tr><td>Imports not in the project manifest</td><td><code>dependency</code>, <code>package-existence</code></td><td>Hard block for imports; advisory for unverified new packages.</td></tr>
+<tr><td>Missing or thin PR description, template not used, AI-disclosure marker absent</td><td><code>pr-metadata</code> (off by default)</td><td>Advisory findings on title and body substance.</td></tr>
+<tr><td>Low-information or duplicated code</td><td><code>density</code>, <code>duplication</code></td><td>Advisory findings for each file or block.</td></tr>
+<tr><td>Project design rules (forbidden or required calls)</td><td><code>design</code></td><td>Advisory findings.</td></tr>
+<tr><td>One change touching too many unrelated areas</td><td><code>cohesion</code>, <code>tangled-change</code> (off by default)</td><td>Advisory "split this PR" prompt.</td></tr>
+<tr><td>How much review time a PR needs</td><td><code>review-effort</code> (off by default)</td><td>Fast-track, standard, or high-effort band, used to order the queue.</td></tr>
+<tr><td>Whether the PR category is worth review</td><td><code>change-category</code> (off by default)</td><td>Category label, set against your own policy.</td></tr>
+</tbody>
+</table>
+<p class="muted">The gate table and defaults are in the <a href="../gates/index.html">Gates</a> page. Some gates are off by default, so set them explicitly in your policy.</p>
+
+<h2>Benefits for reviewers</h2>
+<div class="callout">
+<ul>
+<li><strong>Less mechanical review.</strong> Reviewers stop checking for conflict markers, placeholders, missing assertions, and unresolved imports by hand. Each finding points to a file and line.</li>
+<li><strong>A sorted queue.</strong> Labels for effort, category, and findings let reviewers start with the PRs that need judgment, and send the rest to fast-track.</li>
+<li><strong>No accusations.</strong> Labels describe evidence in the diff. AIV never guesses who wrote the change, so there is no authorship debate to have.</li>
+<li><strong>No auto-close.</strong> Maintainers keep every decision. Nothing is closed or drafted by AIV.</li>
+<li><strong>Advisory first.</strong> Every gate starts as advisory. A rule becomes blocking only after you calibrate it on your own history, which is what the Iceberg test did.</li>
+</ul>
+</div>
+
+<h2>What AIV does not solve</h2>
+<div class="callout">
+<p>The projects above hit two different problems. <strong>Mechanical noise</strong> (missing tests, broken syntax, boilerplate descriptions, bundled edits) is what AIV checks. <strong>Product judgment</strong> is what stays with maintainers, such as Iceberg's question, "is this edge-case fix worth maintaining?"</p>
+<p>AIV also cannot replace policy: whether to cap PRs per person, whether to ban AI-authored code, or whether to accept newcomers. Those decisions still belong to each project.</p>
+</div>
+
+<p><strong>Validate the evidence:</strong> <a href="../benchmark/index.html">23-gate benchmarks (Iceberg and Airflow)</a> · <a href="../iceberg-proof/index.html">Apache Iceberg 1-year report</a> · <a href="../gates/index.html">Gate reference</a> · <a href="../dashboard/index.html">Interactive dashboard</a></p>
+</main>
+
+<footer class="site">
+AIV Integrity Gate · Each claim links to a public project discussion, policy, or PR. Policies change, so check the linked source before relying on a row.
+</footer>
+</body>
+</html>

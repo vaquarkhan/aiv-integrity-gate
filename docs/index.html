@@ -458,8 +458,9 @@
       <h2>Measured results live on their own page</h2>
       <p class="aiv-read">
         The homepage explains the product. The numbers are on the benchmark page, so a reader can see the method and every blocked file.
-        The current 23-gate run scored <strong>2,098</strong> stored patch files with <code>aiv-cli 3.0.0</code>:
-        <strong>96</strong> blocked, <strong>1,776</strong> passed, <strong>181</strong> unscored, and <strong>45</strong> errors.
+        The current 23-gate run scored <strong>2,098</strong> stored patch files with <code>aiv-cli 3.0.1</code> plus the calibration fixes:
+        <strong>71</strong> blocked, <strong>1,801</strong> passed, <strong>181</strong> unscored, and <strong>45</strong> errors.
+        Before the fixes, <code>aiv-cli 3.0.0</code> blocked 96; the benchmark page lists every file that changed.
         A block is a hard finding. It is not a label that the pull request is AI slop.
       </p>
       <p class="aiv-read">
@@ -469,6 +470,8 @@
       <div class="aiv-ctas">
         <a class="aiv-btn primary" href="iceberg-proof/">Open the Iceberg 1-year report</a>
         <a class="aiv-btn" href="benchmark/index.html">Open the measured results</a>
+        <a class="aiv-btn" href="oss-discussions/index.html">OSS discussions mapped to AIV</a>
+        <a class="aiv-btn" href="bench-lab/index.html">Live bench lab: 46 PRs, labels and blocks</a>
         <a class="aiv-btn" href="airflow-benchmark/index.html">Read the walkthrough</a>
         <a class="aiv-btn" href="data/full-stored-patch-latest.json">Open the receipt</a>
       </div>

@@ -115,18 +115,18 @@ suite has enough positives to clear the 75 percent target with statistical confi
 <tr><td>Share of all real AI slop caught</td><td class="num"><strong>unknown</strong></td><td>not measurable from this corpus</td></tr>
 <tr><td>Stored patch added line marker rate</td><td class="num">0.180%</td><td><code>results/professional-benchmark-latest.json</code></td></tr>
 <tr><td>Executed cases across small designed suites</td><td class="num">55</td><td>sum of the three suites above — not the full corpus</td></tr>
-<tr><td>Full stored-patch run (separate)</td><td class="num">2,098 files · 96 blocked</td><td><code>docs/data/full-stored-patch-latest.json</code></td></tr>
+<tr><td>Full stored-patch run (separate)</td><td class="num">2,098 files · 71 blocked</td><td><code>docs/data/full-stored-patch-latest.json</code></td></tr>
 </tbody></table>
 <div class="callout navy">
 <h3>Two different results</h3>
 <p>The matrices and 55-case row above are designed fixture / structural / selected suites.
-The full end-to-end run scored every stored <code>prs/*.json</code> file with aiv-cli 3.0.0 and all 23 gates: 2,098 files, 96 blocked, 1,776 passed, 181 unscored, 45 errors.
+The full end-to-end run scored every stored <code>prs/*.json</code> file with aiv-cli 3.0.1 plus the calibration fixes and all 23 gates: 2,098 files, 71 blocked, 1,801 passed, 181 unscored, 45 errors. aiv-cli 3.0.0 blocked 96 of the same files.
 Do not treat 35/35 or 38/38 as the full-corpus catch rate. Open the
 <a href="../benchmark/index.html">measured full stored-patch run</a>.</p>
 </div>
 <div class="callout">
 <h3>Executive verdict</h3>
-<p>AIV met the 75 percent point target on each small designed objective suite; the separate full stored-patch run blocked 96 of 2,098 files; broad real-world AI-slop recall remains unmeasured.</p>
+<p>AIV met the 75 percent point target on each small designed objective suite; the separate full stored-patch run blocked 71 of 2,098 files; broad real-world AI-slop recall remains unmeasured.</p>
 </div>
 <p>Next: <a href="value.html">why this matters for a project trying to avoid AI slop</a>.</p>
 

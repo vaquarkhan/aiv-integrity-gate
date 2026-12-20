@@ -17,11 +17,11 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(os.environ.get("AIV_BENCH_DIR") or Path(__file__).resolve().parent).resolve()
 INDEX_PATH = HERE / "index.json"
 PRS_DIR = HERE / "prs"
-REPO = "apache/iceberg"
-SINCE = os.environ.get("ICEBERG_SINCE", "2025-12-18T00:00:00Z")
+REPO = os.environ.get("AIV_BENCH_REPO", "apache/iceberg")
+SINCE = os.environ.get("AIV_BENCH_SINCE") or os.environ.get("ICEBERG_SINCE", "2025-12-18T00:00:00Z")
 WORKERS = int(os.environ.get("ICEBERG_FETCH_WORKERS", "8") or "8")
 LIMIT = int(os.environ.get("ICEBERG_FETCH_LIMIT", "0") or "0")
 

@@ -19,7 +19,8 @@ from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+SCRIPTS = Path(__file__).resolve().parent
+HERE = Path(os.environ.get("AIV_BENCH_DIR") or SCRIPTS).resolve()
 ROWS = HERE / "results" / "rows.jsonl"
 PRS = HERE / "prs"
 INDEX = HERE / "index.json"
@@ -31,7 +32,7 @@ REBUILD_SECONDS = int(os.environ.get("AIV_REPORT_REBUILD_SECONDS", "90"))
 def rebuild_loop() -> None:
     while True:
         try:
-            subprocess.run([sys.executable, str(HERE / "make_report.py")], capture_output=True, timeout=600)
+            subprocess.run([sys.executable, str(SCRIPTS / "make_report.py")], capture_output=True, timeout=600)
         except Exception as e:  # keep serving the last good report
             print(f"report rebuild failed: {e}", flush=True)
         time.sleep(REBUILD_SECONDS)
@@ -62,7 +63,7 @@ GATES_23 = [
     ("jev", "warn"),
 ]
 
-PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>AIV Iceberg 1-year run (23 gates)</title>
+PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>AIV benchmark run (23 gates)</title>
 <style>
 body{font-family:Segoe UI,Arial,sans-serif;margin:24px;background:#0f1115;color:#e6e6e6}
 h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:22px 0 8px}
@@ -77,7 +78,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #262b36}
 th{color:#8b93a1;font-weight:500} .blk{color:#ff7b72} .ok{color:#4caf7a} .warn{color:#e3b341} .muted{color:#8b93a1}
 a{color:#79c0ff}
 </style></head><body>
-<h1>AIV on apache/iceberg: 1-year run (all 23 gates)</h1>
+<h1>AIV benchmark run (all 23 gates)</h1>
 <div class="sub" id="ts">loading...</div>
 <div class="grid" id="cards"></div>
 <div>Scored progress</div><div class="bar"><div id="bar" style="width:0%"></div></div>

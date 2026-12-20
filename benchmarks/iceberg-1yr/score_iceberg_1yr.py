@@ -25,8 +25,9 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(os.environ.get("AIV_BENCH_DIR") or Path(__file__).resolve().parent).resolve()
+BENCH_REPO = os.environ.get("AIV_BENCH_REPO", "apache/iceberg")
 REPO_GIT = HERE / "repo.git"
 PRS_DIR = HERE / "prs"
 POLICY_DIR = ROOT / "benchmarks" / "industry-e2e" / "policy-23"
@@ -272,7 +273,7 @@ def write_summary(rows: list[dict]) -> None:
 
     summary = {
         "cli": "aiv-cli 3.0.1",
-        "repo": "apache/iceberg",
+        "repo": BENCH_REPO,
         "total_rows": len(rows),
         "by_status": dict(by_status),
         "by_outcome": {k: dict(v) for k, v in by_outcome.items()},

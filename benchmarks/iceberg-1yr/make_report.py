@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
-"""Build the PMC-ready Iceberg 1-year proof report from results/rows.jsonl + index.json.
+"""Build the PMC-ready proof report from results/rows.jsonl + index.json.
 
-Outputs:
-  benchmarks/iceberg-1yr/results/report.md
-  benchmarks/iceberg-1yr/results/report.html   (interactive 7-tab browser report)
-  benchmarks/iceberg-1yr/results/proof.json
-  benchmarks/iceberg-1yr/results/per_pr_verdicts.csv
+Defaults to the Iceberg 1-year run in this folder. Set AIV_BENCH_DIR, AIV_BENCH_REPO, AIV_BENCH_PROJECT,
+AIV_BENCH_PERIOD and AIV_BENCH_PAGES_SLUG to build the same report for another repository.
+
+Outputs (under <bench dir>/results/): report.md, report.html, proof.json, per_pr_verdicts.csv, calibration.json
 """
 from __future__ import annotations
 
 import csv
 import html
 import json
+import os
 import re
 import statistics
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(os.environ.get("AIV_BENCH_DIR") or Path(__file__).resolve().parent).resolve()
+REPO = os.environ.get("AIV_BENCH_REPO", "apache/iceberg")
+PROJECT = os.environ.get("AIV_BENCH_PROJECT", "Apache Iceberg")
+PERIOD = os.environ.get("AIV_BENCH_PERIOD", "1-Year")
+PAGES_URL = "https://vaquarkhan.github.io/aiv-integrity-gate/" + os.environ.get("AIV_BENCH_PAGES_SLUG", "iceberg-proof") + "/"
+REPORT_TITLE = f"AIV Integrity Gate: {PROJECT} {PERIOD} Proof Report"
 ROWS = HERE / "results" / "rows.jsonl"
 INDEX = HERE / "index.json"
 REPORT_MD = HERE / "results" / "report.md"
@@ -44,6 +49,10 @@ CALIBRATION_FIXES = [
     ("bench harness", "GitHub REST <code>patch</code> renders Java <code>\\u0000</code> as <code>\\^@</code>, so applied files did not parse",
      "Map caret notation back to <code>\\uXXXX</code> before applying the patch", "18604"),
 ]
+if (HERE / "calibration_fixes.json").is_file():
+    CALIBRATION_FIXES = [tuple(x) for x in json.loads((HERE / "calibration_fixes.json").read_text(encoding="utf-8"))]
+elif REPO != "apache/iceberg":
+    CALIBRATION_FIXES = []
 
 SOFT_IN_HARD_GATE = {
     "test-adequacy.missing-tests", "test-adequacy.unreferenced-change", "test-adequacy.uncovered-change",
@@ -338,6 +347,8 @@ def main() -> int:
     rows = [split_rules(json.loads(l)) for l in ROWS.read_text(encoding="utf-8").splitlines() if l.strip()]
     index_list = json.loads(INDEX.read_text(encoding="utf-8")) if INDEX.is_file() else []
     meta_by_num = {int(p["number"]): p for p in index_list}
+    created = sorted((p.get("created_at") or "")[:10] for p in index_list if p.get("created_at"))
+    window_from, window_to = (created[0], created[-1]) if created else ("?", "?")
     outcomes = ["merged", "closed_unmerged", "open"]
 
     human_rows = [r for r in rows if not is_bot(r.get("author", ""))]
@@ -459,8 +470,8 @@ def main() -> int:
         "cli": CLI_LABEL,
         "calibration": {k: v for k, v in (calib or {}).items() if k != "changed_prs"} or None,
         "calibration_changed_pr_count": len((calib or {}).get("changed_prs") or []),
-        "repo": "apache/iceberg",
-        "window": "PRs created 2025-12-18 to 2026-12-18",
+        "repo": REPO,
+        "window": f"PRs created {window_from} to {window_to}",
         "prs_in_window": len(index_list),
         "rows": len(rows),
         "bot_rows": len(bot_rows),
@@ -482,11 +493,11 @@ def main() -> int:
 
     # Markdown report
     L: list[str] = [
-        "# AIV Integrity Gate: 1-Year Apache Iceberg PR Proof Report",
+        f"# {REPORT_TITLE}",
         "",
         f"- **Tool:** `{CLI_LABEL}` (23-gate policy `benchmarks/industry-e2e/policy-23`, deterministic offline, zero LLM calls)",
-        f"- **Corpus:** `apache/iceberg` PRs created `2025-12-18` to `2026-12-18` ({len(index_list):,} in window, {len(rows):,} processed: {len(human_rows):,} human, {len(bot_rows):,} automated bot)",
-        "- **Interactive report (click any PR to check it on GitHub):** https://vaquarkhan.github.io/aiv-integrity-gate/iceberg-proof/",
+        f"- **Corpus:** `{REPO}` PRs created `{window_from}` to `{window_to}` ({len(index_list):,} in window, {len(rows):,} processed: {len(human_rows):,} human, {len(bot_rows):,} automated bot)",
+        f"- **Interactive report (click any PR to check it on GitHub):** {PAGES_URL}",
         "- **Full per-PR CSV:** `per_pr_verdicts.csv` (next to this file)",
         "",
         "## 1. Executive Summary (Human PRs, Bots Isolated)",
@@ -546,7 +557,7 @@ def main() -> int:
         ]
         for area, problem, fix, pr in CALIBRATION_FIXES:
             strip = lambda s: re.sub(r"</?code>", "`", s)  # noqa: E731
-            L.append(f"| {area} | {strip(problem)} | {strip(fix)} | [#{pr}](https://github.com/apache/iceberg/pull/{pr}) |")
+            L.append(f"| {area} | {strip(problem)} | {strip(fix)} | [#{pr}](https://github.com/{REPO}/pull/{pr}) |")
         L += ["", f"Every PR whose verdict changed ({len(calib['changed_prs'])}) is listed in `calibration.json`."]
     REPORT_MD.write_text("\n".join(L) + "\n", encoding="utf-8")
 
@@ -658,7 +669,7 @@ def main() -> int:
         changed = calib["changed_prs"]
         fix_rows = "".join(
             f"<tr><td>{html.escape(area)}</td><td>{problem}</td><td>{fix}</td>"
-            f"<td><a href='https://github.com/apache/iceberg/pull/{pr}' target='_blank'>#{pr}</a></td></tr>"
+            f"<td><a href='https://github.com/{REPO}/pull/{pr}' target='_blank'>#{pr}</a></td></tr>"
             for area, problem, fix, pr in CALIBRATION_FIXES
         )
         changed_links = " ".join(
@@ -680,7 +691,7 @@ def main() -> int:
 
     data_json = json.dumps(client_rows, separators=(",", ":"))
     REPORT_HTML.write_text(
-        f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AIV Integrity Gate: Apache Iceberg 1-Year Proof Report</title>
+        f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{REPORT_TITLE}</title>
 <style>
 *{{box-sizing:border-box}}
 body{{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#0d1117;color:#e6edf3;line-height:1.45}}
@@ -714,7 +725,7 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
 .chart h3{{margin:0 0 4px;font-size:15px}}
 </style></head><body>
 <header>
-  <h1>AIV Integrity Gate: Apache Iceberg 1-Year Proof Report</h1>
+  <h1>{REPORT_TITLE}</h1>
   <div class="sub">{CLI_LABEL} · 23-gate deterministic offline run (zero LLM calls) · <b>{len(rows):,} of {len(index_list):,} PRs in the window processed</b> ({len(human_rows):,} human, {len(bot_rows):,} bot) · built {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} · <span id="live"></span> · Click any #PR to verify on GitHub · Data: <a href="proof.json">proof.json</a>, <a href="per_pr_verdicts.csv">per_pr_verdicts.csv</a>, <a href="calibration.json">calibration.json</a></div>
   <div class="bar" style="height:6px;background:#21262d;border-radius:3px;margin-top:8px"><div style="height:100%;width:{(100.0 * len(rows) / len(index_list)) if index_list else 0:.1f}%;background:#3fb950;border-radius:3px"></div></div>
 </header>
@@ -765,7 +776,7 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
       1) On every PR, AIV runs 23 deterministic gates offline. <code>aiv triage readiness</code> turns the findings into one of these labels: <span class="pill ready">aiv:review-ready</span>, <span class="pill fix">aiv:needs-fix</span>, <span class="pill warn">aiv:needs-tests</span>, <span class="pill warn">aiv:needs-intent</span>, <span class="pill warn">aiv:needs-issue</span>. <code>aiv triage apply --approve-labels</code> writes them to the PR; nothing is closed, drafted, or merged.<br>
       2) The <code>review-effort</code> gate adds a fast-track / standard / high-effort finding (a finding in the report, not a label). With <code>--label-review-tier</code>, the action can also add <code>aiv:review-none</code> / <code>lite</code> / <code>balanced</code>; that tier text was not stored in this run, so it is not shown.<br>
       3) Committers start from <span class="pill ready">aiv:review-ready</span> and send <span class="pill warn">needs-*</span> PRs back to the author, instead of spending first-pass review finding missing tests, assertion-free tests, or missing verification notes.<br>
-      <span class="muted">Labels shown in this report are what AIV would apply. AIV did not touch any Iceberg PR during this run.</span>
+      <span class="muted">Labels shown in this report are what AIV would apply. AIV did not touch any {PROJECT} PR during this run.</span>
     </div>
     <h2>Reviewer-Time Sensitivity (Parameterized: plug in your own minutes/PR)</h2>
     <table><thead><tr><th>Scope (Human closed-unmerged PRs flagged at open time)</th><th>PRs</th><th>@ 5 min/PR</th><th>@ 10 min/PR</th><th>@ 15 min/PR</th></tr></thead><tbody>
