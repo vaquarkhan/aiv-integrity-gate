@@ -112,9 +112,10 @@ def slop_section(rows: list[dict]) -> str:
                     f'{cell(r, None)}{copilot_cell(r)}</tr>')
     copilot_note = (f"Copilot reviewed {reviewed} of {len(rows)} PRs and left inline comments on {commented} of "
                     f"{len(slop)} slop PRs." if reviewed else
-                    "Copilot code review was requested on every PR but no review has been posted yet, so the "
-                    "Copilot column is empty. GitHub runs it only when the requesting account has Copilot code "
-                    "review and AI credits.")
+                    "The bench workflow requests Copilot code review on every PR, but no review has been posted. "
+                    "The PRs are opened from an account without Copilot code review access (GitHub's Free plan "
+                    "does not include pull request review), so GitHub skips the request. The column fills in "
+                    "automatically once a Copilot-licensed author opens the PRs.")
     return f"""
 <h2 id="ai-slop">AI slop round: AIV next to Copilot code review</h2>
 <p>{len(slop)} PRs in the shapes reviewers complain about, and {len(good)} well-prepared PRs. Two slop PRs are
