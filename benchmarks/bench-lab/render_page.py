@@ -116,7 +116,7 @@ def slop_section(rows: list[dict]) -> str:
                     "Copilot column is empty. GitHub runs it only when the requesting account has Copilot code "
                     "review and AI credits.")
     return f"""
-<h2>AI slop round: AIV next to Copilot code review</h2>
+<h2 id="ai-slop">AI slop round: AIV next to Copilot code review</h2>
 <p>{len(slop)} PRs in the shapes reviewers complain about, and {len(good)} well-prepared PRs. Two slop PRs are
 deliberately outside AIV's scope (a test that compares a value with itself, and a logic bug) to show where a
 model-based reviewer is the right tool.</p>
@@ -208,6 +208,7 @@ def main():
 <p><strong>How to read the labels.</strong> <span class="tag findings">aiv:slop-signals</span> means a hard gate found an objective defect and the check failed. <span class="tag advisory">aiv:advisory</span> means an advisory gate found something a reviewer should look at; the check still passes. <span class="tag">aiv:review-lite</span> and <span class="tag">aiv:review-balanced</span> are the routing tier, based on size and risk. Labels describe evidence in the diff. They do not say who or what wrote the change.</p>
 </div>
 
+{slop_section(slop_rows)}
 <h2>Per-gate results</h2>
 <p>Each cell links to the pull request and shows the verdict, the labels AIV applied, and the rules this gate reported.</p>
 <table>
@@ -225,7 +226,6 @@ def main():
 </tbody>
 </table>
 
-{slop_section(slop_rows)}
 <h2>Notes</h2>
 <ul>
 <li><code>jev</code> is not in this lab because it needs a model API key. The other 22 gates ran as configured in <a href="{REPO}/blob/main/.aiv/config.yaml">.aiv/config.yaml</a>.</li>
