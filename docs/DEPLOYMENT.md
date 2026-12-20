@@ -184,6 +184,8 @@ Choose retention/access control based on the paths/messages/metadata your record
 - [ ] `.aiv/` is committed to the primary branch
 - [ ] CI fetches complete base history/ref
 - [ ] strict CI uses `--require-trusted-config`
+- [ ] the AIV check is required in branch protection or a ruleset (AIV cannot block when the check is optional or its workflow is removed)
+- [ ] `build-smell` is enabled if CI weakening (`|| true`, `continue-on-error`, removed test steps) should be reported
 - [ ] external gate tools are pinned/installed
 - [ ] registry/model dependencies are intentional
 - [ ] JSON/SARIF artifacts are retained as needed

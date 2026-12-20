@@ -30,7 +30,7 @@ public final class TriageReadinessCommand {
             "policy.missing-verification-note", "pr-metadata");
     private static final Set<String> TESTS = Set.of(
             "test-adequacy.missing-tests", "test-adequacy.unreferenced-change", "test-adequacy.uncovered-change",
-            "policy.untested-source-change");
+            "test-adequacy.weakened-test", "policy.untested-source-change");
     private static final Set<String> ISSUE = Set.of("policy.external-unlinked-source-change");
 
     private TriageReadinessCommand() {

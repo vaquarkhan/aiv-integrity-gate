@@ -72,6 +72,14 @@ class TriageLiveCommandsTest {
         assertEquals(List.of("aiv:review-ready"), clean.get("labels"));
         assertEquals(true, clean.get("review_ready"));
 
+        Files.writeString(input, "{\"gates\":[{\"id\":\"test-adequacy\",\"blocks_ci\":false,"
+                + "\"findings\":[{\"rule_id\":\"test-adequacy.weakened-test\"}]}]}");
+        assertEquals(0, TriageReadinessCommand.run(new String[]{"readiness", "--input", input.toString(),
+                "--output-json", dir.resolve("weakened.json").toString()}));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> weakened = (Map<String, Object>) JsonLite.parse(Files.readString(dir.resolve("weakened.json")));
+        assertEquals(List.of("aiv:needs-tests"), weakened.get("labels"));
+
         Files.writeString(input, "{\"gates\":[\"nope\"]}");
         assertEquals(2, TriageReadinessCommand.run(new String[]{"readiness", "--input", input.toString(),
                 "--output-json", dir.resolve("bad.json").toString()}));

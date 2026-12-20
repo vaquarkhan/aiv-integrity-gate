@@ -109,6 +109,49 @@ class BuildSmellGateTest {
         assertTrue(BuildSmellGate.disallowedUrl("https://example.invalid/x"));
     }
 
+    @Test
+    void ciFailureMaskingOnAddedLinesIsFlagged() {
+        String workflow = ".github/workflows/ci.yml";
+        for (String line : List.of("        run: mvn -B verify || true", "        run: pytest || exit 0",
+                "        run: make test || :", "        continue-on-error: true", "      - run: set +e",
+                "        run: mvn -B verify -DskipTests", "        run: ./gradlew build -x test",
+                "        run: pytest --collect-only")) {
+            GateResult r = run("", added(workflow, line + "\n"));
+            assertEquals(BuildSmellGate.CI_RULE, r.getFindings().get(0).getRuleId(), line);
+            assertFalse(r.blocksCi());
+        }
+        GateResult gitlab = run("", added(".gitlab-ci.yml", "test:\n  allow_failure: true\n"));
+        assertEquals(2, gitlab.getFindings().get(0).getStartLine());
+        assertEquals(BuildSmellGate.CI_RULE,
+                run("", added("pom.xml", "<testFailureIgnore>true</testFailureIgnore>\n")).getFindings().get(0).getRuleId());
+        assertTrue(run("", added("Makefile", "clean:\n\trm -rf out || true\n")).isPassed());
+        assertTrue(run("", added(workflow, "        run: mvn -B verify\n        continue-on-error: false\n")).isPassed());
+    }
+
+    @Test
+    void removedTestCommandsAndDeletedWorkflowsAreFlagged() {
+        String workflow = ".github/workflows/ci.yml";
+        String content = "jobs:\n  build:\n    steps:\n      - run: mvn -B package\n";
+        String removed = "--- a/" + workflow + "\n+++ b/" + workflow + "\n@@ -4,2 +4,1 @@\n"
+                + "-      - run: mvn -B verify\n-      - run: pytest tests\n+      - run: mvn -B package\n";
+        GateResult r = run(removed, modified(workflow, content));
+        assertEquals(1, r.getFindings().size());
+        assertTrue(r.getFindings().get(0).getMessage().contains("removes 2 test command line(s)"));
+
+        String replaced = "--- a/" + workflow + "\n+++ b/" + workflow + "\n@@ -4,1 +4,1 @@\n"
+                + "-      - run: mvn -B verify\n+      - run: ./mvnw -B verify\n";
+        assertTrue(run(replaced, modified(workflow, "      - run: ./mvnw -B verify\n")).isPassed());
+
+        GateResult deleted = run("", new ChangedFile(workflow, ChangedFile.ChangeType.DELETED, ""));
+        assertTrue(deleted.getFindings().get(0).getMessage().startsWith("CI workflow deleted"));
+
+        assertTrue(BuildSmellGate.removedTestCommands(null).isEmpty());
+        assertTrue(BuildSmellGate.removedTestCommands("-  pytest\n+  pytest\n--- a/x").isEmpty());
+        assertEquals(Map.of("x", 1), BuildSmellGate.removedTestCommands("--- x\n+++ /dev/null\n-pytest\n+pytest\n"));
+        assertTrue(BuildSmellGate.isCiFile(".GitHub/Workflows/a.yml"));
+        assertFalse(BuildSmellGate.isCiFile("pom.xml"));
+    }
+
     private static GateResult run(String raw, ChangedFile... files) {
         AIVConfig config = new AIVConfig(List.of(new AIVConfig.GateConfig(BuildSmellGate.ID, true, Map.of())), Map.of());
         return new BuildSmellGate().evaluate(new AIVContext(Paths.get("."), new Diff("main", "HEAD", List.of(files), raw), config));

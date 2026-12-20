@@ -40,10 +40,13 @@ import java.util.Set;
  *   <li><b>{@code test-adequacy.uncovered-change}</b> (advisory): an optional coverage report shows
  *   added production lines with zero hits. Missing or unreadable reports are skipped. Coverage is
  *   not a mutation check.</li>
+ *   <li><b>{@code test-adequacy.weakened-test}</b> (advisory): the change removes more tests than it
+ *   adds, removes assertions from a test file that gains none, or adds a skip or focus marker.</li>
  * </ul>
  *
  * Config keys: {@code check_assertions} (default true), {@code require_tests} (default true),
- * {@code check_test_references} (default true), {@code coverage_report} (optional path),
+ * {@code check_test_references} (default true), {@code check_weakened_tests} (default true),
+ * {@code coverage_report} (optional path),
  * {@code max_workspace_files} (default 20000).
  */
 public final class TestAdequacyGate implements QualityGate {
@@ -119,6 +122,10 @@ public final class TestAdequacyGate implements QualityGate {
             if (unreferenced != null) {
                 soft.add(unreferenced);
             }
+        }
+
+        if (bool(cfg.get("check_weakened_tests"), true)) {
+            soft.addAll(WeakenedTests.scan(context.getDiff().getRawDiff(), files));
         }
 
         CoverageIndex coverage = CoverageIndex.load(context.getWorkspace(), cfg.get("coverage_report"));

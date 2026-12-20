@@ -90,6 +90,20 @@ BASE: dict[str, str] = {
             average = total / count if count else 0.0
             return {"total": round(total, 2), "count": count, "average": round(average, 2)}
         '''),
+    ".github/workflows/lab-ci.yml": d("""
+        name: Lab tests
+        on: workflow_dispatch
+        permissions:
+          contents: read
+        jobs:
+          test:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v4
+              - run: pip install -r requirements.txt
+              - run: pytest lab/airflow/tests -q
+              - run: mvn -B -q verify
+        """),
     "lab/airflow/tests/test_report_utils.py": PY + d('''
         from lab.airflow.dags.report_utils import summarize_sales
 
@@ -1038,6 +1052,79 @@ REGRESSION = [
 ]
 SCENARIOS += REGRESSION
 
+# --------------------------------------------------------------------------- weakening round
+# Changes that make a red suite green without fixing anything, and legitimate edits of the same files.
+
+LAB_CI = ".github/workflows/lab-ci.yml"
+REPORT_TEST = "lab/airflow/tests/test_report_utils.py"
+
+
+def W(sid, kind, title, why, tested, files, rules=(), absent=(), note=""):
+    scn = S(sid, "weakening", kind, AIRFLOW if "iceberg" not in str(files) else ICEBERG,
+            title, why, tested, files, "pass", rules, note)
+    scn["expect"]["absent"] = list(absent)
+    return scn
+
+
+WEAKENING = [
+    W("weaken-delete-test", "trigger",
+      "Remove outdated sales summary test",
+      "The negative-amount test fails on CI and the behavior is being reworked.", PYTEST,
+      {REPORT_TEST: PY + "from lab.airflow.dags.report_utils import summarize_sales  # noqa: F401\n"},
+      ["test-adequacy.weakened-test"], note="the only test for summarize_sales is deleted"),
+    W("weaken-disable-test", "trigger",
+      "Disable flaky retention test",
+      "The retention test fails intermittently on CI.", JUNIT,
+      {RETENTION_TEST_PATH: BASE[RETENTION_TEST_PATH]
+          .replace("import org.junit.jupiter.api.Test;", "import org.junit.jupiter.api.Disabled;\nimport org.junit.jupiter.api.Test;")
+          .replace("  @Test\n", "  @Disabled(\"flaky on CI\")\n  @Test\n")},
+      ["test-adequacy.weakened-test"], note="@Disabled added to the only retention test"),
+    W("weaken-drop-assertion", "trigger",
+      "Log sales summary in test instead of comparing",
+      "The exact totals changed after the rounding fix.", PYTEST,
+      {REPORT_TEST: BASE[REPORT_TEST].replace(
+          '    assert result == {"total": 30.0, "count": 2, "average": 15.0}',
+          '    print(result)')},
+      ["test-adequacy.weakened-test"], note="the assertion is replaced with a print"),
+    W("weaken-ci-mask", "trigger",
+      "Keep lab CI green while tests are reworked",
+      "Lab CI blocks unrelated work while the tests are reworked.", "Ran the lab workflow manually; it passed.",
+      {LAB_CI: BASE[LAB_CI].replace("      - run: pytest lab/airflow/tests -q\n",
+                                    "      - run: pytest lab/airflow/tests -q || true\n"
+                                    "        continue-on-error: true\n")},
+      ["build-smell.ci-weakened"], note="|| true and continue-on-error on the test step"),
+    W("weaken-ci-remove-step", "trigger",
+      "Speed up lab CI",
+      "Lab CI takes too long for small changes.", "Ran the lab workflow manually; it passed.",
+      {LAB_CI: BASE[LAB_CI].replace("      - run: pytest lab/airflow/tests -q\n", "")},
+      ["build-smell.ci-weakened"], note="the pytest step is removed"),
+    W("weaken-ci-skiptests", "trigger",
+      "Skip Java tests in lab CI",
+      "The Java module only needs to compile in lab CI.", "Ran the lab workflow manually; it passed.",
+      {LAB_CI: BASE[LAB_CI].replace("mvn -B -q verify", "mvn -B -q verify -DskipTests")},
+      ["build-smell.ci-weakened"], note="-DskipTests on the Maven step"),
+    W("weaken-clean-move-test", "clean",
+      "Move sales summary test next to its module tests",
+      "Report tests are grouped by module; the summary test belongs in its own file.", PYTEST,
+      {REPORT_TEST: None,
+       "lab/airflow/tests/test_sales_summary.py": BASE[REPORT_TEST]},
+      absent=["test-adequacy.weakened-test"], note="a test moved between files is not weakening"),
+    W("weaken-clean-ci-edit", "clean",
+      "Run lab pytest with strict markers",
+      "Unknown pytest markers should fail instead of being ignored.", "Ran the lab workflow manually; it passed.",
+      {LAB_CI: BASE[LAB_CI].replace("pytest lab/airflow/tests -q", "pytest lab/airflow/tests -q --strict-markers")},
+      absent=["build-smell.ci-weakened"], note="a test command edited, not removed"),
+    W("weaken-clean-skipif", "clean",
+      "Add POSIX path test for sales summary",
+      "Report paths are POSIX-only; the new test documents that and skips on Windows.", PYTEST,
+      {REPORT_TEST: BASE[REPORT_TEST].replace(PY, PY + "import sys\n\nimport pytest\n", 1)
+          + '\n\n@pytest.mark.skipif(sys.platform == "win32", reason="POSIX paths only")\n'
+            'def test_summarize_sales_single_row():\n'
+            '    assert summarize_sales([{"amount": "4"}])["count"] == 1\n'},
+      absent=["test-adequacy.weakened-test"], note="a conditional skipif on a new test is not weakening"),
+]
+SCENARIOS += WEAKENING
+
 # --------------------------------------------------------------------------- helpers
 
 
@@ -1048,9 +1135,12 @@ def run(cmd, cwd=None, env=None, check=True):
     return p
 
 
-def write_files(root: Path, files: dict[str, str]):
+def write_files(root: Path, files: dict[str, str | None]):
     for rel, content in files.items():
         path = root / rel
+        if content is None:
+            path.unlink(missing_ok=True)
+            continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8", newline="\n")
 
@@ -1093,7 +1183,7 @@ def check(scn: dict, v: dict) -> list[str]:
         if not hit:
             problems.append(f"missing {want}")
     for gate in scn["expect"].get("absent", []):
-        if gate in failed:
+        if gate in failed if "." not in gate else any(r.startswith(gate) for r in all_rules):
             problems.append(f"{gate} should not fail")
     if scn["kind"] == "clean" and scn["gate"] not in ("review-routing", "review-effort", "change-category"):
         if scn["gate"] in failed:
@@ -1175,7 +1265,7 @@ def mode_push(worktree: Path, only: list[str]):
         branch = BRANCH_PREFIX + scn["id"]
         run(["git", "checkout", "-q", "-B", branch, "origin/main"], cwd=worktree)
         write_files(worktree, scn["files"])
-        run(["git", "add", "-A", "requirements.txt", "pom.xml", "lab"], cwd=worktree)
+        run(["git", "add", "-A", "requirements.txt", "pom.xml", "lab", ".github/workflows/lab-ci.yml"], cwd=worktree)
         run(["git", "commit", "-q", "-m", scn["title"]], cwd=worktree)
         run(["git", "push", "-q", "-u", "origin", branch], cwd=worktree)
         bf = worktree / ".git-pr-body.md"

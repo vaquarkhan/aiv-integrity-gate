@@ -203,7 +203,7 @@ A gate must use the policy workspace when it reads something that changes what i
 
 | Gate | Problem solved | Key output |
 |------|----------------|------------|
-| `test-adequacy` | added test functions with no assertion evidence; production changes with no conventional test, no changed-test symbol mention, or an uncovered added line when a coverage report is supplied | hard assertion-free + advisory missing-test, unreferenced-change, uncovered-change |
+| `test-adequacy` | added test functions with no assertion evidence; production changes with no conventional test, no changed-test symbol mention, or an uncovered added line when a coverage report is supplied; tests removed, assertions removed, or tests skipped | hard assertion-free + advisory missing-test, unreferenced-change, uncovered-change, weakened-test |
 | `security` | high-confidence credential material on added lines | vendor/assigned/entropy findings |
 | `design` | repository architecture constraints represented as YAML | forbidden/required pattern findings |
 | `rules` | project/framework checks without a new Java module | `rules.<pack>.<rule>` |
@@ -241,7 +241,7 @@ The detailed algorithm, configuration, examples, and test map for each gate live
 
 ![AIV trust boundary comparison](images/fig-trust-boundary.png)
 
-**Figure 6: Trust chain.** The comparison picture is the earlier fail-closed boundary. Current `/aiv skip` is ignored unless `skip_allowlist` names the author and the commit signature is `G`. The proposed change is untrusted. A symbolic policy ref is pinned once to an immutable commit. The `.aiv` tree is materialized from those Git blobs into a frozen snapshot. The verdict is bound to request/config/sidecar/commit evidence. An optional OS-locked hash-chain record produces a head that can be anchored outside the log.
+**Figure 6: Trust chain.** The comparison picture is the earlier fail-closed boundary. `/aiv skip` is never honored: every attempt emits `[SKIP-IGNORED]` and all gates run. The proposed change is untrusted. A symbolic policy ref is pinned once to an immutable commit. The `.aiv` tree is materialized from those Git blobs into a frozen snapshot. The verdict is bound to request/config/sidecar/commit evidence. An optional OS-locked hash-chain record produces a head that can be anchored outside the log.
 
 ### Evidence digest
 
@@ -260,9 +260,8 @@ The response separately includes `policy.digest`, `policy.commit`, `policy.sourc
 
 ### Human overrides and suppressions
 
-- `/aiv skip` requires a nonempty allow list, matching author email, and Git signature status `G`.
-- Rejected skip attempts emit `[SKIP-IGNORED]`.
-- Accepted skips emit `[SKIP-HONORED]`.
+- `/aiv skip` is disabled. Author email plus a generic good-signature flag does not authenticate an approved signer, so every attempt emits `[SKIP-IGNORED]` and the gates run. `skip_allowlist` is still parsed for compatibility and has no effect. `[SKIP-HONORED]` is only recognized in audit records written by releases before 2.0.0.
+- Enforcement depends on the repository making the AIV check required (branch protection or a ruleset). AIV cannot block a merge when the check is optional or its workflow was removed.
 - File-level suppression must name a rule or family.
 - Baseline and inline suppression emit `[SUPPRESSED]` with removed rule ids.
 - Strict policy changes fail before the PR can alter its own gate.

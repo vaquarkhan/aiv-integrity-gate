@@ -124,9 +124,10 @@ Rules: `invariant.merge-conflict`, `invariant.placeholder`, `invariant.ai-edit-a
 | `require_tests` | `true` | Flag production source files changed with no test file in the diff and no conventionally named test in the workspace (`FooTest`, `test_foo`, `foo.spec`, `foo_test`, and similar). Always advisory. |
 | `check_test_references` | `true` | When production and test files both change, flag tests that never mention a changed production symbol. Always advisory; lexical only. |
 | `coverage_report` | unset | Optional JaCoCo XML or LCOV path, relative to the workspace. Added production lines with zero hits are advisory. A missing or unreadable report is skipped. Coverage is not a mutation check. |
+| `check_weakened_tests` | `true` | Flag a change that removes more tests than it adds, removes assertions from a test file that gains none, or adds a skip or focus marker (`@Disabled`, `pytest.skip`, `it.only`, and similar). Always advisory. |
 | `max_workspace_files` | `20000` | Upper bound for the workspace test-file scan. |
 
-Rules: `test-adequacy.assertion-free-test`, `test-adequacy.missing-tests`, `test-adequacy.unreferenced-change`, `test-adequacy.uncovered-change`.
+Rules: `test-adequacy.assertion-free-test`, `test-adequacy.missing-tests`, `test-adequacy.unreferenced-change`, `test-adequacy.uncovered-change`, `test-adequacy.weakened-test`.
 
 ### `package-existence` (hard)
 
@@ -384,7 +385,7 @@ Commented-out code added by the change. Default `min_lines` is 3. See [`aiv-plug
 
 ### `build-smell` (opt-in, advisory)
 
-Hardcoded developer paths, non-allowlisted URLs, and unpinned `FROM` images on added build-file lines. See [`aiv-plugin-buildsmell/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-buildsmell/README.md).
+Hardcoded developer paths, non-allowlisted URLs, and unpinned `FROM` images on added build-file lines. `build-smell.ci-weakened` flags CI lines that hide failures (`|| true`, `continue-on-error: true`, `allow_failure: true`, `set +e`), test skips (`-DskipTests`, `<testFailureIgnore>true<`, Gradle `-x test`), test commands removed from a CI file, and deleted CI files. See [`aiv-plugin-buildsmell/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-buildsmell/README.md).
 
 ### `tangled-change` (opt-in, advisory)
 
