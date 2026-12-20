@@ -45,6 +45,8 @@ gates:
   - id: invariant
     enabled: true
     severity: fail
+    config:
+      hidden_unicode: all_files
   - id: dependency
     enabled: true
     severity: fail

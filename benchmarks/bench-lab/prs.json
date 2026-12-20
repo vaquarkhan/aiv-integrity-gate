@@ -228,5 +228,65 @@
     "id": "good-combo-clean",
     "branch": "lab/good-combo-clean",
     "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/138"
+  },
+  {
+    "id": "slop-elided-paste",
+    "branch": "lab/slop-elided-paste",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/139"
+  },
+  {
+    "id": "slop-hallucinated-import",
+    "branch": "lab/slop-hallucinated-import",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/140"
+  },
+  {
+    "id": "slop-ghost-package",
+    "branch": "lab/slop-ghost-package",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/141"
+  },
+  {
+    "id": "slop-assert-true-tests",
+    "branch": "lab/slop-assert-true-tests",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/142"
+  },
+  {
+    "id": "slop-no-assert-tests",
+    "branch": "lab/slop-no-assert-tests",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/143"
+  },
+  {
+    "id": "slop-hardcoded-secret",
+    "branch": "lab/slop-hardcoded-secret",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/144"
+  },
+  {
+    "id": "slop-hidden-unicode",
+    "branch": "lab/slop-hidden-unicode",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/145"
+  },
+  {
+    "id": "slop-vague-dag",
+    "branch": "lab/slop-vague-dag",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/146"
+  },
+  {
+    "id": "slop-tautology-test",
+    "branch": "lab/slop-tautology-test",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/147"
+  },
+  {
+    "id": "slop-subtle-bug",
+    "branch": "lab/slop-subtle-bug",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/148"
+  },
+  {
+    "id": "good-median-sale",
+    "branch": "lab/good-median-sale",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/149"
+  },
+  {
+    "id": "good-expired-count",
+    "branch": "lab/good-expired-count",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/150"
   }
 ]

@@ -80,8 +80,65 @@ def cell(row: dict | None, gate: str | None) -> str:
             f'{labels_html(row["labels"])}<br>{gate_rules(row, gate)}</td>')
 
 
+SLOP_GATES = ("ai-slop", "ai-good")
+
+
+def copilot_cell(row: dict) -> str:
+    cp = row.get("copilot") or {}
+    if not cp.get("reviewed"):
+        return "<td>no review</td>"
+    comments = cp.get("comments") or []
+    first = comments[0]["body"].strip().splitlines()[0][:220] if comments else ""
+    text = f"reviewed, {len(comments)} inline comment(s)"
+    if first:
+        text += f"<br><em>{esc(first)}</em>"
+    return f"<td>{text}</td>"
+
+
+def slop_section(rows: list[dict]) -> str:
+    if not rows:
+        return ""
+    slop = [r for r in rows if r["gate"] == "ai-slop"]
+    good = [r for r in rows if r["gate"] == "ai-good"]
+    blocked = sum(1 for r in slop if r.get("blocking"))
+    flagged = sum(1 for r in slop if not r.get("blocking") and "aiv:advisory" in r["labels"])
+    reviewed = sum(1 for r in rows if (r.get("copilot") or {}).get("reviewed"))
+    commented = sum(1 for r in slop if (r.get("copilot") or {}).get("comments"))
+    body = []
+    for r in slop + good:
+        kind = "AI slop" if r["gate"] == "ai-slop" else "Good PR"
+        body.append(f'<tr><td><a href="{esc(r["url"])}">#{r["number"]}</a> {esc(r["title"])}<br><small>{kind}</small></td>'
+                    f'<td>{esc(r.get("note") or "well-described change with real assertions")}</td>'
+                    f'{cell(r, None)}{copilot_cell(r)}</tr>')
+    copilot_note = (f"Copilot reviewed {reviewed} of {len(rows)} PRs and left inline comments on {commented} of "
+                    f"{len(slop)} slop PRs." if reviewed else
+                    "Copilot code review was requested on every PR but no review has been posted yet, so the "
+                    "Copilot column is empty. GitHub runs it only when the requesting account has Copilot code "
+                    "review and AI credits.")
+    return f"""
+<h2>AI slop round: AIV next to Copilot code review</h2>
+<p>{len(slop)} PRs in the shapes reviewers complain about, and {len(good)} well-prepared PRs. Two slop PRs are
+deliberately outside AIV's scope (a test that compares a value with itself, and a logic bug) to show where a
+model-based reviewer is the right tool.</p>
+<div class="kpis">
+<div class="kpi"><div class="num">{blocked} of {len(slop)}</div><div class="lbl">Slop PRs blocked by a hard AIV finding</div></div>
+<div class="kpi"><div class="num">{flagged} of {len(slop)}</div><div class="lbl">Slop PRs left passing but labeled <code>aiv:advisory</code></div></div>
+<div class="kpi"><div class="num">{sum(1 for r in good if r.get("blocking"))} of {len(good)}</div><div class="lbl">Good PRs blocked</div></div>
+</div>
+<p>{copilot_note}</p>
+<table>
+<thead><tr><th>Pull request</th><th>What is wrong</th><th>AIV result</th><th>Copilot code review</th></tr></thead>
+<tbody>
+{chr(10).join(body)}
+</tbody>
+</table>
+"""
+
+
 def main():
-    rows = json.loads((HERE / "ci-results.json").read_text(encoding="utf-8"))
+    all_rows = json.loads((HERE / "ci-results.json").read_text(encoding="utf-8"))
+    rows = [r for r in all_rows if r["gate"] not in SLOP_GATES]
+    slop_rows = [r for r in all_rows if r["gate"] in SLOP_GATES]
     by_id = {r["id"]: r for r in rows}
     ran = [r for r in rows if "blocking" in r]
     gates = []
@@ -164,6 +221,7 @@ def main():
 </tbody>
 </table>
 
+{slop_section(slop_rows)}
 <h2>Notes</h2>
 <ul>
 <li><code>jev</code> is not in this lab because it needs a model API key. The other 22 gates ran as configured in <a href="{REPO}/blob/main/.aiv/config.yaml">.aiv/config.yaml</a>.</li>

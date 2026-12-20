@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIV compared with GitHub, PMD, CI, Copilot and Apache Magpie</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.6; color: #1b1f2a; background: #fff; }
+header.site { background: #1f3a93; color: #fff; }
+header.site .inner { max-width: 1240px; margin: 0 auto; padding: 18px 24px; }
+header.site .brand { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 20px; color: #fff; text-decoration: none; }
+header.site .brand small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 60px; }
+h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.2; }
+h1 { font-size: 38px; margin: 10px 0 8px; }
+h2 { font-size: 26px; margin-top: 40px; border-bottom: 3px solid #d9480f; padding-bottom: 6px; }
+p.lede { font-size: 21px; color: #4b5160; }
+table { border-collapse: collapse; width: 100%; margin: 18px 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; }
+th, td { border: 1px solid #d7dce6; padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: #1f3a93; color: #fff; }
+tbody tr:nth-child(even) { background: #f4f6fb; }
+td.y { background: #e7f6ee; }
+td.p { background: #fff6dd; }
+td.n { background: #fbeaea; }
+.callout { border-left: 8px solid #1f3a93; background: #f4f6fb; padding: 14px 20px; margin: 22px 0; }
+.callout.orange { border-left-color: #d9480f; background: #fff7f1; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f7; padding: 1px 5px; border-radius: 4px; }
+a { color: #1f3a93; }
+ol.flow li { margin-bottom: 8px; }
+footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color: #4b5160; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; border-top: 1px solid #d7dce6; }
+</style>
+<link rel="stylesheet" href="../assets/site.css?v=7">
+</head>
+<body>
+<script src="../assets/site-nav.js?v=4" data-depth="1" data-page="results"></script>
+<header class="site"><div class="inner">
+<a class="brand" href="../index.html">AIV Integrity Gate<small>How AIV fits next to the tools you already run</small></a>
+</div></header>
+
+<main>
+<h1>Why not just GitHub, PMD, CI, Copilot, or Apache Magpie?</h1>
+<p class="lede">You should keep all of them. Each answers a different question about a pull request. AIV answers one narrow question in CI, on every PR, without a model: <em>does this diff carry objective evidence that it is not ready for a human?</em> This page shows where each tool is strong, where it is blind, and how they chain together.</p>
+
+<div class="callout">
+<p><strong>Short answers.</strong></p>
+<ul>
+<li><strong>GitHub alone</strong> gives you the plumbing (required checks, branch protection, templates, CODEOWNERS) but checks nothing inside the diff.</li>
+<li><strong>PMD, ruff, semgrep, gitleaks</strong> are rule engines for one language or one concern. AIV can run them through its <code>external</code> gate (any tool that writes SARIF) and add the checks they do not have: partial AI pastes, PR text, undeclared imports, review effort and routing.</li>
+<li><strong>CI build and tests</strong> prove the code compiles and existing tests pass. A test that asserts nothing also passes, so CI is green on exactly the PRs reviewers complain about.</li>
+<li><strong>Copilot code review</strong> reads the change with a model and can spot logic bugs. Its output is probabilistic, needs seats and credits, and is not a gate.</li>
+<li><strong>Apache Magpie</strong> runs in a maintainer's own agent session and drafts triage and reviews for the maintainer to confirm. It consumes CI results; AIV produces one of them.</li>
+</ul>
+</div>
+
+<h2>Capability grid</h2>
+<p>Green: designed for it. Yellow: partly, or only with extra setup. Red: not designed for it. Rows are the problems maintainers describe in the <a href="../oss-discussions/index.html">public discussions</a>.</p>
+<table>
+<thead>
+<tr><th>Problem in a PR</th><th>GitHub native</th><th>PMD / linters / SAST</th><th>CI build + tests</th><th>Copilot code review</th><th>Apache Magpie</th><th>AIV</th></tr>
+</thead>
+<tbody>
+<tr><td>File does not parse</td>
+<td class="n">No</td><td class="p">Per language, if configured for that file type</td><td class="p">Only files the build compiles or tests import</td><td class="p">Sometimes</td><td class="p">Through the CI results it reads</td><td class="y"><code>syntax</code>, every changed file, hard block</td></tr>
+<tr><td>Partial AI paste (<code># ... existing code ...</code>, "Here is the updated code")</td>
+<td class="n">No</td><td class="n">No rule for it</td><td class="n">Still compiles, so green</td><td class="p">Sometimes</td><td class="p">Agent may notice</td><td class="y"><code>invariant.ai-edit-artifact</code>, hard block</td></tr>
+<tr><td>Tests that assert nothing, or <code>assert True</code></td>
+<td class="n">No</td><td class="p">PMD <code>UnitTestShouldIncludeAssert</code> for Java only</td><td class="n">Passes, so green</td><td class="p">Sometimes</td><td class="p">Criteria check by the agent</td><td class="y"><code>test-adequacy</code> and <code>invariant.placeholder-test</code>, Java, Python, JS, Go</td></tr>
+<tr><td>Import of a package the project does not declare</td>
+<td class="n">No</td><td class="p">Needs the full environment installed</td><td class="p">Only if a test imports the module</td><td class="p">Sometimes</td><td class="p">Through CI results</td><td class="y"><code>dependency</code>, hard block; <code>package-existence</code> for names not on the registry</td></tr>
+<tr><td>Hard-coded credential</td>
+<td class="y">Push protection for supported provider patterns</td><td class="y">gitleaks, semgrep</td><td class="n">No</td><td class="p">Sometimes</td><td class="p">Through CI results</td><td class="y"><code>security</code> (opt-in), keyword and entropy rules on added lines</td></tr>
+<tr><td>Hidden Unicode (zero-width or bidi characters)</td>
+<td class="p">Warns on bidirectional text in the file view; not a check</td><td class="p">Some linters, if enabled</td><td class="n">No</td><td class="n">Rarely visible to a model</td><td class="n">No</td><td class="y"><code>invariant.hidden-unicode</code> (opt-in), hard block</td></tr>
+<tr><td>Empty or boilerplate PR description</td>
+<td class="p">PR template, not enforced</td><td class="n">No</td><td class="n">No</td><td class="n">Reviews code, not the description</td><td class="y">Triage checks the project's quality criteria</td><td class="y"><code>pr-metadata</code>, advisory</td></tr>
+<tr><td>Oversized or tangled PR; who should review it</td>
+<td class="p">CODEOWNERS and path labeler</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Stats and reviewer routing skills</td><td class="y"><code>review-effort</code>, <code>tangled-change</code>, <code>review-routing</code> tier labels</td></tr>
+<tr><td>Logic bug or wrong design</td>
+<td class="n">No</td><td class="p">PMD and SpotBugs bug patterns</td><td class="p">Only where tests cover it</td><td class="y">Main strength (probabilistic)</td><td class="y">Agent code review, maintainer confirms</td><td class="n">Out of scope</td></tr>
+<tr><td>Per-author load (open-PR cap, bursts, newcomers)</td>
+<td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Triage decision table, on confirmation</td><td class="p"><code>aiv triage</code> proposals; applies labels only</td></tr>
+<tr><td>Draft, close, or comment on a PR</td>
+<td class="p">Manual, or <code>actions/stale</code></td><td class="n">No</td><td class="n">No</td><td class="p">Comments only</td><td class="y">Drafts, closes, comments after maintainer confirmation</td><td class="n">Never acts; proposes</td></tr>
+<tr><td>Same input gives the same result; reproducible evidence</td>
+<td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">Model output varies</td><td class="p">Triage table is code; reviews are model-drafted</td><td class="y">Yes; JSON, SARIF and an evidence digest</td></tr>
+<tr><td>Runs on every PR with no model, seat, or API cost</td>
+<td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">Needs Copilot seats and credits</td><td class="n">Needs an agent subscription and a maintainer session</td><td class="y">Yes</td></tr>
+</tbody>
+</table>
+<p>Copilot and Magpie cells describe what each tool is designed to do. Bench-lab results for Copilot on the same PRs are on the <a href="../bench-lab/index.html">bench lab</a> page once its reviews complete.</p>
+
+<h2 id="magpie">How AIV complements Apache Magpie</h2>
+<p><a href="https://magpie.apache.org/">Apache Magpie</a> is an Apache-2.0 library of agent skills for maintainers: PR triage, queue stats, line-aware code review, an express lane for trivial merges, and mentoring. Every comment, label, and state change is drafted by the agent and posted only after a maintainer confirms. Its <a href="https://magpie.apache.org/docs/specs/pr-management-family/">PR management family</a> is marked experimental.</p>
+<table>
+<thead><tr><th></th><th>Apache Magpie</th><th>AIV</th></tr></thead>
+<tbody>
+<tr><td>Where it runs</td><td>In a maintainer's agent session (Claude Code, Codex, Copilot and others), on demand</td><td>In CI, on every pull request, with no session</td></tr>
+<tr><td>Decision maker</td><td>Maintainer confirms each drafted action</td><td>Fixed rules; hard findings fail the check, advisory findings label</td></tr>
+<tr><td>Uses a model</td><td>Yes, for code review findings and drafting</td><td>No</td></tr>
+<tr><td>Acts on PRs</td><td>Yes, after confirmation: draft, close, comment, label, review</td><td>Labels, one findings comment, and a check; never drafts or closes</td></tr>
+<tr><td>Strength</td><td>Judgment, tone, and the full triage workflow</td><td>Repeatable evidence at file and line, the same on every run</td></tr>
+</tbody>
+</table>
+<p><strong>Wiring them together.</strong> Magpie triage classifies PRs with a deterministic decision table over CI state and a project CI-check map (<code>pr-management-triage-ci-check-map.md</code>). Add the <code>aiv</code> check to that map so an AIV hard finding becomes a triage reason such as "request changes" or "convert to draft", and let its express-lane screener treat <code>aiv:review-lite</code> with no <code>aiv:findings</code> as a quick-merge candidate. Magpie then spends model time and maintainer attention only on PRs that already cleared the mechanical checks.</p>
+
+<h2>One pipeline, in order</h2>
+<ol class="flow">
+<li><strong>CI build and tests.</strong> Proves the code compiles and existing behavior holds.</li>
+<li><strong>AIV.</strong> Deterministic evidence on the diff and PR text. Runs PMD, ruff, semgrep, or gitleaks through <code>external</code> so reviewers read one receipt. Labels the PR and fails the check on hard findings.</li>
+<li><strong>Copilot code review, advisory.</strong> Requested only after AIV passes, so model time goes to PRs worth reading. This repository ships that ordering in <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.github/workflows/copilot-review.yml">copilot-review.yml</a>.</li>
+<li><strong>Magpie or the maintainer.</strong> Triage, deep review, and the final call, with AIV labels as input.</li>
+</ol>
+
+<div class="callout orange">
+<p><strong>What AIV does not claim.</strong> AIV does not detect who or what wrote a change, does not judge whether a fix is worth maintaining, and does not find logic bugs. Those stay with Copilot-style review, Magpie, and people. AIV removes the mechanical checks from that queue.</p>
+</div>
+
+<p><strong>See it run:</strong> <a href="../bench-lab/index.html">Bench lab on a public repository</a> · <a href="https://github.com/vaquarkhan/aiv-airflow-bench/pulls">Open PRs on vaquarkhan/aiv-airflow-bench</a> · <a href="../oss-discussions/index.html">OSS discussions mapped to AIV</a> · <a href="../benchmark/index.html">23-gate benchmarks</a></p>
+</main>
+<footer class="site">AIV Integrity Gate · Tool descriptions link to each project's own documentation. Check the source before relying on a cell, since tools change.</footer>
+</body>
+</html>

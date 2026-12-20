@@ -48,7 +48,7 @@ footer.site { max-width: 1120px; margin: 0 auto; padding: 18px 24px 40px; color:
 
 <div class="callout blue">
 <h3>What AIV does (and does not do)</h3>
-<p>AIV is deterministic and runs no model. It checks objective, file-and-line facts in the diff and PR body, applies neutral labels, and sorts the review queue. It does <strong>not</strong> detect whether a human or an AI wrote a change, does <strong>not</strong> close or draft PRs, does <strong>not</strong> cap how many PRs one person can open, and does <strong>not</strong> maintain allowlists or vouch lists.</p>
+<p>AIV is deterministic and runs no model. It checks objective, file-and-line facts in the diff and PR body, applies neutral labels, and sorts the review queue. It does <strong>not</strong> detect whether a human or an AI wrote a change, and it never closes or drafts a PR itself. Per-author limits, newcomer holds, and draft or close <em>proposals</em> exist in <code>aiv triage</code>, which replays a policy on saved PR history and can apply labels only. See the <a href="../compare/index.html">comparison with GitHub, PMD, CI, Copilot and Apache Magpie</a>.</p>
 </div>
 
 <h2>Measured on real history</h2>
@@ -91,28 +91,28 @@ footer.site { max-width: 1120px; margin: 0 auto; padding: 18px 24px 40px; color:
 <td>Airflow (<a href="https://github.com/apache/airflow/blob/main/contributing-docs/05_pull_requests.rst">quality criteria</a>): PRs that fail the bar are converted to draft by project tooling</td>
 <td>Stops low-effort PRs from entering the maintainer queue.</td>
 <td>Needs automation that acts on PRs, which carries its own risk of false drafts.</td>
-<td><span class="gap">Not shipped.</span> AIV labels and orders PRs. Live close and draft are not planned. The maintainer decides.</td>
+<td><span class="gap">Partial (proposal, not action).</span> <code>aiv triage</code> rule <code>draft-required-ci-failure</code> proposes a draft when required checks, including the <code>aiv</code> check, fail. Replay it on saved history to measure precision first. AIV never drafts a PR itself. A maintainer, project automation, or <a href="../compare/index.html#magpie">Apache Magpie</a> triage (draft on maintainer confirmation) performs the action.</td>
 </tr>
 <tr>
 <td><strong>Per-user open-PR cap (3 to 5, with a bypass list)</strong></td>
 <td>Iceberg dev list, Dec 2026 (<a href="https://lists.apache.org/thread/tj5spv4w2xzbommyqrqvf5347y024h47">thread</a>)</td>
 <td>Stops one person from flooding the queue.</td>
 <td>Hurts honest contributors. A reviewer on the thread said the cap barely changes total review load, because most authors have only 1 or 2 PRs open.</td>
-<td><span class="gap">Not a feature.</span> AIV sorts the queue by effort and findings, so review load is visible per PR, but it does not limit how many PRs a person opens.</td>
+<td><span class="gap">Partial (proposal and label).</span> <code>aiv triage</code> rules <code>hold-open-pr-limit</code> (<code>max_open_prs</code>) and <code>hold-author-burst</code> (<code>max_recent_prs</code> within <code>recent_prs_hours</code>) propose a hold for external authors over the limit. <code>aiv triage apply --approve-labels</code> can apply the hold label. Nothing is closed or blocked from being opened.</td>
 </tr>
 <tr>
 <td><strong>Vouch list or allowlist for new contributors</strong></td>
 <td>Ghostty (Vouch Request system, Feb 2026), Godot (contributors with three or fewer merged PRs need permission for large changes)</td>
 <td>Trust per person, so reviewers know who they are dealing with.</td>
 <td>Excludes newcomers unless someone vouches for them. Requires a maintainer to keep the list current.</td>
-<td><span class="gap">Not a feature.</span> AIV is per PR and does not track people. <code>review-effort</code> and <code>change-category</code> can route large changes to a human, but the rule is yours to set.</td>
+<td><span class="gap">Partial (rule-based, no list).</span> <code>aiv triage</code> rule <code>hold-large-newcomer-without-accepted-issue</code> holds large changes from authors with few merged PRs (<code>newcomer_prior_merged_prs</code>, <code>newcomer_large_change_lines</code>) unless they link an accepted issue. <code>change-policy</code> can also match <code>meta.author_association</code>. AIV keeps no vouch list; the accepted-issue label is the vouch.</td>
 </tr>
 <tr>
 <td><strong>Auto-close external PRs</strong></td>
 <td>tldraw (<a href="https://github.com/tldraw/tldraw/issues/7695">#7695</a>)</td>
 <td>Removes the queue load entirely.</td>
 <td>Ends outside contributions, including good ones.</td>
-<td><span class="gap">Not a feature.</span> AIV never closes anything. The <code>aiv:findings</code> label and the findings list are the only outputs.</td>
+<td><span class="gap">Proposal only, by design.</span> <code>aiv triage</code> can propose <code>close-stale-draft</code> and <code>close-author-quality-violations</code>, but AIV never closes a PR: <code>apply</code> skips close and draft proposals. Blanket closing of outside PRs is a project policy AIV does not implement, because it also rejects good contributions.</td>
 </tr>
 <tr>
 <td><strong>Ban AI-authored code</strong></td>

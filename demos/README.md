@@ -20,6 +20,10 @@ Both Apache Iceberg and Apache Airflow have published 23-gate benchmark runs wit
 - **Apache Iceberg (1-year, 3,767 PRs):** [`demos/iceberg/proof-1yr/`](iceberg/proof-1yr/) and the [live Iceberg report](https://vaquarkhan.github.io/aiv-integrity-gate/iceberg-proof/) — 17 blocked, 3,541 passed, 171 unscored, 38 errors.
 - **Apache Airflow & multi-project stored patches (2,098 files, 1,219 Airflow):** [live 23-gate benchmark](https://vaquarkhan.github.io/aiv-integrity-gate/benchmark/) — 71 blocked, 1,801 passed, 181 unscored, 45 errors (Airflow subset: 51 blocked, 1,014 passed, 118 unscored, 36 errors).
 
+## Live demo repository
+
+[vaquarkhan/aiv-airflow-bench](https://github.com/vaquarkhan/aiv-airflow-bench) runs AIV on real pull requests: one trigger PR and one clean PR per gate, plus an AI slop round with Copilot code review requested after AIV. Every PR shows the check, labels, a findings comment, and a table of all gate results. Results: [bench lab](https://vaquarkhan.github.io/aiv-integrity-gate/bench-lab/). How AIV fits next to GitHub, PMD, CI, Copilot and Apache Magpie: [comparison](https://vaquarkhan.github.io/aiv-integrity-gate/compare/).
+
 ## Start here: the problem
 
 Open-source maintainers are drowning. The volume of pull requests keeps rising,

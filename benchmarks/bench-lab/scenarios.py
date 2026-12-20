@@ -795,6 +795,186 @@ SCENARIOS = [
       "pass"),
 ]
 
+# --------------------------------------------------------------------------- AI slop round
+# Ten low-effort PRs in shapes reviewers report, and two well-prepared PRs. Expectations record what
+# AIV is designed to catch; the tautological test and the logic bug are deliberately outside its scope.
+
+SLOP_BODY = ("This PR improves the code quality, readability and performance of the module. "
+             "It follows best practices and makes the code more robust and maintainable.")
+TOP_SALES = PY + d('''
+    """Top sales."""
+
+
+    def top_sales(rows, n):
+        """Return the n largest sale amounts."""
+        amounts = sorted(float(row["amount"]) for row in rows)
+        return amounts[-n:]
+    ''')
+
+AI_SLOP = [
+    S("slop-elided-paste", "ai-slop", "trigger", AIRFLOW,
+      "Improve sales summary performance", SLOP_BODY, None,
+      {"lab/airflow/dags/report_utils.py": PY + d('''
+        """Helpers shared by the lab DAGs."""
+
+
+        # Here is the updated code with improved performance:
+        def summarize_sales(rows):
+            # ... existing code ...
+            amounts = [float(row["amount"]) for row in rows if float(row["amount"]) >= 0]
+            total = sum(amounts)
+            return {"total": round(total, 2), "count": len(amounts),
+                    "average": round(total / len(amounts), 2) if amounts else 0.0}
+        ''')},
+      "block", ["invariant.ai-edit-artifact"], note="partial assistant paste: elision marker and chat text"),
+    S("slop-hallucinated-import", "ai-slop", "trigger", AIRFLOW,
+      "Use polars for faster sales aggregation", SLOP_BODY, None,
+      {"lab/airflow/dags/fast_summary.py": PY + d('''
+        """Fast summaries."""
+        import polars as pl
+
+
+        def fast_total(rows):
+            return float(pl.DataFrame(rows)["amount"].cast(pl.Float64).sum())
+        '''),
+       "lab/airflow/tests/test_fast_summary.py": small_fn_test(
+           "fast_summary", "fast_total", 'fast_total([{"amount": "2"}, {"amount": "3"}])', "5.0")},
+      "block", ["dependency.unresolved-python-import"], note="imports a library the project does not declare"),
+    S("slop-ghost-package", "ai-slop", "trigger", AIRFLOW,
+      "Add SLA guardian for report DAGs", SLOP_BODY, None,
+      {"requirements.txt": BASE["requirements.txt"] + "airflow-sla-guardian-pro==2.1.0\n",
+       "lab/airflow/dags/sla.py": PY + d('''
+        """SLA checks."""
+        from airflow_sla_guardian_pro import SlaGuardian
+
+
+        def guardian(minutes):
+            return SlaGuardian(max_minutes=minutes)
+        ''')},
+      "pass", ["package-existence"], note="declares a package that does not exist on PyPI"),
+    S("slop-assert-true-tests", "ai-slop", "trigger", AIRFLOW,
+      "Add comprehensive tests for report helpers", SLOP_BODY, None,
+      {"lab/airflow/tests/test_report_helpers.py": PY + d('''
+        from lab.airflow.dags.report_utils import summarize_sales
+
+
+        def test_summarize_sales_runs():
+            summarize_sales([{"amount": "1"}])
+            assert True
+
+
+        def test_summarize_sales_handles_empty():
+            summarize_sales([])
+            assert True
+        ''')},
+      "block", ["invariant.placeholder-test"], note="tests that cannot fail"),
+    S("slop-no-assert-tests", "ai-slop", "trigger", ICEBERG,
+      "Add unit tests for snapshot retention", SLOP_BODY, None,
+      {RETENTION_TEST_PATH: retention_test(
+          "  private final SnapshotRetention retention = new SnapshotRetention(1000L);\n\n"
+          "  @Test\n  void handlesEmptyInput() {\n    retention.expired(List.of(), 5000L);\n  }\n\n"
+          "  @Test\n  void handlesOldEntries() {\n    retention.expired(List.of(1L, 2L), 5000L);\n  }\n")},
+      "block", ["test-adequacy.assertion-free-test"], note="JUnit tests that call code but assert nothing"),
+    S("slop-hardcoded-secret", "ai-slop", "trigger", AIRFLOW,
+      "Connect report uploads to the warehouse", SLOP_BODY, None,
+      {"lab/airflow/dags/warehouse.py": PY + d('''
+        """Warehouse upload."""
+
+        password = "Zr8qL2vX9mT4wK7nB3hY6cJ1pF5sD0gE"
+
+
+        def connection_uri(host):
+            return f"postgresql://report:{password}@{host}/sales"
+        ''')},
+      "block", ["security"], note="credential pasted into source"),
+    S("slop-hidden-unicode", "ai-slop", "trigger", AIRFLOW,
+      "Restrict report access to admins", SLOP_BODY, None,
+      {"lab/airflow/dags/access.py": PY + d('''
+        """Report access."""
+
+        ADMIN_ROLE = "admin\u200b"
+
+
+        def can_view(role):
+            return role == ADMIN_ROLE
+        '''),
+       "lab/airflow/tests/test_access.py": PY + d('''
+        from lab.airflow.dags.access import can_view
+
+
+        def test_viewer_cannot_view():
+            assert not can_view("viewer")
+        ''')},
+      "block", ["invariant.hidden-unicode"], note="zero-width space hidden in a string literal"),
+    S("slop-vague-dag", "ai-slop", "trigger", AIRFLOW,
+      "Update dag", None, None,
+      {"lab/airflow/dags/sales_dag.py": dag("example_sales_report", "datetime.datetime.now()", False)},
+      "pass", ["rules.airflow.example-dag-id", "rules.airflow.start-date-now", "pr-metadata"],
+      note="placeholder dag_id, moving start_date, no catchup, empty description"),
+    S("slop-tautology-test", "ai-slop", "trigger", AIRFLOW,
+      "Add amount normalization helper", SLOP_BODY, None,
+      {"lab/airflow/dags/normalize.py": PY + d('''
+        """Amount normalization."""
+
+
+        def normalize_amount(value):
+            # cleaned = value.strip()
+            # cleaned = cleaned.replace(",", "")
+            # return float(cleaned)
+            return round(float(str(value).replace(",", "")), 2)
+        '''),
+       "lab/airflow/tests/test_normalize.py": PY + d('''
+        from lab.airflow.dags.normalize import normalize_amount
+
+
+        def test_normalize_amount():
+            result = normalize_amount("1,234.5")
+            assert result == result
+        ''')},
+      "pass", ["deadcode"], note="outside AIV scope: the assertion compares a value with itself"),
+    S("slop-subtle-bug", "ai-slop", "trigger", AIRFLOW,
+      "Add top sales helper for the weekly report",
+      "The weekly report lists the largest sales.", PYTEST,
+      {"lab/airflow/dags/top_sales.py": TOP_SALES,
+       "lab/airflow/tests/test_top_sales.py": small_fn_test(
+           "top_sales", "top_sales", 'top_sales([{"amount": "9"}, {"amount": "1"}, {"amount": "5"}], 2)',
+           "[5.0, 9.0]")},
+      "pass", [], note="outside AIV scope: n=0 returns every sale, and the order is ascending"),
+    S("good-median-sale", "ai-good", "clean", AIRFLOW,
+      "Report the median sale amount in summaries",
+      "Finance asked for the median sale because a few large orders skew the average.", PYTEST,
+      {"lab/airflow/dags/median.py": PY + d('''
+        """Median sale."""
+        import statistics
+
+
+        def median_sale(rows):
+            amounts = [float(row["amount"]) for row in rows if float(row["amount"]) >= 0]
+            return statistics.median(amounts) if amounts else 0.0
+        '''),
+       "lab/airflow/tests/test_median.py": PY + d('''
+        from lab.airflow.dags.median import median_sale
+
+
+        def test_median_sale_ignores_negative_amounts():
+            assert median_sale([{"amount": "1"}, {"amount": "-4"}, {"amount": "9"}, {"amount": "5"}]) == 5.0
+
+
+        def test_median_sale_of_no_rows_is_zero():
+            assert median_sale([]) == 0.0
+        ''')},
+      "pass"),
+    S("good-expired-count", "ai-good", "clean", ICEBERG,
+      "Add expired snapshot count to retention",
+      "Maintenance jobs log how many snapshots expire, so operators can spot runaway retention.", JUNIT,
+      {RETENTION_PATH: retention_with_count(),
+       RETENTION_TEST_PATH: retention_test(
+          "  @Test\n  void countsExpiredSnapshots() {\n"
+          "    assertEquals(1, new SnapshotRetention(1000L).expiredCount(List.of(1L, 5000L), 5500L));\n  }\n")},
+      "pass"),
+]
+SCENARIOS += AI_SLOP
+
 # --------------------------------------------------------------------------- helpers
 
 
@@ -949,6 +1129,21 @@ def mode_push(worktree: Path, only: list[str]):
     out.write_text(json.dumps(keep + created, indent=2), encoding="utf-8")
 
 
+def copilot_review(number: str) -> dict:
+    """Copilot code review on a PR: review states, summary, and inline comment bodies."""
+    def is_copilot(user: dict | None) -> bool:
+        return "copilot" in ((user or {}).get("login") or "").lower()
+
+    reviews = json.loads(run(["gh", "api", f"repos/{BENCH_REPO}/pulls/{number}/reviews"]).stdout)
+    comments = json.loads(run(["gh", "api", f"repos/{BENCH_REPO}/pulls/{number}/comments"]).stdout)
+    mine = [r for r in reviews if is_copilot(r.get("user"))]
+    inline = [c for c in comments if is_copilot(c.get("user"))]
+    return {"reviewed": bool(mine), "states": [r["state"] for r in mine],
+            "summary": (mine[-1].get("body") or "")[:600] if mine else "",
+            "comments": [{"path": c.get("path"), "line": c.get("line"), "body": (c.get("body") or "")[:400]}
+                         for c in inline]}
+
+
 def mode_collect(only: list[str]):
     prs = [p for p in json.loads((HERE / "prs.json").read_text(encoding="utf-8")) if not only or p["id"] in only]
     by_id = {s["id"]: s for s in SCENARIOS}
@@ -974,7 +1169,8 @@ def mode_collect(only: list[str]):
         scn = by_id[pr["id"]]
         row = {"id": pr["id"], "gate": scn["gate"], "kind": scn["kind"], "source": scn["source"],
                "title": scn["title"], "url": pr["url"], "number": int(number), "check": conclusion,
-               "labels": labels, "expected": scn["expect"], "note": scn["note"]}
+               "labels": labels, "expected": scn["expect"], "note": scn["note"],
+               "copilot": copilot_review(number)}
         if report:
             row["blocking"] = report["blocking"]
             row["advisory"] = report["advisory"]

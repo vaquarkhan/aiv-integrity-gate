@@ -65,6 +65,74 @@ jobs:
           comment-deterministic-findings: "true"
           label-review-tier: "true"
 
+      - name: Publish all gate results
+        if: always() && hashFiles('aiv-report.json') != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          report = json.load(open("aiv-report.json", encoding="utf-8"))
+          rank = {"BLOCK": 0, "advisory": 1, "pass": 2, "skipped": 3}
+          rows = []
+          for g in report.get("gates") or []:
+              status = "pass" if g.get("passed") else ("BLOCK" if g.get("blocks_ci") else "advisory")
+              if status == "pass" and (g.get("message") or "").startswith("SKIPPED"):
+                  status = "skipped"
+              rules = sorted({f.get("rule_id") or f.get("ruleId") or "" for f in g.get("findings") or []} - {""})
+              detail = (g.get("message") or "").strip().splitlines()
+              detail = detail[0][:160] if detail else ""
+              rows.append((rank[status], g["id"], status, rules, detail))
+          rows.sort()
+          counts = {s: sum(1 for r in rows if r[2] == s) for s in rank}
+          lines = [
+              "<!-- aiv-all-gates -->",
+              f"## AIV: all {len(rows)} gates",
+              "",
+              f"**{counts['BLOCK']} blocked, {counts['advisory']} advisory, {counts['pass']} passed, "
+              f"{counts['skipped']} skipped.** "
+              "Blocked gates fail the check. Advisory gates leave the check green and ask for review.",
+              "",
+              "| Gate | Result | Rules | Detail |",
+              "|---|---|---|---|",
+          ]
+          for _, gate, status, rules, detail in rows:
+              shown = "**BLOCK**" if status == "BLOCK" else status
+              rule_text = ", ".join(f"`{r}`" for r in rules) or ""
+              lines.append(f"| `{gate}` | {shown} | {rule_text} | {detail.replace('|', '/')} |")
+          text = "\n".join(lines) + "\n"
+          open("all-gates.md", "w", encoding="utf-8").write(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(text.split("\n", 1)[1])
+          PY
+          id="$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- aiv-all-gates -->")) | .id' | head -n 1)"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@all-gates.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@all-gates.md > /dev/null
+          fi
+
+      - name: Request Copilot review
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_REVIEW_TOKEN || github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          if gh api -X POST "repos/$REPO/pulls/$PR_NUMBER/requested_reviewers" \
+              -f 'reviewers[]=copilot-pull-request-reviewer[bot]' > /dev/null; then
+            echo "Copilot review requested"
+          else
+            echo "::warning::Copilot review request was not accepted. Set COPILOT_REVIEW_TOKEN to a token of an account with Copilot code review."
+          fi
+
       - name: Upload AIV evidence
         if: always()
         uses: actions/upload-artifact@v4
