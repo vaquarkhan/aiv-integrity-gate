@@ -428,7 +428,8 @@ Rule values accept an exact id (`invariant.placeholder`) or a family (`security.
 
 ```text
 java -jar aiv-cli.jar [doctor] [options]
-java -jar aiv-cli.jar init --workspace . [--preset minimal|java-ci|agent-paste-strict|asf|airflow|oss-maintainer]
+java -jar aiv-cli.jar init --workspace . [--preset minimal|java-ci|agent-paste-strict|asf|airflow|oss-maintainer] [--workflow]
+java -jar aiv-cli.jar triage snapshot|replay|readiness|apply ...   (see TRIAGE-REPLAY.md)
 java -jar aiv-cli.jar explain <gate-or-rule-id>
 java -jar aiv-cli.jar audit verify <log> [--expect-head <sha256>]
 java -jar aiv-cli.jar report --audit-log <log> [--out report.html] [--labels labels.csv] [--export-jsonl dir] [--expect-head <sha256>] [--min-labeled N]

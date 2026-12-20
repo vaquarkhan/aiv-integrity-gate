@@ -73,12 +73,15 @@ public final class Main {
             try {
                 String[] initArgs = tail(args);
                 String preset = null;
+                boolean workflow = false;
                 for (int i = 0; i < initArgs.length; i++) {
                     if ("--preset".equals(initArgs[i]) && i + 1 < initArgs.length) {
                         preset = initArgs[++i];
+                    } else if ("--workflow".equals(initArgs[i])) {
+                        workflow = true;
                     }
                 }
-                return InitCommand.run(parseWorkspace(initArgs), preset);
+                return InitCommand.run(parseWorkspace(initArgs), preset, workflow, cliVersion());
             } catch (IOException e) {
                 log.error("init failed: {}", e.getMessage());
                 return 1;

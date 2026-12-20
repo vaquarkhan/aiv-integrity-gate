@@ -302,6 +302,14 @@ class MainTest {
     }
 
     @Test
+    void initWithWorkflowFlagWritesWorkflow(@TempDir Path empty) throws Exception {
+        assertEquals(0, Main.run(new String[]{"init", "--workspace", empty.toString(), "--workflow"}));
+        assertTrue(Files.exists(empty.resolve(".aiv/config.yaml")));
+        String wf = Files.readString(empty.resolve(".github/workflows/aiv.yml"), StandardCharsets.UTF_8);
+        assertTrue(wf.contains("vaquarkhan/aiv-integrity-gate@"));
+    }
+
+    @Test
     void diffJsonRunsWithoutGit(@TempDir Path empty) throws Exception {
         Path json = empty.resolve("proposed.json");
         Files.writeString(json, """

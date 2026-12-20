@@ -48,7 +48,7 @@ Commit the policy to the base branch. Strict AIV runs read policy from that prot
 
 ## 2. Add the workflow
 
-Create `.github/workflows/aiv.yml`. Replace both placeholder values with the released CLI version and its full immutable Action commit SHA.
+From a CLI release newer than 3.0.1, `java -jar aiv-cli.jar init --workflow` writes a starter `.github/workflows/aiv.yml` pinned to that CLI version. To write it by hand, create `.github/workflows/aiv.yml`. Replace both placeholder values with the released CLI version and its full immutable Action commit SHA.
 
 ```yaml
 name: AIV

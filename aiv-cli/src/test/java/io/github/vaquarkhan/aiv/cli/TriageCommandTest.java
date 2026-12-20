@@ -164,6 +164,53 @@ class TriageCommandTest {
                 "--output-json", "z", "--output-markdown", "m", "--as-of", ""}));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void scheduledTriagePresetProposesByDefaultAndAppliesLabelsOnlyWhenOptedIn() throws Exception {
+        Path preset = Path.of("..", "presets", "triage", "aiv-triage-schedule.yml");
+        Map<String, Object> wf = (Map<String, Object>) new org.yaml.snakeyaml.Yaml(
+                new org.yaml.snakeyaml.constructor.SafeConstructor(new org.yaml.snakeyaml.LoaderOptions()))
+                .load(Files.readString(preset, StandardCharsets.UTF_8));
+        assertEquals(Main.cliVersion(), ((Map<String, Object>) wf.get("env")).get("AIV_VERSION"),
+                "run scripts/sync-action-version after a version bump");
+        assertEquals(Map.of("contents", "read", "pull-requests", "write"), wf.get("permissions"));
+        List<Map<String, Object>> steps = (List<Map<String, Object>>)
+                ((Map<String, Object>) ((Map<String, Object>) wf.get("jobs")).get("triage")).get("steps");
+        List<String> triageRuns = new ArrayList<>();
+        for (Map<String, Object> step : steps) {
+            String run = String.valueOf(step.getOrDefault("run", ""));
+            if (!run.contains("aiv-cli.jar triage")) continue;
+            triageRuns.add(run);
+            if (run.contains("triage apply")) {
+                assertEquals("vars.AIV_TRIAGE_APPLY_LABELS == 'true'", step.get("if"));
+                assertTrue(run.contains("--approve-labels"));
+            } else {
+                assertFalse(step.containsKey("if"), "snapshot and replay always run");
+            }
+        }
+        assertEquals(3, triageRuns.size());
+        assertTrue(triageRuns.get(0).contains("triage snapshot"));
+        assertTrue(triageRuns.get(1).contains("triage replay") && triageRuns.get(1).contains("--policy .aiv/triage-policy.yaml"));
+        assertTrue(triageRuns.get(2).contains("triage apply"));
+    }
+
+    @Test
+    void shippedOssMaintainerPolicyReplaysWithoutSideEffects(@TempDir Path dir) throws Exception {
+        Path policy = Path.of("..", "presets", "triage", "oss-maintainer.yaml");
+        Path input = write(dir.resolve("snapshot.json"), snapshot(List.of(
+                pr(1, Map.of()), pr(2, Map.of("open_prs", 9)), pr(3, Map.of("required_failed", 2)))));
+        Path json = dir.resolve("triage-result.json");
+        Path md = dir.resolve("triage-result.md");
+        assertEquals(0, Main.run(command(input, policy, json, md)));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = (Map<String, Object>) JsonLite.parse(Files.readString(json));
+        assertEquals(List.of(), result.get("side_effects"));
+        @SuppressWarnings("unchecked")
+        List<Object> decisions = (List<Object>) result.get("decisions");
+        assertEquals(3, decisions.size());
+        assertTrue(Files.readString(md).contains("PR #2"));
+    }
+
     @SuppressWarnings("unchecked")
     private static void assertAction(List<Object> decisions, long number, String action, String rule) {
         Map<String, Object> d = decision(decisions, number);

@@ -121,6 +121,17 @@ The JSON result uses `aiv-triage-result/1` and contains:
 The Markdown output is derived from the same result. It is intended for maintainer review, not as a bot
 comment.
 
+## Run on a schedule
+
+[`presets/triage/aiv-triage-schedule.yml`](../presets/triage/aiv-triage-schedule.yml) runs capture and
+replay every Monday (and on manual dispatch) with the released CLI from Maven Central:
+
+1. Copy `presets/triage/oss-maintainer.yaml` to `.aiv/triage-policy.yaml` on the default branch.
+2. Copy the workflow to `.github/workflows/aiv-triage.yml`.
+3. Read the proposals in the run's job summary, or download the `aiv-triage` artifact.
+4. Only after reviewing several runs, set the repository variable `AIV_TRIAGE_APPLY_LABELS` to `true` to
+   apply the label subset. Close, draft, rebase, and hold proposals are still never applied.
+
 ## What comes next
 
 Replay still does not execute actions. Capture is read-only. `aiv triage apply --approve-labels` can

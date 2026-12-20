@@ -48,6 +48,8 @@ aiv triage readiness --input <aiv-report.json> --output-json <readiness.json>
 aiv triage apply --input <aiv-triage-result.json> --repo <owner/name> --approve-labels
 ```
 
+To run this on a schedule, copy `presets/triage/aiv-triage-schedule.yml` into `.github/workflows/`. It proposes only, unless the repository variable `AIV_TRIAGE_APPLY_LABELS` is `true`.
+
 Replay accepts no gate-run or publication option. Snapshot is read-only GitHub capture and never applies
 an action. Readiness writes a local label set from a gate report. Apply requires `--approve-labels` and
 applies only label proposals. Close and draft proposals are skipped. Any unknown option, missing required argument, duplicate

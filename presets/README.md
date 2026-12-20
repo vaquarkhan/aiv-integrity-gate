@@ -53,6 +53,21 @@ An advisory-only contribution profile. It demonstrates how a community can calib
 
 An advisory rule-pack profile combining generic AIV rules with optional ruff AIR SARIF. `ruff` is not bundled; missing tool behavior follows the external gate configuration. The same generic `rules` mechanism supports any project pack.
 
+## Starter GitHub workflow
+
+`init --workflow` (release after 3.0.1) also writes `.github/workflows/aiv.yml`, pinned to the running CLI version, with check annotations, the `aiv:advisory` and findings labels, and the findings comment turned on. It never overwrites an existing workflow. For production, replace the tag with the release's full commit SHA.
+
+```bash
+java -jar aiv-cli.jar init --preset oss-maintainer --workflow --workspace .
+```
+
+## Triage presets
+
+`presets/triage/` holds files for `aiv triage`, separate from gate presets:
+
+- `oss-maintainer.yaml`: starter triage policy. Copy it to `.aiv/triage-policy.yaml` and replay it against saved history first ([TRIAGE-REPLAY.md](../docs/TRIAGE-REPLAY.md)).
+- `aiv-triage-schedule.yml`: weekly GitHub workflow. Copy it to `.github/workflows/aiv-triage.yml`. By default it only writes proposals to the job summary and an artifact. It applies label proposals only when the repository variable `AIV_TRIAGE_APPLY_LABELS` is `true`, and it never closes or drafts a PR. `scripts/sync-action-version` keeps its `AIV_VERSION` in step with the release.
+
 ## Source and packaged copies
 
 Authoritative source files live under `presets/<name>/config.yaml`. Matching copies ship inside the CLI under `aiv-cli/src/main/resources/presets/` and are checked by tests/build. When changing a preset, update both copies and run:
