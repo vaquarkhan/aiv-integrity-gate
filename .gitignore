@@ -82,6 +82,7 @@ benchmarks/industry-e2e/cache/
 benchmarks/industry-e2e/corpus/
 benchmarks/industry-e2e/results-airflow-index/
 benchmarks/industry-e2e/__pycache__/
+benchmarks/bench-lab/__pycache__/
 
 # Terraform local state and operator-specific inputs
 **/.terraform/
