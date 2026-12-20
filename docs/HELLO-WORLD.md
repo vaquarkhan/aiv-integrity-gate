@@ -258,7 +258,7 @@ void greets() {
 
 Expected: hard `test-adequacy.assertion-free-test`. Restore `assertEquals` to fix it.
 
-A production change without a changed or conventionally named test produces advisory `test-adequacy.missing-tests`. If tests did change but none of them mention a changed production symbol, AIV emits advisory `test-adequacy.unreferenced-change`. When `coverage_report` names a readable JaCoCo XML or LCOV file, an added production line with zero hits is advisory `test-adequacy.uncovered-change`. A missing report is skipped. Assertion presence, symbol mention, and coverage hits are lexical or coverage evidence, not proof that the assertion is meaningful or that the test would fail without the change; execute tests/mutation analysis separately.
+A production change without a changed or conventionally named test produces advisory `test-adequacy.missing-tests`. If tests did change but none of them mention a changed production symbol, AIV emits advisory `test-adequacy.unreferenced-change`. When `coverage_report` names a readable JaCoCo XML or LCOV file, an added production line with zero hits is advisory `test-adequacy.uncovered-change`. A missing report is skipped. Deleting or disabling a test, or removing its assertions, is advisory `test-adequacy.weakened-test`. A production file whose diff only changes comments or blank lines needs no test (`ignore_comment_only_changes`, default `true`). Assertion presence, symbol mention, and coverage hits are lexical or coverage evidence, not proof that the assertion is meaningful or that the test would fail without the change; execute tests/mutation analysis separately.
 
 ## 12. Gate 6: `security`
 
@@ -489,7 +489,7 @@ On a branch, add a new source file whose added lines include three consecutive c
 
 ## 26. Gate 20: `build-smell`
 
-Problem solved: an added build-file line pins a container to `latest`, uses no tag, or contains a developer machine path.
+Problem solved: an added build-file line pins a container to `latest`, uses no tag, contains a developer machine path or a non-allowlisted URL, or a CI change hides failing tests (`|| true`, `continue-on-error: true`, `-DskipTests`, a removed test step, a deleted workflow).
 
 ```yaml
 - id: build-smell
@@ -497,7 +497,7 @@ Problem solved: an added build-file line pins a container to `latest`, uses no t
   severity: warn
 ```
 
-On a branch, add `FROM alpine:latest` to a Dockerfile. Expected: advisory `build-smell.unpinned-base-image`. A digest pin passes.
+On a branch, add `FROM alpine:latest` to a Dockerfile. Expected: advisory `build-smell.unpinned-base-image`. A digest pin passes. Appending `|| true` to a test command in a workflow gives advisory `build-smell.ci-weakened`.
 
 ## 27. Gate 21: `tangled-change`
 
@@ -625,7 +625,7 @@ jobs:
       - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9
         with: { distribution: temurin, java-version: 17 }
       - run: mvn -B -ntp -DskipTests -Djacoco.skip=true -pl aiv-cli -am package
-      - uses: vaquarkhan/aiv-integrity-gate@main
+      - uses: ./
         with:
           base-ref: origin/${{ github.base_ref }}
           cli-jar-path: aiv-cli/target/aiv-cli-3.0.1.jar

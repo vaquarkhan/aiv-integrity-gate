@@ -1,7 +1,7 @@
-# AIV Integrity Gate: 1-Year Apache Iceberg PR Proof Report
+# AIV Integrity Gate: Apache Iceberg 1-Year Proof Report
 
 - **Tool:** `aiv-cli 3.0.1 + calibration fixes from this run (unreleased)` (23-gate policy `benchmarks/industry-e2e/policy-23`, deterministic offline, zero LLM calls)
-- **Corpus:** `apache/iceberg` PRs created `2025-12-18` to `2026-12-18` (3,785 in window, 3,767 processed: 3,314 human, 453 automated bot)
+- **Corpus:** `apache/iceberg` PRs created `2025-12-18` to `2026-12-19` (3,785 in window, 3,767 processed: 3,314 human, 453 automated bot)
 - **Interactive report (click any PR to check it on GitHub):** https://vaquarkhan.github.io/aiv-integrity-gate/iceberg-proof/
 - **Full per-PR CSV:** `per_pr_verdicts.csv` (next to this file)
 
@@ -9,10 +9,10 @@
 
 | Outcome | Human PRs | Blocked | Passed | Unscored | Error | Block rate (of scored) |
 |---|---:|---:|---:|---:|---:|---:|
-| merged | 1,693 | 5 | 1,553 | 111 | 24 | 0.3% |
+| merged | 1,693 | 5 | 1,561 | 111 | 16 | 0.3% |
 | closed_unmerged | 1,135 | 8 | 1,070 | 49 | 8 | 0.7% |
 | open | 486 | 4 | 465 | 11 | 6 | 0.9% |
-| total | 3,314 | 17 | 3,088 | 171 | 38 | 0.5% |
+| total | 3,314 | 17 | 3,096 | 171 | 30 | 0.5% |
 
 ## 2. 7-Bucket Mutually Exclusive Waterfall
 
@@ -21,10 +21,10 @@
 | 1. Automated bot | 371 | 82 | 0 | 2.3h | 25.7h (1.1d) | [#19505](https://github.com/apache/iceberg/pull/19505), [#19504](https://github.com/apache/iceberg/pull/19504), [#19503](https://github.com/apache/iceberg/pull/19503), [#19502](https://github.com/apache/iceberg/pull/19502), [#19501](https://github.com/apache/iceberg/pull/19501) |
 | 2. Hard block (objective defect) | 5 | 8 | 4 | 21.6h | 921.1h (38.4d) | [#18688](https://github.com/apache/iceberg/pull/18688), [#18472](https://github.com/apache/iceberg/pull/18472), [#17200](https://github.com/apache/iceberg/pull/17200), [#17130](https://github.com/apache/iceberg/pull/17130), [#16323](https://github.com/apache/iceberg/pull/16323) |
 | 3. Multi-smell advisory (>=2) | 112 | 162 | 55 | 85.0h (3.5d) | 1043.6h (43.5d) | [#19589](https://github.com/apache/iceberg/pull/19589), [#19548](https://github.com/apache/iceberg/pull/19548), [#19545](https://github.com/apache/iceberg/pull/19545), [#19515](https://github.com/apache/iceberg/pull/19515), [#19396](https://github.com/apache/iceberg/pull/19396) |
-| 4. Tangled / high-effort scope | 256 | 156 | 80 | 117.7h (4.9d) | 1009.4h (42.1d) | [#19592](https://github.com/apache/iceberg/pull/19592), [#19591](https://github.com/apache/iceberg/pull/19591), [#19590](https://github.com/apache/iceberg/pull/19590), [#19584](https://github.com/apache/iceberg/pull/19584), [#19582](https://github.com/apache/iceberg/pull/19582) |
+| 4. Tangled / high-effort scope | 257 | 156 | 80 | 118.7h (4.9d) | 1009.4h (42.1d) | [#19592](https://github.com/apache/iceberg/pull/19592), [#19591](https://github.com/apache/iceberg/pull/19591), [#19590](https://github.com/apache/iceberg/pull/19590), [#19584](https://github.com/apache/iceberg/pull/19584), [#19582](https://github.com/apache/iceberg/pull/19582) |
 | 5. Clean (self-declared AI use) | 211 | 223 | 129 | 110.6h (4.6d) | 1110.7h (46.3d) | [#19599](https://github.com/apache/iceberg/pull/19599), [#19598](https://github.com/apache/iceberg/pull/19598), [#19577](https://github.com/apache/iceberg/pull/19577), [#19576](https://github.com/apache/iceberg/pull/19576), [#19574](https://github.com/apache/iceberg/pull/19574) |
-| 6. Clean standard / fast-track | 974 | 529 | 201 | 49.7h (2.1d) | 930.2h (38.8d) | [#19602](https://github.com/apache/iceberg/pull/19602), [#19601](https://github.com/apache/iceberg/pull/19601), [#19596](https://github.com/apache/iceberg/pull/19596), [#19594](https://github.com/apache/iceberg/pull/19594), [#19593](https://github.com/apache/iceberg/pull/19593) |
-| 7. Unscored / error | 135 | 57 | 17 | 26.1h (1.1d) | 923.5h (38.5d) | [#19597](https://github.com/apache/iceberg/pull/19597), [#19579](https://github.com/apache/iceberg/pull/19579), [#19571](https://github.com/apache/iceberg/pull/19571), [#19563](https://github.com/apache/iceberg/pull/19563), [#19551](https://github.com/apache/iceberg/pull/19551) |
+| 6. Clean standard / fast-track | 981 | 529 | 201 | 50.8h (2.1d) | 930.2h (38.8d) | [#19602](https://github.com/apache/iceberg/pull/19602), [#19601](https://github.com/apache/iceberg/pull/19601), [#19596](https://github.com/apache/iceberg/pull/19596), [#19594](https://github.com/apache/iceberg/pull/19594), [#19593](https://github.com/apache/iceberg/pull/19593) |
+| 7. Unscored / error | 127 | 57 | 17 | 24.0h | 923.5h (38.5d) | [#19597](https://github.com/apache/iceberg/pull/19597), [#19579](https://github.com/apache/iceberg/pull/19579), [#19571](https://github.com/apache/iceberg/pull/19571), [#19563](https://github.com/apache/iceberg/pull/19563), [#19551](https://github.com/apache/iceberg/pull/19551) |
 
 ## 3. Reviewer-Time Sensitivity (Parameterized)
 
@@ -72,5 +72,24 @@
 | test-adequacy | `@Disabled` / `@Ignore` empty override flagged | Skip disabled tests | [#19039](https://github.com/apache/iceberg/pull/19039) |
 | invariant | Deletion-only change scanned pre-existing text (`@xxxxxx.xxx` in a docstring) | A file in the diff with no added lines has no added surface | [#18841](https://github.com/apache/iceberg/pull/18841) |
 | bench harness | GitHub REST `patch` renders Java `\u0000` as `\^@`, so applied files did not parse | Map caret notation back to `\uXXXX` before applying the patch | [#18604](https://github.com/apache/iceberg/pull/18604) |
+| doc-integrity | A Markdown link that is not a valid Windows path (`\\Footnotes`, `[https://...`) stopped the run with exit code 2 | Skip text that cannot be a file path; 8 PRs rescored | [#19221](https://github.com/apache/iceberg/pull/19221) |
 
-Every PR whose verdict changed (70) is listed in `calibration.json`.
+Every PR whose verdict changed (78) is listed in `calibration.json`.
+
+## Why Some PRs Were Not Scored
+
+| Reason | Meaning | PRs |
+|---|---|---:|
+| `patch_apply_empty` | GitHub patch did not apply to the stored base files (the PR changes nothing the harness can rebuild) | 105 |
+| `missing_base_files` | A changed file was missing at the recorded base commit, so the base could not be rebuilt | 58 |
+| `timeout` | The run exceeded the harness limit of 120 seconds per PR on a shared machine | 30 |
+| `no_text_patch` | GitHub returned no text patch (binary files or a diff too large for the API) | 8 |
+
+## Readiness After the 3.0.2 Calibration (Replayed)
+
+| Label | Human, as reported | Human, 3.0.2 defaults | Human, 3.0.2 in a full checkout | Human, full checkout + allow_area_prefixes | Bot, as reported | Bot, 3.0.2 defaults |
+|---|---:|---:|---:|---:|---:|---:|
+| aiv:review-ready | 774 (24.9%) | 873 (28.0%) | 1,019 (32.7%) | 1,354 (43.5%) | 0 (0.0%) | 435 (96.0%) |
+| aiv:needs-intent | 1,340 (43.0%) | 1,340 (43.0%) | 1,340 (43.0%) | 997 (32.0%) | 453 (100.0%) | 18 (4.0%) |
+| aiv:needs-tests | 1,824 (58.6%) | 1,703 (54.7%) | 1,501 (48.2%) | 1,501 (48.2%) | 0 (0.0%) | 0 (0.0%) |
+| aiv:needs-fix | 17 (0.5%) | 17 (0.5%) | 17 (0.5%) | 17 (0.5%) | 0 (0.0%) | 0 (0.0%) |

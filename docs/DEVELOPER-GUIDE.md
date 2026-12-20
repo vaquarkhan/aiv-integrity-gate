@@ -204,7 +204,7 @@ git commit --allow-empty -qm "aiv skip"
 java -jar aiv-cli.jar --workspace . --diff main
 ```
 
-The report prints `[SKIP-IGNORED]` because `skip_allowlist` is empty. Now weaken the config on the branch:
+The report prints `[SKIP-IGNORED]` because `/aiv skip` is never honored. Now weaken the config on the branch:
 
 ```bash
 printf 'schema_version: 1\ngates:\n  - id: security\n    enabled: false\n' > .aiv/config.yaml
@@ -214,7 +214,7 @@ java -jar aiv-cli.jar --workspace . --diff main
 
 AIV still reports the secret, because it reads the configuration from `main`, and prints `[CONFIG-CHANGE] .aiv/config.yaml` so the reviewer sees the attempt.
 
-### Step 9: run it in GitHub Actions with the AI-SLOP label and comment
+### Step 9: run it in GitHub Actions with the findings label and comment
 
 ```yaml
 name: AIV
@@ -228,15 +228,15 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with: { fetch-depth: 0 }
-      - uses: vaquarkhan/aiv-integrity-gate@main
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.1
         with:
           base-ref: origin/${{ github.base_ref }}
-          cli-jar-url: https://artifacts.example/aiv/aiv-cli-compatible.jar
-          label-ai-slop: 'true'
-          comment-ai-slop: 'true'
+          aiv-version: 3.0.1
+          label-deterministic-findings: 'true'
+          comment-deterministic-findings: 'true'
 ```
 
-When selected findings exist, the PR receives the `AI-SLOP` label and one comment that lists each finding with its rule, location, severity and a fixed remediation hint. When the next push clears the findings, the label and the comment are removed. The comment text states that AIV reports deterministic evidence and does not determine authorship. Configure which findings qualify with `ai_slop_label_gates` and `ai_slop_label_rules`.
+When selected findings exist, the PR receives the `aiv:findings` label and one comment that lists each finding with its rule, location, severity and a fixed remediation hint. When the next push clears the findings, the label and the comment are removed. The comment text states that AIV reports deterministic evidence and does not determine authorship. Configure which findings qualify with `deterministic_findings_label_gates` and `deterministic_findings_label_rules`. To try AIV without blocking anyone first, add `mode: shadow` (see [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md)).
 
 ### Step 10: run it before every commit
 

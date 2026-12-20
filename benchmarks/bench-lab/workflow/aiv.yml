@@ -1,7 +1,9 @@
 name: AIV Gate
 
 # Runs every pull request against the 23-gate lab policy on main.
-# aiv-cli is built from vaquarkhan/aiv-integrity-gate main so unreleased calibration fixes apply.
+# aiv-cli is built from vaquarkhan/aiv-integrity-gate main (or the ref in the AIV_SOURCE_REF variable)
+# so unreleased calibration fixes apply. The Action itself comes from the same ref.
+# Branches named lab/shadow-* run in shadow mode: findings are commented and labeled, the check stays green.
 on:
   pull_request:
     branches: [main]
@@ -29,7 +31,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           repository: vaquarkhan/aiv-integrity-gate
-          ref: main
+          ref: ${{ vars.AIV_SOURCE_REF || 'main' }}
           path: .aiv-build
 
       - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9
@@ -46,6 +48,8 @@ jobs:
           JAR="$(ls .aiv-build/aiv-cli/target/aiv-cli-*.jar | grep -v -e sources -e javadoc -e original | head -n 1)"
           mkdir -p "$RUNNER_TEMP/aiv-source-build"
           cp "$JAR" "$RUNNER_TEMP/aiv-source-build/aiv-cli.jar"
+          mkdir -p .aiv-action
+          cp .aiv-build/action.yml .aiv-action/action.yml
           rm -rf .aiv-build
           echo "AIV_CLI_JAR=$RUNNER_TEMP/aiv-source-build/aiv-cli.jar" >> "$GITHUB_ENV"
 
@@ -53,8 +57,9 @@ jobs:
         run: pipx install ruff
 
       - name: Run AIV
-        uses: vaquarkhan/aiv-integrity-gate@main
+        uses: ./.aiv-action
         with:
+          mode: ${{ startsWith(github.head_ref, 'lab/shadow-') && 'shadow' || 'gate' }}
           base-ref: origin/${{ github.base_ref }}
           cli-jar-path: ${{ env.AIV_CLI_JAR }}
           publish-github-checks: "true"

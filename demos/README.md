@@ -9,7 +9,7 @@ here needs GitHub, a network, or an Airflow / Iceberg build.
 | --- | --- | --- |
 | [`airflow/`](airflow/) | Ready-to-use policy for an Airflow (Python) repo + a sample slop PR | [airflow/README.md](airflow/README.md) |
 | [`iceberg/`](iceberg/) | Ready-to-use policy for an Iceberg (Java, ASF) repo + a sample slop PR | [iceberg/README.md](iceberg/README.md) |
-| [`iceberg/proof-1yr/`](iceberg/proof-1yr/) | 23-gate 1-year Apache Iceberg benchmark proof (3,767 PRs: 17 blocked, 3,541 passed) | [iceberg/proof-1yr/README.md](iceberg/proof-1yr/README.md) |
+| [`iceberg/proof-1yr/`](iceberg/proof-1yr/) | 23-gate 1-year Apache Iceberg benchmark proof (3,767 PRs: 17 blocked, 3,549 passed) | [iceberg/proof-1yr/README.md](iceberg/proof-1yr/README.md) |
 | [`public-seed/`](public-seed/) | Smallest possible PASS/FAIL fixture pack (two files) | [public-seed/README.md](public-seed/README.md) |
 | [`triage/`](triage/) | A captured PR snapshot for the offline triage replay | see below |
 
@@ -17,7 +17,7 @@ here needs GitHub, a network, or an Airflow / Iceberg build.
 
 Both Apache Iceberg and Apache Airflow have published 23-gate benchmark runs with per-PR receipts:
 
-- **Apache Iceberg (1-year, 3,767 PRs):** [`demos/iceberg/proof-1yr/`](iceberg/proof-1yr/) and the [live Iceberg report](https://vaquarkhan.github.io/aiv-integrity-gate/iceberg-proof/) — 17 blocked, 3,541 passed, 171 unscored, 38 errors.
+- **Apache Iceberg (1-year, 3,767 PRs):** [`demos/iceberg/proof-1yr/`](iceberg/proof-1yr/) and the [live Iceberg report](https://vaquarkhan.github.io/aiv-integrity-gate/iceberg-proof/) : 17 blocked, 3,549 passed, 171 unscored, 30 errors.
 - **Apache Airflow & multi-project stored patches (2,098 files, 1,219 Airflow):** [live 23-gate benchmark](https://vaquarkhan.github.io/aiv-integrity-gate/benchmark/) — 71 blocked, 1,801 passed, 181 unscored, 45 errors (Airflow subset: 51 blocked, 1,014 passed, 118 unscored, 36 errors).
 
 ## Live demo repository

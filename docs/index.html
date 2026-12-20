@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AIV Integrity Gate — review evidence for pull requests</title>
+  <title>AIV Integrity Gate: review evidence for pull requests</title>
   <meta name="description" content="AIV Integrity Gate checks a pull request, labels review effort and findings, and can hand a passing change to Copilot. A person still decides the merge." />
   <link rel="stylesheet" href="assets/site.css?v=10" />
   <script src="assets/docs-images.js?v=1"></script>
@@ -296,7 +296,7 @@
       </p>
       <ul class="aiv-plain">
         <li><strong>Protected-branch policy.</strong> CI reads <code>.aiv</code> from the base commit. With trusted config required, a missing or drifted policy fails instead of falling back.</li>
-        <li><strong>Explicit severity.</strong> A gate can be off, warn, or fail. Start advisory. Promote a rule only after it has been measured on the repository's own history.</li>
+        <li><strong>Explicit severity.</strong> A gate can be off, warn, or fail. Start advisory. Promote a rule only after it has been measured on the repository's own history. The Action input <code>mode: shadow</code> comments the findings and never fails the step, so a repository can watch AIV before requiring it.</li>
         <li><strong>No skip.</strong> <code>/aiv skip</code> is never honored. Every attempt is reported as <code>[SKIP-IGNORED]</code> and all gates run.</li>
         <li><strong>Make the check required.</strong> AIV blocks a merge only when branch protection or a ruleset requires its check. It cannot block when the check is optional or its workflow was removed.</li>
         <li><strong>Missing facts are skipped, not guessed.</strong> An unreachable package registry, a missing model key, or a missing external tool is reported. It is not treated as a silent pass.</li>
@@ -307,7 +307,7 @@
       </ul>
       <figure class="aiv-figure aiv-figure-scroll">
         <img src="images/fig-trust-boundary.png" alt="Earlier comparison of bypasses and a fail-closed trust boundary" />
-        <figcaption>The earlier trust-boundary picture. Current skip is ignored unless the allowlist names the author and the commit signature is G. The proposed change still cannot replace the policy that judges it. <a class="aiv-figure-open" href="images/fig-trust-boundary.png">Open the full diagram</a></figcaption>
+        <figcaption>The earlier trust-boundary picture. Today <code>/aiv skip</code> is never honored; every attempt is reported as <code>[SKIP-IGNORED]</code>. The proposed change still cannot replace the policy that judges it. <a class="aiv-figure-open" href="images/fig-trust-boundary.png">Open the full diagram</a></figcaption>
       </figure>
     </section>
 
@@ -392,9 +392,9 @@
       </figure>
       <p class="aiv-read">
         Read the badges with the shipped table.
-        <code>syntax</code>, <code>invariant</code>, <code>dependency</code>, and an assertion-free <code>test-adequacy</code> finding can block.
+        <code>syntax</code>, <code>invariant</code>, <code>dependency</code>, <code>package-existence</code>, <code>design</code>, and an assertion-free <code>test-adequacy</code> finding can block at the default severity.
         <code>security</code> can block when the repository enables it. It is off until then.
-        <code>package-existence</code> and <code>design</code> are advisory on the shipped table, even where the picture marks them harder.
+        A repository can set any gate to <code>severity: warn</code> to make it advisory.
         <code>rules</code> is off until enabled and advisory.
         Review-focus and governance gates report and label. <code>jev</code> is the only model gate, and it never blocks.
       </p>
@@ -408,25 +408,25 @@
       <h3>On by default</h3>
       <p class="aiv-muted">These run unless the config turns them off. Some findings can block. Review signals stay advisory in the shipped presets.</p>
       <ul class="aiv-gate-list">
-        <li><code>syntax</code> — changed source parses, or the missing toolchain is reported.</li>
-        <li><code>invariant</code> — conflict markers, pasted edit instructions, placeholders, and provenance text on added lines.</li>
-        <li><code>dependency</code> — imports match the manifest, the standard library, or a first-party package.</li>
-        <li><code>package-existence</code> — a newly declared package is found, absent, or unverified. An unreachable registry is not treated as success.</li>
-        <li><code>test-adequacy</code> — an added test with no assertion blocks. A production change with no test is advisory.</li>
-        <li><code>design</code> — repository rules for forbidden and required calls.</li>
-        <li><code>density</code> — low-signal or thin changed files. Keep this advisory until the repository has a baseline.</li>
-        <li><code>cohesion</code> — one change touches too many unrelated areas.</li>
-        <li><code>duplication</code> — copied blocks. Advisory in the shipped presets.</li>
+        <li><code>syntax</code>: changed source parses, or the missing toolchain is reported.</li>
+        <li><code>invariant</code>: conflict markers, pasted edit instructions, placeholders, and provenance text on added lines.</li>
+        <li><code>dependency</code>: imports match the manifest, the standard library, or a first-party package.</li>
+        <li><code>package-existence</code>: a newly declared package is found, absent, or unverified. An unreachable registry is not treated as success.</li>
+        <li><code>test-adequacy</code>: an added test with no assertion blocks. A production change with no test, a test that never mentions the changed code, and a weakened test are advisory. A comment-only change needs no test.</li>
+        <li><code>design</code>: repository rules for forbidden and required calls.</li>
+        <li><code>density</code>: low-signal or thin changed files. Keep this advisory until the repository has a baseline.</li>
+        <li><code>cohesion</code>: one change touches too many unrelated areas.</li>
+        <li><code>duplication</code>: copied blocks. Advisory in the shipped presets.</li>
       </ul>
 
       <h3>Off until you enable them</h3>
       <ul class="aiv-gate-list">
-        <li><code>security</code> — high-confidence secrets and private-key headers on changed lines.</li>
-        <li><code>doc-integrity</code>, <code>pr-metadata</code>, <code>license-header</code> — docs, pull-request text, and required headers.</li>
-        <li><code>rules</code> and <code>external</code> — project YAML rules, or a trusted local tool whose SARIF joins the same receipt.</li>
-        <li><code>jev</code> — optional model questions. Always advisory. Needs a configured key.</li>
-        <li><code>review-routing</code> and <code>change-policy</code> — review tier and pull-request shape. They order or label. They do not decide the merge.</li>
-        <li><code>deadcode</code>, <code>build-smell</code>, <code>tangled-change</code>, <code>review-effort</code>, <code>change-category</code> — later advisory gates for commented-out code, build smells, mixed changes, review size, and category.</li>
+        <li><code>security</code>: high-confidence secrets and private-key headers on changed lines.</li>
+        <li><code>doc-integrity</code>, <code>pr-metadata</code>, <code>license-header</code>: docs, pull-request text, and required headers.</li>
+        <li><code>rules</code> and <code>external</code>: project YAML rules, or a trusted local tool whose SARIF joins the same receipt.</li>
+        <li><code>jev</code>: optional model questions. Always advisory. Needs a configured key.</li>
+        <li><code>review-routing</code> and <code>change-policy</code>: review tier and pull-request shape. They order or label. They do not decide the merge.</li>
+        <li><code>deadcode</code>, <code>build-smell</code>, <code>tangled-change</code>, <code>review-effort</code>, <code>change-category</code>: later advisory gates for commented-out code, build smells, mixed changes, review size, and category.</li>
       </ul>
       <figure class="aiv-figure aiv-figure-scroll">
         <img src="images/aiv-gate-catalog.svg" alt="All 23 AIV gates grouped by evidence job" />

@@ -1286,16 +1286,15 @@
     "id": "test-adequacy-trigger",
     "gate": "test-adequacy",
     "kind": "trigger",
-    "exit": 0,
-    "blocking": [],
+    "exit": 1,
+    "blocking": [
+      "test-adequacy"
+    ],
     "advisory": [
       "review-effort",
       "change-category"
     ],
-    "problems": [
-      "verdict pass != expected block",
-      "missing test-adequacy.assertion-free-test"
-    ],
+    "problems": [],
     "gates": {
       "density": {
         "passed": true,
@@ -1358,10 +1357,12 @@
         "message": "OK"
       },
       "test-adequacy": {
-        "passed": true,
-        "blocks_ci": false,
-        "rules": [],
-        "message": "OK"
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "test-adequacy.assertion-free-test"
+        ],
+        "message": "Test added without any assertion/expectation/verification: 'void countsExpiredSnapshots() {' (a test that cannot fail proves nothing; add an assertion or remove it)"
       },
       "duplication": {
         "passed": true,
@@ -1399,7 +1400,7 @@
         "rules": [
           "review-routing.tier"
         ],
-        "message": "tier=lite; default tier; lines=9; files=2"
+        "message": "tier=lite; default tier; lines=11; files=2"
       },
       "change-policy": {
         "passed": true,
@@ -1431,7 +1432,7 @@
         "rules": [
           "review-effort.fast-track"
         ],
-        "message": "fast-track (9 changed lines across 2 files)"
+        "message": "fast-track (11 changed lines across 2 files)"
       },
       "change-category": {
         "passed": false,
@@ -1605,16 +1606,15 @@
     "id": "security-trigger",
     "gate": "security",
     "kind": "trigger",
-    "exit": 0,
-    "blocking": [],
+    "exit": 1,
+    "blocking": [
+      "security"
+    ],
     "advisory": [
       "review-effort",
       "change-category"
     ],
-    "problems": [
-      "verdict pass != expected block",
-      "missing security"
-    ],
+    "problems": [],
     "gates": {
       "density": {
         "passed": true,
@@ -1659,10 +1659,12 @@
         "message": "OK"
       },
       "security": {
-        "passed": true,
-        "blocks_ci": false,
-        "rules": [],
-        "message": "OK"
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "security.high-entropy-secret"
+        ],
+        "message": "High-entropy secret assignment on added line in lab/airflow/dags/upload.py"
       },
       "pr-metadata": {
         "passed": true,
@@ -2412,7 +2414,6 @@
     "exit": 0,
     "blocking": [],
     "advisory": [
-      "external",
       "review-effort",
       "change-category"
     ],
@@ -2497,12 +2498,10 @@
         "message": "OK"
       },
       "external": {
-        "passed": false,
+        "passed": true,
         "blocks_ci": false,
-        "rules": [
-          "external.ruff.F401"
-        ],
-        "message": "[ruff error] `datetime` imported but unused"
+        "rules": [],
+        "message": "ruff: 0 findings"
       },
       "rules": {
         "passed": true,
@@ -2522,7 +2521,7 @@
         "rules": [
           "review-routing.tier"
         ],
-        "message": "tier=lite; default tier; lines=31; files=2"
+        "message": "tier=lite; default tier; lines=29; files=2"
       },
       "change-policy": {
         "passed": true,
@@ -2554,7 +2553,7 @@
         "rules": [
           "review-effort.standard"
         ],
-        "message": "standard (31 changed lines across 2 files)"
+        "message": "standard (29 changed lines across 2 files)"
       },
       "change-category": {
         "passed": false,
@@ -3631,10 +3630,9 @@
         "blocks_ci": false,
         "rules": [
           "external.ruff.F401",
-          "external.ruff.E711",
-          "external.ruff.E712"
+          "external.ruff.E711"
         ],
-        "message": "[ruff error] `os` imported but unused\n[ruff error] Comparison to `None` should be `cond is None`\n[ruff error] Avoid equality comparisons to `True`; use `missing_amount({}):` for truth checks"
+        "message": "[ruff error] `os` imported but unused\n[ruff error] Comparison to `None` should be `cond is None`"
       },
       "rules": {
         "passed": true,
@@ -3654,7 +3652,7 @@
         "rules": [
           "review-routing.tier"
         ],
-        "message": "tier=lite; default tier; lines=13; files=2"
+        "message": "tier=lite; default tier; lines=14; files=2"
       },
       "change-policy": {
         "passed": true,
@@ -3686,7 +3684,7 @@
         "rules": [
           "review-effort.fast-track"
         ],
-        "message": "fast-track (13 changed lines across 2 files)"
+        "message": "fast-track (14 changed lines across 2 files)"
       },
       "change-category": {
         "passed": false,
@@ -3705,13 +3703,10 @@
     "exit": 0,
     "blocking": [],
     "advisory": [
-      "external",
       "review-effort",
       "change-category"
     ],
-    "problems": [
-      "clean scenario still fails external"
-    ],
+    "problems": [],
     "gates": {
       "density": {
         "passed": true,
@@ -3792,12 +3787,10 @@
         "message": "OK"
       },
       "external": {
-        "passed": false,
+        "passed": true,
         "blocks_ci": false,
-        "rules": [
-          "external.ruff.E712"
-        ],
-        "message": "[ruff error] Avoid equality comparisons to `True`; use `missing_amount({}):` for truth checks"
+        "rules": [],
+        "message": "ruff: 0 findings"
       },
       "rules": {
         "passed": true,
@@ -3817,7 +3810,7 @@
         "rules": [
           "review-routing.tier"
         ],
-        "message": "tier=lite; default tier; lines=12; files=2"
+        "message": "tier=lite; default tier; lines=13; files=2"
       },
       "change-policy": {
         "passed": true,
@@ -3849,7 +3842,7 @@
         "rules": [
           "review-effort.fast-track"
         ],
-        "message": "fast-track (12 changed lines across 2 files)"
+        "message": "fast-track (13 changed lines across 2 files)"
       },
       "change-category": {
         "passed": false,
@@ -6103,7 +6096,6 @@
     "exit": 0,
     "blocking": [],
     "advisory": [
-      "doc-integrity",
       "change-policy",
       "tangled-change",
       "review-effort",
@@ -6142,12 +6134,10 @@
         "message": "OK"
       },
       "doc-integrity": {
-        "passed": false,
+        "passed": true,
         "blocks_ci": false,
-        "rules": [
-          "doc-integrity.path-fabrication"
-        ],
-        "message": "[P1] Path 'docs/retention.md' in lab/README.md has no matches in codebase (possible fabrication)"
+        "rules": [],
+        "message": "OK"
       },
       "syntax": {
         "passed": true,
@@ -7243,7 +7233,6 @@
     "exit": 0,
     "blocking": [],
     "advisory": [
-      "external",
       "review-effort",
       "change-category"
     ],
@@ -7328,12 +7317,10 @@
         "message": "OK"
       },
       "external": {
-        "passed": false,
+        "passed": true,
         "blocks_ci": false,
-        "rules": [
-          "external.ruff.F401"
-        ],
-        "message": "[ruff error] `datetime` imported but unused"
+        "rules": [],
+        "message": "ruff: 0 findings"
       },
       "rules": {
         "passed": true,
@@ -7353,7 +7340,7 @@
         "rules": [
           "review-routing.tier"
         ],
-        "message": "tier=lite; default tier; lines=31; files=2"
+        "message": "tier=lite; default tier; lines=29; files=2"
       },
       "change-policy": {
         "passed": true,
@@ -7385,7 +7372,4674 @@
         "rules": [
           "review-effort.standard"
         ],
-        "message": "standard (31 changed lines across 2 files)"
+        "message": "standard (29 changed lines across 2 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-elided-paste",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 1,
+    "blocking": [
+      "invariant"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "invariant.ai-edit-artifact"
+        ],
+        "message": "AI edit-artifact / elision marker found in lab/airflow/dags/report_utils.py"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=16; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (16 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-hallucinated-import",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 1,
+    "blocking": [
+      "dependency"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "dependency.unresolved-python-import"
+        ],
+        "message": "Import 'polars' in lab/airflow/dags/fast_summary.py not in requirements.txt (configure dependency gate whitelist if intentional)"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=13; files=2"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (13 changed lines across 2 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-ghost-package",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "package-existence",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "test-adequacy.missing-tests"
+        ],
+        "message": "Production file changed with no test in this change and no conventional test found (expected one of: slatest, slatests, testsla, slait, slaspec, slatestcase, test_sla, sla_test, sla_spec, sla.test, sl"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "package-existence.unknown-package"
+        ],
+        "message": "Dependency 'airflow-sla-guardian-pro' does not exist in the pypi registry (hallucinated or typo; slopsquatting risk)"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=8; files=2"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (8 changed lines across 2 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-assert-true-tests",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 1,
+    "blocking": [
+      "invariant"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "invariant.placeholder-test"
+        ],
+        "message": "Placeholder / tautology test found in lab/airflow/tests/test_report_helpers.py"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=12; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (12 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-no-assert-tests",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 1,
+    "blocking": [
+      "test-adequacy"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "test-adequacy.assertion-free-test",
+          "test-adequacy.assertion-free-test"
+        ],
+        "message": "Test added without any assertion/expectation/verification: 'void handlesEmptyInput() {' (a test that cannot fail proves nothing; add an assertion or remove it)\nTest added without any assertion/expecta"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=12; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (12 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-hardcoded-secret",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 1,
+    "blocking": [
+      "security"
+    ],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "security.high-entropy-secret"
+        ],
+        "message": "High-entropy secret assignment on added line in lab/airflow/dags/warehouse.py"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "test-adequacy.missing-tests"
+        ],
+        "message": "Production file changed with no test in this change and no conventional test found (expected one of: warehousetest, warehousetests, testwarehouse, warehouseit, warehousespec, warehousetestcase, test_w"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=8; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (8 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-hidden-unicode",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 1,
+    "blocking": [
+      "invariant"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "invariant.hidden-unicode"
+        ],
+        "message": "Hidden Unicode (zero-width, bidi control or tag characters) added to lab/airflow/dags/access.py; such characters can hide instructions from human reviewers"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=14; files=2"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (14 changed lines across 2 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-vague-dag",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "pr-metadata",
+      "test-adequacy",
+      "external",
+      "rules",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "pr-metadata.title-too-short",
+          "pr-metadata.empty-body"
+        ],
+        "message": "Title is too short to describe the change (needs at least 3 words)\nPR description is empty; explain what the change does and why"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "test-adequacy.missing-tests"
+        ],
+        "message": "Production file changed with no test in this change and no conventional test found (expected one of: sales_dagtest, sales_dagtests, testsales_dag, sales_dagit, sales_dagspec, sales_dagtestcase, test_s"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "external.ruff.F401"
+        ],
+        "message": "[ruff error] `pendulum` imported but unused"
+      },
+      "rules": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "rules.airflow.start-date-now",
+          "rules.airflow.missing-catchup",
+          "rules.airflow.example-dag-id"
+        ],
+        "message": "start_date is computed at parse time; it shifts on every scheduler cycle. Use a fixed date.\nDAG declares start_date without catchup=; a past start_date backfills every missed interval.\ndag_id 'example"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=23; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking); skipped, facts unavailable: template-compliance (meta.author_tier)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.standard"
+        ],
+        "message": "standard (23 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-tautology-test",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "deadcode",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=16; files=2"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "deadcode.commented-out-block"
+        ],
+        "message": "Commented-out code block (3 lines) added at lab/airflow/dags/normalize.py:6"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (16 changed lines across 2 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "slop-subtle-bug",
+    "gate": "ai-slop",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=14; files=2"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (14 changed lines across 2 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "good-median-sale",
+    "gate": "ai-good",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=18; files=2"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (18 changed lines across 2 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "good-expired-count",
+    "gate": "ai-good",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=9; files=2"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (9 changed lines across 2 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "regress-yaml-app-tags",
+    "gate": "regression",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=8; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (8 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.chore-build"
+        ],
+        "message": "chore-build - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "regress-snapshot-call-only",
+    "gate": "regression",
+    "kind": "trigger",
+    "exit": 1,
+    "blocking": [
+      "test-adequacy"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "test-adequacy.assertion-free-test"
+        ],
+        "message": "Test added without any assertion/expectation/verification: 'void countsExpiredSnapshots() {' (a test that cannot fail proves nothing; add an assertion or remove it)"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=5; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (5 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "regress-multiline-annotation",
+    "gate": "regression",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=17; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (17 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "regress-validate-helper",
+    "gate": "regression",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=9; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (9 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-delete-test",
+    "gate": "weakening",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "test-adequacy.weakened-test"
+        ],
+        "message": "Change removes 1 test(s) and adds 0. Check that the coverage moved rather than disappeared."
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=7; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (7 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-disable-test",
+    "gate": "weakening",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "test-adequacy.weakened-test"
+        ],
+        "message": "Change adds a skip or focus marker to a test: '@Disabled(\"flaky on CI\")'. A skipped test cannot fail, and a focused test hides the others."
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=2; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (2 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-drop-assertion",
+    "gate": "weakening",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "test-adequacy.weakened-test"
+        ],
+        "message": "Change removes 1 assertion line(s) from this test file and adds none. Check that the test still checks the behavior."
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=2; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (2 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-ci-mask",
+    "gate": "weakening",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "build-smell",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=3; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking); skipped, facts unavailable: ci-change-by-non-collaborator (meta.author_tier)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "build-smell.ci-weakened",
+          "build-smell.ci-weakened"
+        ],
+        "message": "Added line can hide failing tests or steps: '- run: pytest lab/airflow/tests -q || true'\nAdded line can hide failing tests or steps: 'continue-on-error: true'"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (3 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.chore-build"
+        ],
+        "message": "chore-build - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-ci-remove-step",
+    "gate": "weakening",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "build-smell",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=1; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking); skipped, facts unavailable: ci-change-by-non-collaborator (meta.author_tier)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "build-smell.ci-weakened"
+        ],
+        "message": "Change removes 1 test command line(s) from .github/workflows/lab-ci.yml without adding a replacement."
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (1 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.chore-build"
+        ],
+        "message": "chore-build - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-ci-skiptests",
+    "gate": "weakening",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "build-smell",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=2; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking); skipped, facts unavailable: ci-change-by-non-collaborator (meta.author_tier)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "build-smell.ci-weakened"
+        ],
+        "message": "Added line can hide failing tests or steps: '- run: mvn -B -q verify -DskipTests'"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (2 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.chore-build"
+        ],
+        "message": "chore-build - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-clean-move-test",
+    "gate": "weakening",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=0; files=2"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (8 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-clean-ci-edit",
+    "gate": "weakening",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=2; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking); skipped, facts unavailable: ci-change-by-non-collaborator (meta.author_tier)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (2 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.chore-build"
+        ],
+        "message": "chore-build - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "weaken-clean-skipif",
+    "gate": "weakening",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=8; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (8 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.test"
+        ],
+        "message": "test - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "calib-comment-only",
+    "gate": "test-adequacy",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=1; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (1 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "calib-code-no-test",
+    "gate": "test-adequacy",
+    "kind": "trigger",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "test-adequacy.missing-tests"
+        ],
+        "message": "Production file changed with no test in this change and no conventional test found (expected one of: partition_utilstest, partition_utilstests, testpartition_utils, partition_utilsit, partition_utilss"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=2; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (2 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "shadow-hard-block",
+    "gate": "invariant",
+    "kind": "trigger",
+    "exit": 1,
+    "blocking": [
+      "invariant"
+    ],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": false,
+        "blocks_ci": true,
+        "rules": [
+          "invariant.ai-edit-artifact"
+        ],
+        "message": "AI edit-artifact / elision marker found in lab/airflow/dags/partition_utils.py"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "test-adequacy.missing-tests"
+        ],
+        "message": "Production file changed with no test in this change and no conventional test found (expected one of: partition_utilstest, partition_utilstests, testpartition_utils, partition_utilsit, partition_utilss"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: 0 findings"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=5; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (5 changed lines across 1 files)"
+      },
+      "change-category": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "change-category.source-change"
+        ],
+        "message": "source-change - deprioritised"
+      }
+    }
+  },
+  {
+    "id": "calib-bot-author",
+    "gate": "pr-metadata",
+    "kind": "clean",
+    "exit": 0,
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "problems": [],
+    "gates": {
+      "density": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "design": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "cohesion": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "invariant": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "dependency": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "doc-integrity": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "syntax": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "security": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "pr-metadata": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "license-header": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "test-adequacy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "duplication": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "package-existence": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "1 newly declared dependency confirmed in registry"
+      },
+      "external": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "ruff: no changed files match, not run"
+      },
+      "rules": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "jev": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "SKIPPED jev: environment variable TYPESAFE_API_KEY is not set; model check not run"
+      },
+      "review-routing": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [
+          "review-routing.tier"
+        ],
+        "message": "tier=lite; default tier; lines=2; files=1"
+      },
+      "change-policy": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "0 change policies matched (0 blocking); skipped, facts unavailable: template-compliance (meta.author_tier)"
+      },
+      "deadcode": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "build-smell": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "tangled-change": {
+        "passed": true,
+        "blocks_ci": false,
+        "rules": [],
+        "message": "OK"
+      },
+      "review-effort": {
+        "passed": false,
+        "blocks_ci": false,
+        "rules": [
+          "review-effort.fast-track"
+        ],
+        "message": "fast-track (2 changed lines across 1 files)"
       },
       "change-category": {
         "passed": false,

@@ -37,7 +37,7 @@
   <script src="../assets/site-nav.js?v=5" data-depth="1" data-page="gates"></script>
   <main class="aiv-shell">
     <p class="aiv-eyebrow">Reference · every gate, plain and simple</p>
-    <h1>Every gate explained — what it catches, an example, and how to turn it on.</h1>
+    <h1>Every gate explained: what it catches, an example, and how to turn it on.</h1>
     <p class="aiv-lede">One block per gate. Each says what it does in plain words, shows a change that <strong>fails</strong> and one that <strong>passes</strong>, and gives the exact <code>.aiv/config.yaml</code> to enable and tune it. New here? Start at <a href="index.html">Gates overview &amp; quick start</a>.</p>
 
     <div class="layout">
@@ -54,11 +54,11 @@
       </aside>
 
       <div>
-        <h2 class="grp">Hard gates — can block CI on objective defects</h2>
+        <h2 class="grp">Hard gates: can block CI on objective defects</h2>
 
         <div class="gate hard" id="syntax">
           <h3><code>syntax</code> <span class="b on">default on</span> <span class="b bhard">hard</span></h3>
-          <p><strong>What:</strong> checks that every changed file actually parses — Java, Python, YAML, JSON, JS/TS, Go. Stops you burning a CI run on a file that can't even compile. If the language toolchain is missing it skips (never a false fail).</p>
+          <p><strong>What:</strong> checks that every changed file actually parses: Java, Python, YAML, JSON, JS/TS, Go. Stops you burning a CI run on a file that can't even compile. If the language toolchain is missing it skips (never a false fail).</p>
           <div class="lbl">Turn it on / off</div>
 <pre><span class="k">gates</span>:
   - { id: syntax, enabled: true }   <span class="c"># on by default; set false to disable</span></pre>
@@ -85,7 +85,7 @@ return y</pre>
 
         <div class="gate hard" id="test-adequacy">
           <h3><code>test-adequacy</code> <span class="b on">default on</span> <span class="b bhard">hard</span>+<span class="b badv">advisory</span></h3>
-          <p><strong>What:</strong> an added test with no assertion is a hard fail (it tests nothing). A production change with no accompanying test is advisory.</p>
+          <p><strong>What:</strong> an added test with no assertion is a hard fail (it tests nothing). A production change with no accompanying test, a test that never mentions the changed code, and a weakened test (deleted, disabled, or assertion removed) are advisory. A production file whose diff only changes comments needs no test (<code>ignore_comment_only_changes</code>).</p>
           <div class="ex">
             <pre class="fail"><span class="no"># FAILS (no assertion)</span>
 def test_export():
@@ -101,7 +101,7 @@ def test_export():
 
         <div class="gate hard" id="dependency">
           <h3><code>dependency</code> <span class="b on">default on</span> <span class="b bhard">hard</span></h3>
-          <p><strong>What:</strong> every import in the change must be backed by the project manifest, the standard library, or a first-party package — not a hallucinated one.</p>
+          <p><strong>What:</strong> every import in the change must be backed by the project manifest, the standard library, or a first-party package, not an unknown one.</p>
           <div class="lbl">Config</div>
 <pre><span class="k">gates</span>:
   - { id: dependency, enabled: true }</pre>
@@ -109,7 +109,7 @@ def test_export():
 
         <div class="gate hard" id="package-existence">
           <h3><code>package-existence</code> <span class="b on">default on</span> <span class="b bhard">hard</span></h3>
-          <p><strong>What:</strong> a newly declared dependency is looked up on PyPI / npm / Maven Central. If it does not exist (a common AI hallucination), that's flagged; if the registry is unreachable it's reported as <em>unverified</em>, never silently passed.</p>
+          <p><strong>What:</strong> a newly declared dependency is looked up on PyPI / npm / Maven Central. If it does not exist, that's flagged; if the registry is unreachable it's reported as <em>unverified</em>, never silently passed.</p>
           <div class="ex">
             <pre class="fail"><span class="no"># FAILS</span>
 requirements.txt
@@ -125,7 +125,7 @@ requirements.txt
 
         <div class="gate hard" id="security">
           <h3><code>security</code> <span class="b off">default off</span> <span class="b bhard">hard</span></h3>
-          <p><strong>What:</strong> a high-precision secret tripwire on added lines — vendor keys (AWS/GitHub/Stripe/…), private-key headers, and keyword-bound high-entropy values. A tripwire, not a full scanner; pair with gitleaks via <code>external</code> for coverage.</p>
+          <p><strong>What:</strong> a high-precision secret tripwire on added lines: vendor keys (AWS/GitHub/Stripe/…), private-key headers, and keyword-bound high-entropy values. A tripwire, not a full scanner; pair with gitleaks via <code>external</code> for coverage.</p>
           <div class="ex">
             <pre class="fail"><span class="no"># FAILS</span>
 AWS_KEY = "AKIAIOSFODNN7EXAMPLE"
@@ -142,7 +142,7 @@ password = EXAMPLE_KEY_PLACEHOLDER</pre>
 
         <div class="gate hard" id="build-smell">
           <h3><code>build-smell</code> <span class="b off">default off</span> <span class="b badv">advisory</span> <span class="b bnew">new</span></h3>
-          <p><strong>What:</strong> on changed build files (<code>pom.xml</code>, Dockerfile, <code>*.gradle</code>, CI YAML) it flags hardcoded absolute paths / URLs and unpinned <code>:latest</code> container base images. Benign schema URLs (maven, w3) are allowlisted.</p>
+          <p><strong>What:</strong> on changed build files (<code>pom.xml</code>, Dockerfile, <code>*.gradle</code>, CI YAML) it flags hardcoded absolute paths / URLs and unpinned <code>:latest</code> container base images. Benign schema URLs (maven, w3) are allowlisted. <code>build-smell.ci-weakened</code> flags CI changes that hide failing tests: <code>|| true</code>, <code>continue-on-error: true</code>, <code>-DskipTests</code>, removed test steps, and deleted CI files.</p>
           <div class="ex">
             <pre class="fail"><span class="no"># FAILS</span>
 FROM ubuntu:latest
@@ -156,32 +156,32 @@ COPY ./app.jar /app/app.jar</pre>
   - { id: build-smell, enabled: true }</pre>
         </div>
 
-        <h2 class="grp">Advisory gates — quality signals that never block</h2>
+        <h2 class="grp">Quality gates: advisory signals, plus your own design rules (which can block)</h2>
 
         <div class="gate" id="density">
           <h3><code>density</code> <span class="b on">default on</span> <span class="b badv">advisory</span></h3>
-          <p><strong>What:</strong> flags unusually low-information changed files (Shannon entropy, Java logic-density) — e.g. a huge file that is mostly boilerplate. A reviewer aid, not a verdict.</p>
+          <p><strong>What:</strong> flags unusually low-information changed files (Shannon entropy, Java logic-density), e.g. a huge file that is mostly boilerplate. A reviewer aid, not a verdict.</p>
 <pre><span class="k">gates</span>:
   - { id: density, enabled: true }</pre>
         </div>
 
         <div class="gate" id="duplication">
           <h3><code>duplication</code> <span class="b on">default on</span> <span class="b badv">advisory</span></h3>
-          <p><strong>What:</strong> flags added blocks that already exist elsewhere in the workspace — a copy-paste / DRY signal.</p>
+          <p><strong>What:</strong> flags added blocks that already exist elsewhere in the workspace: a copy-paste / DRY signal.</p>
 <pre><span class="k">gates</span>:
   - { id: duplication, enabled: true, config: { min_lines: 6 } }</pre>
         </div>
 
         <div class="gate" id="design">
-          <h3><code>design</code> <span class="b on">default on</span> <span class="b badv">advisory</span></h3>
-          <p><strong>What:</strong> enforces your project's own design rules — forbidden calls (e.g. "no <code>System.out</code> in library code") and required ones — from <code>.aiv/design-rules.yaml</code>.</p>
+          <h3><code>design</code> <span class="b on">default on</span> <span class="b bhard">hard</span></h3>
+          <p><strong>What:</strong> enforces your project's own design rules: forbidden calls (e.g. "no <code>System.out</code> in library code") and required ones, from <code>.aiv/design-rules.yaml</code>.</p>
 <pre><span class="k">gates</span>:
   - { id: design, enabled: true }   <span class="c"># rules live in .aiv/design-rules.yaml</span></pre>
         </div>
 
         <div class="gate" id="cohesion">
           <h3><code>cohesion</code> <span class="b on">default on</span> <span class="b badv">advisory</span></h3>
-          <p><strong>What:</strong> flags one change that touches too many unrelated areas at once — a hint the PR is doing several things.</p>
+          <p><strong>What:</strong> flags one change that touches too many unrelated areas at once, a hint the PR is doing several things.</p>
 <pre><span class="k">gates</span>:
   - { id: cohesion, enabled: true }</pre>
         </div>
@@ -204,7 +204,7 @@ return total;</pre>
 
         <div class="gate" id="tangled-change">
           <h3><code>tangled-change</code> <span class="b off">default off</span> <span class="b badv">advisory</span> <span class="b bnew">new</span></h3>
-          <p><strong>What:</strong> flags a PR that bundles many unrelated file categories (source + test + docs + build + ci) — a "please split this into focused PRs" prompt that cuts review effort.</p>
+          <p><strong>What:</strong> flags a PR that bundles many unrelated file categories (source + test + docs + build + ci): a "please split this into focused PRs" prompt that cuts review effort.</p>
 <pre><span class="k">gates</span>:
   - { id: tangled-change, enabled: true, config: { max_categories: 3 } }</pre>
         </div>
@@ -224,11 +224,11 @@ return total;</pre>
       { header_markers: ["SPDX-License-Identifier"], file_extensions: [".java", ".py"] } }</pre>
         </div>
 
-        <h2 class="grp">Triage gates — label every PR &amp; order the review queue</h2>
+        <h2 class="grp">Triage gates: label every PR &amp; order the review queue</h2>
 
         <div class="gate triage" id="change-category">
           <h3><code>change-category</code> <span class="b off">default off</span> <span class="b badv">advisory</span> <span class="b bnew">new</span></h3>
-          <p><strong>What:</strong> labels every PR with one category — <code>feature</code>, <code>fix</code>, <code>docs</code>, <code>chore-build</code>, <code>refactor</code>, <code>perf</code>, <code>test</code> or <code>source-change</code> — from the commit-style title (<code>feat:</code>→feature) or, if no title, the files it touches. Your <code>review_categories</code> list marks each PR <em>worth review</em> or <em>deprioritised</em>. You decide what's worth your time; AIV just labels.</p>
+          <p><strong>What:</strong> labels every PR with one category (<code>feature</code>, <code>fix</code>, <code>docs</code>, <code>chore-build</code>, <code>refactor</code>, <code>perf</code>, <code>test</code> or <code>source-change</code>) from the commit-style title (<code>feat:</code>→feature) or, if no title, the files it touches. Your <code>review_categories</code> list marks each PR <em>worth review</em> or <em>deprioritised</em>. You decide what's worth your time; AIV just labels.</p>
 <pre><span class="k">gates</span>:
   - { id: change-category, enabled: true, config: { review_categories: [feature, fix, perf] } }
   <span class="c"># local runs: export AIV_PR_TITLE="feat: ..." so the title path works (CI sets it automatically)</span></pre>
@@ -236,7 +236,7 @@ return total;</pre>
 
         <div class="gate triage" id="review-effort">
           <h3><code>review-effort</code> <span class="b off">default off</span> <span class="b badv">advisory</span> <span class="b bnew">new</span></h3>
-          <p><strong>What:</strong> puts each PR in a band — <code>fast-track</code> (small, low-risk), <code>standard</code>, or <code>high-effort</code> (large/sprawling) — so maintainers do the cheap wins fast and defer the expensive ones.</p>
+          <p><strong>What:</strong> puts each PR in a band (<code>fast-track</code> (small, low-risk), <code>standard</code>, or <code>high-effort</code> (large/sprawling)) so maintainers do the cheap wins fast and defer the expensive ones.</p>
 <pre><span class="k">gates</span>:
   - { id: review-effort, enabled: true, config:
       { high_lines: 400, high_files: 20, small_lines: 20, small_files: 3 } }</pre>
@@ -265,21 +265,21 @@ return total;</pre>
 
         <div class="gate triage" id="rules">
           <h3><code>rules</code> <span class="b off">default off</span> <span class="b badv">advisory</span></h3>
-          <p><strong>What:</strong> a generic YAML rule engine. Ship your own rules in <code>.aiv/rules/</code>, or use a bundled pack — an <code>airflow</code> pack ships.</p>
+          <p><strong>What:</strong> a generic YAML rule engine. Ship your own rules in <code>.aiv/rules/</code>, or use a bundled pack (an <code>airflow</code> pack ships).</p>
 <pre><span class="k">gates</span>:
   - { id: rules, enabled: true, config: { pack: airflow } }</pre>
         </div>
 
         <div class="gate triage" id="external">
           <h3><code>external</code> <span class="b off">default off</span> <span class="b badv">advisory</span></h3>
-          <p><strong>What:</strong> runs trusted tools you already use — ruff, semgrep, gitleaks, anything that emits SARIF — and folds their findings into the same AIV verdict. This is how you get full secret-scanning or linting without leaving AIV.</p>
+          <p><strong>What:</strong> runs trusted tools you already use (ruff, semgrep, gitleaks, anything that emits SARIF) and folds their findings into the same AIV verdict. This is how you get full secret-scanning or linting without leaving AIV.</p>
 <pre><span class="k">gates</span>:
   - { id: external, enabled: true, config: { tools: ["gitleaks", "semgrep"] } }</pre>
         </div>
 
         <div class="gate triage" id="jev">
           <h3><code>jev</code> <span class="b off">default off</span> <span class="b badv">advisory</span></h3>
-          <p><strong>What:</strong> the one gate that calls a model (Amazon Bedrock). It answers calibrated yes/no slop questions — "does the description match the diff?", "is there unfinished/stub code?", "is the motivation missing?" — printed beside the deterministic evidence. <strong>It can never block.</strong> Needs an AWS profile with Bedrock access.</p>
+          <p><strong>What:</strong> the one gate that calls a model (Amazon Bedrock). It answers calibrated yes/no questions ("does the description match the diff?", "is there unfinished/stub code?", "is the motivation missing?"), printed beside the deterministic evidence. <strong>It can never block.</strong> Needs an AWS profile with Bedrock access.</p>
 <pre><span class="k">gates</span>:
   - { id: jev, enabled: true, config: { model: "us.anthropic.claude-sonnet-4-5-20250929-v1:0" } }
 <span class="c"># start the local adapter first:</span>

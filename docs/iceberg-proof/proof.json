@@ -12,30 +12,30 @@
       "human_blocked_closed_unmerged": 8
     }
   },
-  "calibration_changed_pr_count": 70,
+  "calibration_changed_pr_count": 78,
   "repo": "apache/iceberg",
-  "window": "PRs created 2025-12-18 to 2026-12-18",
+  "window": "PRs created 2025-12-18 to 2026-12-19",
   "prs_in_window": 3785,
   "rows": 3767,
   "bot_rows": 453,
   "human_rows": 3314,
   "status": {
     "unscored": 171,
-    "passed": 3541,
-    "error": 38,
+    "passed": 3549,
+    "error": 30,
     "blocked": 17
   },
   "human_status": {
     "unscored": 171,
-    "passed": 3088,
-    "error": 38,
+    "passed": 3096,
+    "error": 30,
     "blocked": 17
   },
   "by_outcome": {
     "merged": {
-      "passed": 1924,
+      "passed": 1932,
       "unscored": 111,
-      "error": 24,
+      "error": 16,
       "blocked": 5
     },
     "closed_unmerged": {
@@ -53,9 +53,9 @@
   },
   "human_by_outcome": {
     "merged": {
-      "passed": 1553,
+      "passed": 1561,
       "unscored": 111,
-      "error": 24,
+      "error": 16,
       "blocked": 5
     },
     "closed_unmerged": {
@@ -87,7 +87,7 @@
       "closed_unmerged": 162
     },
     "4. Tangled / high-effort scope": {
-      "merged": 256,
+      "merged": 257,
       "open": 80,
       "closed_unmerged": 156
     },
@@ -98,12 +98,12 @@
     },
     "6. Clean standard / fast-track": {
       "open": 201,
-      "merged": 974,
+      "merged": 981,
       "closed_unmerged": 529
     },
     "7. Unscored / error": {
       "open": 17,
-      "merged": 135,
+      "merged": 127,
       "closed_unmerged": 57
     }
   },
@@ -133,7 +133,7 @@
     },
     "aiv:needs-intent": {
       "open": 197,
-      "merged": 694,
+      "merged": 702,
       "closed_unmerged": 441
     },
     "aiv:review-ready": {
@@ -150,7 +150,7 @@
   "effort_human_by_outcome": {
     "fast-track": {
       "open": 68,
-      "merged": 430,
+      "merged": 437,
       "closed_unmerged": 239
     },
     "standard": {
@@ -159,7 +159,7 @@
       "closed_unmerged": 702
     },
     "high-effort": {
-      "merged": 205,
+      "merged": 206,
       "open": 79,
       "closed_unmerged": 137
     }
@@ -167,5 +167,55 @@
   "closed_unmerged_human_scored": 1078,
   "closed_unmerged_hard_blocked": 8,
   "closed_unmerged_not_review_ready": 816,
-  "blocked_merged_count": 5
+  "blocked_merged_count": 5,
+  "unscored_reasons": {
+    "patch_apply_empty": 105,
+    "missing_base_files": 58,
+    "timeout": 30,
+    "no_text_patch": 8
+  },
+  "readiness_replay": {
+    "human_as_reported": {
+      "n": 3113,
+      "aiv:review-ready": 774,
+      "aiv:needs-intent": 1340,
+      "aiv:needs-tests": 1824,
+      "aiv:needs-fix": 17
+    },
+    "human_302": {
+      "n": 3113,
+      "aiv:review-ready": 873,
+      "aiv:needs-intent": 1340,
+      "aiv:needs-tests": 1703,
+      "aiv:needs-fix": 17
+    },
+    "human_302_full": {
+      "n": 3113,
+      "aiv:review-ready": 1019,
+      "aiv:needs-intent": 1340,
+      "aiv:needs-tests": 1501,
+      "aiv:needs-fix": 17
+    },
+    "human_302_full_area": {
+      "n": 3113,
+      "aiv:review-ready": 1354,
+      "aiv:needs-intent": 997,
+      "aiv:needs-tests": 1501,
+      "aiv:needs-fix": 17
+    },
+    "bot_as_reported": {
+      "n": 453,
+      "aiv:review-ready": 0,
+      "aiv:needs-intent": 453,
+      "aiv:needs-tests": 0,
+      "aiv:needs-fix": 0
+    },
+    "bot_302": {
+      "n": 453,
+      "aiv:review-ready": 435,
+      "aiv:needs-intent": 18,
+      "aiv:needs-tests": 0,
+      "aiv:needs-fix": 0
+    }
+  }
 }

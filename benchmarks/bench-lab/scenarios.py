@@ -90,6 +90,15 @@ BASE: dict[str, str] = {
             average = total / count if count else 0.0
             return {"total": round(total, 2), "count": count, "average": round(average, 2)}
         '''),
+    "lab/airflow/dags/partition_utils.py": PY + d('''
+        """Partition helpers for the lab DAGs."""
+
+
+        def partition_key(ds):
+            # ds is the Airflow logical date as YYYY-MM-DD.
+            year, month, _ = ds.split("-")
+            return f"{year}/{month}"
+        '''),
     ".github/workflows/lab-ci.yml": d("""
         name: Lab tests
         on: workflow_dispatch
@@ -1125,6 +1134,53 @@ WEAKENING = [
 ]
 SCENARIOS += WEAKENING
 
+# --------------------------------------------------------------------------- calibration (3.0.2)
+# Fixes from the Iceberg 1-year review: comment-only changes, bot authors, Action shadow mode.
+
+PARTITION = "lab/airflow/dags/partition_utils.py"
+
+
+def C(sid, gate, kind, title, why, tested, files, verdict, rules=(), absent=(), note="", **extra):
+    scn = S(sid, gate, kind, "the Apache Iceberg 1-year review", title, why, tested, files, verdict, rules, note)
+    scn["expect"]["absent"] = list(absent)
+    scn.update(extra)
+    return scn
+
+
+CALIBRATION = [
+    C("calib-comment-only", "test-adequacy", "clean",
+      "Clarify partition key comment",
+      "The comment did not say the key drops the day.", "Docs only; no behavior change.",
+      {PARTITION: BASE[PARTITION].replace(
+          "    # ds is the Airflow logical date as YYYY-MM-DD.\n",
+          "    # ds is the Airflow logical date as YYYY-MM-DD.\n    # The day is dropped: partitions are monthly.\n")},
+      "pass", absent=["test-adequacy.missing-tests"],
+      note="a comment-only production change does not need a test (ignore_comment_only_changes)"),
+    C("calib-code-no-test", "test-adequacy", "trigger",
+      "Use zero-padded partition month",
+      "Downstream readers expect two-digit months.", PYTEST,
+      {PARTITION: BASE[PARTITION].replace('return f"{year}/{month}"', 'return f"{year}/{int(month):02d}"')},
+      "pass", ["test-adequacy.missing-tests"],
+      note="control: the same file with a code change and no test is still flagged (advisory)"),
+    C("shadow-hard-block", "invariant", "trigger",
+      "Add daily partition key helper",
+      "Hourly DAGs need a day-level partition key.", PYTEST,
+      {PARTITION: BASE[PARTITION] + "\n\n" + d('''
+        def daily_partition_key(ds):
+            # ... existing code ...
+            return ds.replace("-", "/")
+        ''')},
+      "block", ["invariant.ai-edit-artifact"], expect_check="SUCCESS",
+      note="shadow mode: the invariant gate blocks in the report, the check stays green"),
+    C("calib-bot-author", "pr-metadata", "clean",
+      "Bump pytest",
+      "", None,
+      {"requirements.txt": BASE["requirements.txt"].replace("pytest==8.3.3", "pytest==8.3.4")},
+      "pass", absent=["pr-metadata"], author="dependabot[bot]", local_only=True,
+      note="bot authors skip pr-metadata (exempt_authors); local only, GitHub PRs here are opened by a person"),
+]
+SCENARIOS += CALIBRATION
+
 # --------------------------------------------------------------------------- helpers
 
 
@@ -1218,7 +1274,7 @@ def mode_local(only: list[str], results_path: Path):
             out = tmp.parent / f"{tmp.name}-report.json"
             if out.exists():
                 out.unlink()
-            e = dict(env, AIV_PR_TITLE=scn["title"], AIV_PR_BODY=scn["body"])
+            e = dict(env, AIV_PR_TITLE=scn["title"], AIV_PR_BODY=scn["body"], AIV_PR_AUTHOR=scn.get("author", "lab-user"))
             p = run(["java", "-jar", str(JAR), "--workspace", str(tmp), "--diff", "main", "--head", "HEAD",
                      "--require-trusted-config", "--output-json", str(out)], cwd=tmp, env=e, check=False)
             if not out.exists():
@@ -1260,7 +1316,7 @@ def mode_push(worktree: Path, only: list[str]):
     run(["git", "fetch", "-q", "origin"], cwd=worktree)
     created = []
     for scn in SCENARIOS:
-        if only and scn["id"] not in only:
+        if (only and scn["id"] not in only) or scn.get("local_only"):
             continue
         branch = BRANCH_PREFIX + scn["id"]
         run(["git", "checkout", "-q", "-B", branch, "origin/main"], cwd=worktree)
@@ -1332,6 +1388,8 @@ def mode_collect(only: list[str]):
             row["advisory"] = report["advisory"]
             row["rules"] = sorted({r for g in report["gates"].values() for r in g["rules"] if r})
             row["problems"] = check(scn, report)
+            if scn.get("expect_check") and conclusion != scn["expect_check"]:
+                row["problems"].append(f"check {conclusion} != expected {scn['expect_check']}")
         rows.append(row)
         print(f"{pr['id']:28} #{number} check={conclusion} labels={labels}", flush=True)
     shutil.rmtree(dl, ignore_errors=True)

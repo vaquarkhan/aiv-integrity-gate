@@ -48,6 +48,8 @@ CALIBRATION_FIXES = [
      "A file in the diff with no added lines has no added surface", "18841"),
     ("bench harness", "GitHub REST <code>patch</code> renders Java <code>\\u0000</code> as <code>\\^@</code>, so applied files did not parse",
      "Map caret notation back to <code>\\uXXXX</code> before applying the patch", "18604"),
+    ("doc-integrity", "A Markdown link that is not a valid Windows path (<code>\\\\Footnotes</code>, <code>[https://...</code>) stopped the run with exit code 2",
+     "Skip text that cannot be a file path; 8 PRs rescored", "19221"),
 ]
 if (HERE / "calibration_fixes.json").is_file():
     CALIBRATION_FIXES = [tuple(x) for x in json.loads((HERE / "calibration_fixes.json").read_text(encoding="utf-8"))]
@@ -374,92 +376,71 @@ def unscored_table(rows: list[dict]) -> list[tuple[str, str, int, list[dict]]]:
     )
 
 
-PRS_DIR = HERE / "prs"
-REPLAY_JSON = HERE / "results" / "readiness_replay.json"
+MISSING_TESTS_REPLAY = HERE / "results" / "missing_tests_replay.json"
 AREA_TITLE_RE = re.compile(r"^[A-Z][\w-]*(,\s*[A-Z][\w-]*)*:\s")
-CODE_EXT = (".java", ".kt", ".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".go", ".rs", ".rb", ".scala")
-TEST_PATH_RE = re.compile(
-    r"(^|/)(test|tests|__tests__|spec|specs|testing|src/test|src/integrationTest)(/|$)"
-    r"|(^|/)test_[^/]*\.py$|_test\.(py|go|rb)$|(Test|Tests|IT|TestCase|Spec)\.(java|kt|scala)$|\.(test|spec)\.\w+$",
-)
-
-
-def comment_only_production(num: int) -> bool | None:
-    """True when every production code file in the stored PR patch changes only comments or blank lines."""
-    path = PRS_DIR / f"{num}.json"
-    if not path.is_file():
-        return None
-    files = json.loads(path.read_text(encoding="utf-8")).get("files") or []
-    prod = [f for f in files if (f.get("filename") or "").endswith(CODE_EXT)
-            and not TEST_PATH_RE.search(f.get("filename") or "")]
-    if not prod or any(not f.get("patch") for f in prod):
-        return False
-    for f in prod:
-        for line in f["patch"].splitlines():
-            if line.startswith(("+++", "---", "@@")) or not line[:1] in ("+", "-"):
-                continue
-            t = line[1:].strip()
-            if t and not t.startswith(("//", "/*", "*", "#")):
-                return False
-    return True
+REPLAY_COLS = [
+    ("human_as_reported", "Human, as reported"),
+    ("human_302", "Human, 3.0.2 defaults"),
+    ("human_302_full", "Human, 3.0.2 in a full checkout"),
+    ("human_302_full_area", "Human, full checkout + allow_area_prefixes"),
+    ("bot_as_reported", "Bot, as reported"),
+    ("bot_302", "Bot, 3.0.2 defaults"),
+]
+REPLAY_LABELS = ("aiv:review-ready", "aiv:needs-intent", "aiv:needs-tests", "aiv:needs-fix")
 
 
 def readiness_replay(rows: list[dict]) -> dict | None:
-    """Readiness labels as reported, then with 3.0.2 defaults replayed from stored findings and patches."""
-    if not PRS_DIR.is_dir():
-        return json.loads(REPLAY_JSON.read_text(encoding="utf-8")) if REPLAY_JSON.is_file() else None
+    """Readiness as reported, then replayed with 3.0.2 defaults from stored findings and replay_missing_tests.py."""
+    if not MISSING_TESTS_REPLAY.is_file():
+        return None
+    mt = json.loads(MISSING_TESTS_REPLAY.read_text(encoding="utf-8"))
     scored = [r for r in rows if r["status"] in ("blocked", "passed")]
 
-    def replayed(r: dict, area: bool) -> list[str]:
-        rr = dict(r)
+    def replayed(r: dict, mode: str | None, area: bool) -> list[str]:
         adv = list(r.get("advisory_rules") or [])
         if exempt_author(r.get("author", "")):
             adv = [x for x in adv if not x.startswith("pr-metadata")]
         if area and AREA_TITLE_RE.match(r.get("title") or ""):
             adv = [x for x in adv if x != "pr-metadata.title-prefix"]
-        if "test-adequacy.missing-tests" in adv and comment_only_production(int(r["number"])):
+        entry = mt.get(str(r["number"])) or {}
+        if mode and entry.get(mode) == []:
             adv = [x for x in adv if x != "test-adequacy.missing-tests"]
-        rr["advisory_rules"] = adv
-        return readiness(rr)
+        return readiness({**r, "advisory_rules": adv})
 
     def rates(group: list[dict], fn) -> dict:
         c = Counter(lab for r in group for lab in fn(r))
-        return {"n": len(group), **{lab: c[lab] for lab in ("aiv:review-ready", "aiv:needs-intent", "aiv:needs-tests", "aiv:needs-fix")}}
+        return {"n": len(group), **{lab: c[lab] for lab in REPLAY_LABELS}}
 
     humans = [r for r in scored if not is_bot(r.get("author", ""))]
     bots = [r for r in scored if is_bot(r.get("author", ""))]
-    data = {
+    return {
         "human_as_reported": rates(humans, readiness),
-        "human_302_defaults": rates(humans, lambda r: replayed(r, False)),
-        "human_302_area_titles": rates(humans, lambda r: replayed(r, True)),
+        "human_302": rates(humans, lambda r: replayed(r, "partial", False)),
+        "human_302_full": rates(humans, lambda r: replayed(r, "full", False)),
+        "human_302_full_area": rates(humans, lambda r: replayed(r, "full", True)),
         "bot_as_reported": rates(bots, readiness),
-        "bot_302_defaults": rates(bots, lambda r: replayed(r, False)),
-        "comment_only_missing_tests_dropped": sum(
-            1 for r in humans if "test-adequacy.missing-tests" in (r.get("advisory_rules") or [])
-            and comment_only_production(int(r["number"]))),
+        "bot_302": rates(bots, lambda r: replayed(r, "partial", False)),
     }
-    REPLAY_JSON.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    return data
 
 
 def replay_html(replay: dict | None) -> str:
     if not replay:
         return ""
-    cols = [("human_as_reported", "Human PRs, as reported"), ("human_302_defaults", "Human PRs, 3.0.2 defaults"),
-            ("human_302_area_titles", "Human PRs, 3.0.2 + allow_area_prefixes"),
-            ("bot_as_reported", "Bot PRs, as reported"), ("bot_302_defaults", "Bot PRs, 3.0.2 defaults")]
-    head = "".join(f"<th>{html.escape(t)}</th>" for _, t in cols)
-    body = ""
-    for lab in ("aiv:review-ready", "aiv:needs-intent", "aiv:needs-tests", "aiv:needs-fix"):
-        body += f"<tr><td><span class='pill'>{lab}</span></td>" + "".join(
-            f"<td>{replay[k][lab]:,} ({pct(replay[k][lab], replay[k]['n'])})</td>" for k, _ in cols) + "</tr>"
+    head = "".join(f"<th>{html.escape(t)}</th>" for _, t in REPLAY_COLS)
+    body = "".join(
+        f"<tr><td><span class='pill'>{lab}</span></td>"
+        + "".join(f"<td>{replay[k][lab]:,} ({pct(replay[k][lab], replay[k]['n'])})</td>" for k, _ in REPLAY_COLS)
+        + "</tr>"
+        for lab in REPLAY_LABELS
+    )
     return f"""
     <h2>Readiness after the 3.0.2 calibration (replayed)</h2>
-    <p class="muted">Replayed from the stored findings and GitHub patches, not a new run. 3.0.2 defaults: <code>pr-metadata</code> skips
-    bot authors, and <code>test-adequacy.missing-tests</code> skips a production file whose diff only changes comments or blank lines
-    ({replay['comment_only_missing_tests_dropped']:,} human PRs lose the label; PRs with any other production change keep it, so this is a lower bound).
-    The last human column also sets <code>pr-metadata.allow_area_prefixes: true</code>, which matches {PROJECT}'s
-    <code>Area: change</code> title convention. Hard blocks are unchanged.</p>
+    <p class="muted">Replayed from the stored findings, not a new run (<code>replay_missing_tests.py</code>). 3.0.2 defaults:
+    <code>pr-metadata</code> skips bot authors, and <code>test-adequacy.missing-tests</code> skips a production file whose diff only
+    changes comments or blank lines. This harness rebuilds only the files a PR touches, so the gate cannot see an existing
+    conventional test elsewhere in the repository; the full-checkout column looks up tests in the repository tree at the PR base
+    commit, as a CI checkout would. The last human column also sets <code>pr-metadata.allow_area_prefixes: true</code>, which
+    matches {PROJECT}'s <code>Area: change</code> titles. Hard blocks are unchanged.</p>
     <table><thead><tr><th>Label</th>{head}</tr></thead><tbody>{body}</tbody></table>"""
 
 
@@ -691,12 +672,11 @@ def main() -> int:
     L += [f"| `{k}` | {text} | {n:,} |" for k, text, n, _ in unscored]
     if replay:
         L += ["", "## Readiness After the 3.0.2 Calibration (Replayed)", "",
-              "| Label | Human as reported | Human 3.0.2 defaults | Human + allow_area_prefixes | Bot as reported | Bot 3.0.2 defaults |",
-              "|---|---:|---:|---:|---:|---:|"]
-        for lab in ("aiv:review-ready", "aiv:needs-intent", "aiv:needs-tests", "aiv:needs-fix"):
+              "| Label | " + " | ".join(t for _, t in REPLAY_COLS) + " |",
+              "|---|" + "---:|" * len(REPLAY_COLS)]
+        for lab in REPLAY_LABELS:
             L.append(f"| {lab} | " + " | ".join(
-                f"{replay[k][lab]:,} ({pct(replay[k][lab], replay[k]['n'])})"
-                for k in ("human_as_reported", "human_302_defaults", "human_302_area_titles", "bot_as_reported", "bot_302_defaults")) + " |")
+                f"{replay[k][lab]:,} ({pct(replay[k][lab], replay[k]['n'])})" for k, _ in REPLAY_COLS) + " |")
     REPORT_MD.write_text("\n".join(L) + "\n", encoding="utf-8")
 
     # Multi-tab interactive HTML report

@@ -10,8 +10,8 @@ Default-off policy gate. It consumes metadata supplied through `AIVContext` or e
 
 Priority order:
 
-1. context metadata: `pr_title`, `pr_body`, `pr_template`,
-2. environment: `AIV_PR_TITLE`, `AIV_PR_BODY`, `AIV_PR_TEMPLATE`.
+1. context metadata: `pr_title`, `pr_body`, `pr_template`, `pr_author`,
+2. environment: `AIV_PR_TITLE`, `AIV_PR_BODY`, `AIV_PR_TEMPLATE`, `AIV_PR_AUTHOR`.
 
 The composite Action maps pull-request event values into these variables without interpolating PR text into shell commands.
 
@@ -19,10 +19,11 @@ The composite Action maps pull-request event values into these variables without
 
 1. Resolve title/body/template.
 2. If metadata is absent (for example pre-commit), pass without pretending a PR was checked.
-3. Reject empty, generic, issue-only, too-short, or conventional-prefix-only titles.
-4. Reject empty, repeated-title, or untouched-template bodies.
-5. If configured, require one disclosure marker.
-6. Return stable findings with `(pull request)` scope.
+3. If the PR author matches `exempt_authors` (by default `*[bot]`, `dependabot`, `renovate`, `github-actions`), pass. Bots write no human description; every other gate still checks the diff.
+4. Reject empty, generic, issue-only, too-short, or conventional-prefix-only titles.
+5. Reject empty, repeated-title, or untouched-template bodies.
+6. If configured, require one disclosure marker.
+7. Return stable findings with `(pull request)` scope.
 
 ## Configuration
 
@@ -30,15 +31,15 @@ The composite Action maps pull-request event values into these variables without
 gates:
   - id: pr-metadata
     enabled: true
-    severity: fail
+    severity: warn
     config:
-      min_title_length: 12
-      min_body_length: 40
+      min_title_words: 2
       require_disclosure: false
-      disclosure_markers:
-        - "AI-assisted"
-        - "Generated with"
+      allow_area_prefixes: false
+      exempt_authors: ["*[bot]", "dependabot", "renovate", "github-actions"]
 ```
+
+`allow_area_prefixes: true` accepts capitalized area labels such as `Build:` or `Core, Spark:`. An empty `exempt_authors` list checks every author.
 
 Exact supported keys/defaults are in [DEVELOPER-CONFIGURATION.md](../docs/DEVELOPER-CONFIGURATION.md).
 

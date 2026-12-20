@@ -228,7 +228,7 @@ A gate must use the policy workspace when it reads something that changes what i
 | `jev` | calibrated questions needing model judgement | always advisory, external input declared |
 | `change-policy` | pull-request shape from deterministic facts | opt-in; `oss-maintainer` stays advisory except mega-diff |
 | `deadcode` | commented-out code added by the change | opt-in advisory |
-| `build-smell` | hardcoded paths and unpinned base images in build files | opt-in advisory |
+| `build-smell` | hardcoded paths and unpinned base images in build files; CI changes that hide failing tests | opt-in advisory |
 | `tangled-change` | one change spans more file categories than the configured maximum | opt-in advisory |
 | `review-effort` | size band from changed lines and files | opt-in advisory |
 | `change-category` | one category from the title or the changed files | opt-in advisory |

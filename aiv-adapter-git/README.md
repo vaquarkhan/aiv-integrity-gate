@@ -27,9 +27,9 @@ Diff diff = new GitDiffProvider().getDiff(workspace, "origin/main", "HEAD");
 
 ### Git metadata
 
-- Author email comes from the head commit and supports density/skip policy.
+- Author email comes from the head commit and supports density policy.
 - `isHeadCommitSigned` is true only for Git status `G`.
-- A standalone `aiv skip` or `/aiv skip` line in the latest commit is recorded for the core to decide.
+- A standalone `aiv skip` or `/aiv skip` line in the latest commit is recorded so the core can report it as `[SKIP-IGNORED]`.
 - Per-file net LOC supports refactor and density behavior.
 
 The provider never decides whether metadata is trusted. `aiv-core` applies allow lists and signature requirements.

@@ -28,6 +28,7 @@ What the first stage does not check is the code itself. A PR can pass CI, have a
 | Coherent changes only | `cohesion` (`max_areas`) | advisory |
 | Tests that prove nothing | `test-adequacy.assertion-free-test`, `invariant.placeholder-test` | hard |
 | Production change without any test | `test-adequacy.missing-tests` | advisory |
+| Test deleted, disabled, or stripped of assertions | `test-adequacy.weakened-test` | advisory |
 | Invented or misspelled dependency in `pyproject.toml` or `requirements*.txt` | `package-existence` | hard |
 | Leftover agent paste, conflict markers, provenance trailers inside source | `invariant` | hard |
 | Credentials in the diff | `security` | hard |
@@ -58,9 +59,9 @@ exclude_paths:
   - "generated/**"
 
 # Publication: label and comment carry evidence, never an authorship claim.
-ai_slop_pr_label: AI-SLOP
-ai_slop_pr_comment: true
-ai_slop_label_gates: [rules, invariant, security, package-existence, test-adequacy, external]
+deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [rules, invariant, security, package-existence, test-adequacy, external]
 
 gates:
   # Generic rule engine loading the shipped "airflow" rule pack (rules.airflow.*).
@@ -161,7 +162,7 @@ package-existence: passed=False blocks=False
     package-existence.unknown-package requirements.txt:2
 ```
 
-Exit code 0 because the preset is advisory; the same findings land in the PR comment and on the `AI-SLOP` label when the publishers are enabled.
+Exit code 0 because the preset is advisory; the same findings land in the PR comment and on the `aiv:findings` label when the publishers are enabled.
 
 ## 4. Wire it as a `prek` hook (contributor machine)
 
@@ -202,19 +203,19 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 0
-      - uses: vaquarkhan/aiv-integrity-gate@main
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.1
         with:
           base-ref: origin/${{ github.base_ref }}
-          cli-jar-url: https://artifacts.example/aiv/aiv-cli-compatible.jar
-          label-ai-slop: 'true'
-          comment-ai-slop: 'true'
+          aiv-version: 3.0.1
+          label-deterministic-findings: 'true'
+          comment-deterministic-findings: 'true'
 ```
 
 What happens on each push:
 
 1. AIV pins `origin/main` to one commit, materializes its complete `.aiv/` policy tree, and rejects policy drift in the hardened Action.
 2. Gates run on the diff. In the pilot every finding is advisory, so CI stays green.
-3. If any selected finding exists, the PR gets the `AI-SLOP` label and one comment listing the findings. The comment is updated in place on later pushes and deleted when the findings are gone.
+3. If any selected finding exists, the PR gets the `aiv:findings` label and one comment listing the findings. The comment is updated in place on later pushes and deleted when the findings are gone.
 4. The JSON report (`--output-json`) can be uploaded as an artifact for the triage stage.
 
 The label name is a project choice. Some projects prefer `needs-evidence` to avoid any implication about authorship; the comment body always says the findings are deterministic and do not determine who wrote the change.

@@ -14,7 +14,7 @@ Default-on mixed-severity gate. Assertion-free added tests are objective blocker
 4. Scan each added test body for assertion/expectation/verification calls.
 5. Emit hard `assertion-free-test` findings.
 6. For changed production files, search changed files and a bounded workspace index for conventional test names.
-7. Emit advisory `missing-tests` evidence when no candidate exists.
+7. Emit advisory `missing-tests` evidence when no candidate exists. A file whose diff only changes comments or blank lines is skipped (`ignore_comment_only_changes`).
 8. When tests also changed, emit advisory `unreferenced-change` if no changed test mentions a changed production symbol. This is lexical linkage, not coverage or mutation.
 9. When `coverage_report` names a readable JaCoCo XML or LCOV file, emit advisory `uncovered-change` for added production lines with zero hits. A missing report is skipped. Coverage is not a mutation check.
 10. Emit advisory `weakened-test` when the change removes more tests than it adds across all test files (a test moved between files is not reported), removes assertion lines from a test file that gains none, or adds a skip or focus marker (`@Disabled`, `@Ignore`, `@pytest.mark.skip`, `pytest.skip(`, `@unittest.skip`, `self.skipTest(`, `it.skip(` / `it.only(`, `xit(`, `fdescribe(`, `t.Skip(`). Conditional skips such as `skipif` are not reported. With no unified diff, a deleted test file is reported.
@@ -41,11 +41,12 @@ gates:
       require_tests: true
       check_test_references: true
       check_weakened_tests: true
+      ignore_comment_only_changes: true
       coverage_report: target/site/jacoco/jacoco.xml
       max_workspace_files: 20000
 ```
 
-`check_assertions` controls the hard check. `require_tests` controls missing-test advice. `check_test_references` controls the lexical linkage advice. `check_weakened_tests` controls the weakened-test advice. `coverage_report` is optional and workspace-relative. `max_workspace_files` bounds discovery and avoids scanning generated/vendor/build directories.
+`check_assertions` controls the hard check. `require_tests` controls missing-test advice. `ignore_comment_only_changes` skips that advice for comment-only edits. `check_test_references` controls the lexical linkage advice. `check_weakened_tests` controls the weakened-test advice. `coverage_report` is optional and workspace-relative. `max_workspace_files` bounds discovery and avoids scanning generated/vendor/build directories.
 
 ## Examples
 

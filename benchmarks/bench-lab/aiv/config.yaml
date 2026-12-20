@@ -35,6 +35,7 @@ deterministic_findings_label_rules:
 
 exclude_paths:
   - ".aiv-build/**"
+  - ".aiv-action/**"
   - "corpus/**"
   - "generated/**"
 
