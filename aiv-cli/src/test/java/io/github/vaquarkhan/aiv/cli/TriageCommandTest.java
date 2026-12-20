@@ -164,7 +164,6 @@ class TriageCommandTest {
                 "--output-json", "z", "--output-markdown", "m", "--as-of", ""}));
     }
 
-    @SuppressWarnings("unchecked")
     @Test
     @SuppressWarnings("unchecked")
     void scheduledTriagePresetProposesByDefaultAndAppliesLabelsOnlyWhenOptedIn() throws Exception {
@@ -212,6 +211,7 @@ class TriageCommandTest {
         assertTrue(Files.readString(md).contains("PR #2"));
     }
 
+    @SuppressWarnings("unchecked")
     private static void assertAction(List<Object> decisions, long number, String action, String rule) {
         Map<String, Object> d = decision(decisions, number);
         List<Object> proposals = (List<Object>) d.get("proposals");
