@@ -10,8 +10,11 @@ import io.github.vaquarkhan.aiv.model.ChangedFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.HashSet;
@@ -34,6 +37,8 @@ public final class PathFabricationDetector {
             "(?:^|[\\s\"'(])([\\w.-]+\\.(?:sh|bash|zsh|md|rst|txt|java|kt|kts|py|go|rs|js|ts|tsx|jsx|json|yaml|yml|xml|toml))(?=[\\s\"').,;:]|$)",
             Pattern.CASE_INSENSITIVE);
     private static final int MAX_FILES_TO_SCAN = 500;
+    private static final Set<String> SKIP_DIRS = Set.of(
+            ".git", "node_modules", "target", "build", "dist", ".venv", "venv", "__pycache__", ".idea", "vendor");
     private static final int MAX_CHARS_PER_FILE = 50000;
 
     private final Set<String> workspaceMentions;
@@ -46,33 +51,51 @@ public final class PathFabricationDetector {
     }
 
     private static Set<String> walkWorkspace(AIVContext context) {
+        return walkWorkspace(context.getWorkspace(), MAX_FILES_TO_SCAN);
+    }
+
+    /** Path-like tokens from up to {@code maxFiles} text files, skipping VCS and build directories. */
+    static Set<String> walkWorkspace(Path workspace, int maxFiles) {
         Set<String> mentions = new HashSet<>();
-        Set<Path> seen = new HashSet<>();
+        int[] scanned = {0};
         try {
-            int count = 0;
-            try (var stream = Files.walk(context.getWorkspace(), 8)) {
-                for (Path p : (Iterable<Path>) stream::iterator) {
-                    if (count++ > MAX_FILES_TO_SCAN) break;
-                    if (!Files.isRegularFile(p)) continue;
-                    String name = p.getFileName().toString().toLowerCase();
-                    if (!name.endsWith(".md") && !name.endsWith(".txt") && !name.endsWith(".rst")
-                            && !name.endsWith(".java") && !name.endsWith(".py") && !name.endsWith(".sh")
-                            && !name.endsWith(".yaml") && !name.endsWith(".yml")) continue;
-                    if (seen.contains(p)) continue;
-                    seen.add(p);
+            Files.walkFileTree(workspace, Set.of(), 8, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                    Path name = dir.getFileName();
+                    return name != null && SKIP_DIRS.contains(name.toString())
+                            ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                    if (!attrs.isRegularFile() || !isScannedText(file.getFileName().toString())) {
+                        return FileVisitResult.CONTINUE;
+                    }
+                    if (scanned[0]++ >= maxFiles) {
+                        return FileVisitResult.TERMINATE;
+                    }
                     try {
-                        String content = Files.readString(p);
+                        String content = Files.readString(file);
                         if (content.length() > MAX_CHARS_PER_FILE) content = content.substring(0, MAX_CHARS_PER_FILE);
                         mentions.addAll(extractPathLikeTokens(content));
                     } catch (Exception e) {
-                        log.debug("Skipping unreadable file {}", p, e);
+                        log.debug("Skipping unreadable file {}", file, e);
                     }
+                    return FileVisitResult.CONTINUE;
                 }
-            }
+            });
         } catch (Exception e) {
             log.debug("Workspace walk failed", e);
         }
         return mentions;
+    }
+
+    private static boolean isScannedText(String fileName) {
+        String name = fileName.toLowerCase();
+        return name.endsWith(".md") || name.endsWith(".txt") || name.endsWith(".rst")
+                || name.endsWith(".java") || name.endsWith(".py") || name.endsWith(".sh")
+                || name.endsWith(".yaml") || name.endsWith(".yml");
     }
 
     public String validate(String docPath, String content) {

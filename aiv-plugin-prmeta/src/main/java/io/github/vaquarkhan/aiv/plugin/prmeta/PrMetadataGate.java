@@ -43,6 +43,14 @@ public final class PrMetadataGate implements QualityGate {
     private static final Pattern CONVENTIONAL_PREFIX = Pattern.compile(
             "(?i)^(feat|fix|chore|docs|style|refactor|perf|test|build|ci|revert)(\\([^)]*\\))?!?:\\s");
 
+    /**
+     * Capitalized area label such as {@code Build:}, {@code CI:} or {@code Core, Data, Spark:}. Projects
+     * that use this style (for example Apache Iceberg) reuse words like "build" and "docs" that the
+     * conventional-prefix rule would otherwise reject.
+     */
+    private static final Pattern AREA_PREFIX = Pattern.compile(
+            "^[A-Z][\\w-]*(,\\s*[A-Z][\\w-]*)*:\\s");
+
     private static final Pattern ISSUE_ONLY = Pattern.compile(
             "(?i)^(fix(es|ed)?|close[sd]?|resolve[sd]?)?\\s*#\\d+$");
 
@@ -90,12 +98,13 @@ public final class PrMetadataGate implements QualityGate {
         AIVConfig.GateConfig cfg = context.getConfig().findGate(ID).orElse(null);
         int minTitleWords = intConfig(cfg, "min_title_words", 2);
         boolean requireDisclosure = boolConfig(cfg, "require_disclosure", false);
+        boolean allowAreaPrefixes = boolConfig(cfg, "allow_area_prefixes", false);
 
         List<String> failures = new ArrayList<>();
         List<Finding> findings = new ArrayList<>();
 
         if (title != null) {
-            checkTitle(title.trim(), minTitleWords, failures, findings);
+            checkTitle(title.trim(), minTitleWords, allowAreaPrefixes, failures, findings);
         }
         if (body != null) {
             checkBody(title, body, template, failures, findings);
@@ -111,12 +120,14 @@ public final class PrMetadataGate implements QualityGate {
         return GateResult.fail(ID, String.join("\n", failures), findings);
     }
 
-    private void checkTitle(String title, int minTitleWords, List<String> failures, List<Finding> findings) {
+    private void checkTitle(String title, int minTitleWords, boolean allowAreaPrefixes,
+                            List<String> failures, List<Finding> findings) {
         if (title.isEmpty()) {
             add(failures, findings, "pr-metadata.empty-title", "PR title is empty");
             return;
         }
-        if (CONVENTIONAL_PREFIX.matcher(title).find()) {
+        boolean areaLabel = allowAreaPrefixes && AREA_PREFIX.matcher(title).find();
+        if (!areaLabel && CONVENTIONAL_PREFIX.matcher(title).find()) {
             add(failures, findings, "pr-metadata.title-prefix",
                     "Do not use conventional-commit prefixes in the title (e.g. 'feat:'); state the change directly");
         }

@@ -423,6 +423,26 @@ class TestAdequacyGateTest {
     }
 
     @Test
+    void snapshotInATypeNameIsNotAnAssertion() {
+        AddedLines none = AddedLines.parse(null);
+        String callOnly = """
+            class TestSnapshotRetention {
+              @Test
+              void countsExpiredSnapshots() {
+                new SnapshotRetention(1000L).expiredCount(List.of(1L, 5000L), 5500L);
+              }
+            }
+            """;
+        assertEquals(1, AssertionScanner.scan("TestSnapshotRetention.java", callOnly, true, none).size());
+        String goldenFile = """
+            func TestRender(t *testing.T) {
+            \tcupaloy.SnapshotT(t, render())
+            }
+            """;
+        assertTrue(AssertionScanner.scan("render_test.go", goldenFile, true, none).isEmpty());
+    }
+
+    @Test
     void javaMultiLineAnnotationsAndDisabledTests() {
         AddedLines none = AddedLines.parse(null);
         // Regression from apache/iceberg#19266, #15903, #19039 (bench): annotation arguments span lines and

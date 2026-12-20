@@ -31,7 +31,7 @@ final class AssertionScanner {
     static final String RULE = "test-adequacy.assertion-free-test";
 
     private static final Pattern ASSERTION = Pattern.compile(
-            "(?i)(assert|expect|verify|should|raises|throws|\\bfail\\s*\\(|snapshot|rejects|resolves"
+            "(?i)(assert|expect|verify|should|raises|throws|\\bfail\\s*\\(|(?-i:\\.Snapshot\\w*\\s*\\()|rejects|resolves"
                     + "|\\bto[A-Z]\\w*\\s*\\(|\\bcheck\\w*\\s*\\(|\\bok\\s*\\(|\\bequal\\w*\\s*\\(|\\bstrictEqual"
                     + "|\\bdeepEqual|\\bmatch\\w*\\s*\\(|\\bapprove\\w*\\s*\\(|\\bpanic\\s*\\(|\\bt\\.(error|fatal)\\w*\\s*\\("
                     + "|validate\\w*\\s*\\()");

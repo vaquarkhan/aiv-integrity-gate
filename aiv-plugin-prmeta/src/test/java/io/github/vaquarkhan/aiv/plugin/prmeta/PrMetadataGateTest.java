@@ -182,6 +182,33 @@ class PrMetadataGateTest {
     }
 
     @Test
+    void areaLabelTitleIsFlaggedByDefault() {
+        var gate = new PrMetadataGate(env(Map.of()));
+        var r = gate.evaluate(ctx(Map.of("pr_title", "Build: Bump docker/setup-qemu-action from 3 to 4"), List.of()));
+        assertFalse(r.isPassed());
+        assertTrue(hasRule(r, "pr-metadata.title-prefix"));
+    }
+
+    @Test
+    void allowAreaPrefixesAcceptsCapitalizedAreaLabels() {
+        var gate = new PrMetadataGate(env(Map.of()));
+        var cfg = gateConfig(Map.of("allow_area_prefixes", true));
+        var build = gate.evaluate(ctx(Map.of("pr_title", "Build: Bump docker/setup-qemu-action from 3 to 4"), cfg));
+        var multi = gate.evaluate(ctx(Map.of("pr_title", "Core, Data, Spark: Move Spark to the new FormatModel API"), cfg));
+        assertTrue(build.isPassed());
+        assertTrue(multi.isPassed());
+    }
+
+    @Test
+    void allowAreaPrefixesStillFlagsLowercaseConventionalPrefix() {
+        var gate = new PrMetadataGate(env(Map.of()));
+        var cfg = gateConfig(Map.of("allow_area_prefixes", true));
+        var r = gate.evaluate(ctx(Map.of("pr_title", "feat(core): add partitioning support"), cfg));
+        assertFalse(r.isPassed());
+        assertTrue(hasRule(r, "pr-metadata.title-prefix"));
+    }
+
+    @Test
     void wrongTypedConfigFallsBackToDefaults() {
         var gate = new PrMetadataGate(env(Map.of()));
         var cfg = gateConfig(Map.of("min_title_words", "not-a-number", "require_disclosure", "yes"));

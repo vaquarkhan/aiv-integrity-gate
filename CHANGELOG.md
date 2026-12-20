@@ -9,6 +9,10 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **`syntax`:** YAML is composed without constructing objects, so application tags such as mkdocs `!ENV` and `!!python/name:` no longer read as parse errors.
 - **`test-adequacy`:** `assertion-free-test` now follows same-file helper calls, counts `validate*(` calls as verification, skips the continuation lines of multi-line annotations (`@EnumSource(` ...), and skips `@Disabled` / `@Ignore` tests.
 - **`invariant`:** a file in the diff with no added lines (deletion-only) has no added surface, so pre-existing text no longer triggers placeholder or artifact rules.
+- **`pr-metadata`:** new opt-in `allow_area_prefixes: true` accepts capitalized area labels such as `Build:`, `CI:`, `Docs:` or `Core, Data, Spark:` (Apache Iceberg style). It defaults to `false`, so existing behavior is unchanged. Lowercase conventional prefixes such as `feat(core):` are still flagged.
+- **`test-adequacy`:** the word `snapshot` no longer counts as an assertion by itself, so a test that only calls `new SnapshotRetention(...)` is flagged as assertion-free. Snapshot matchers such as `toMatchSnapshot(`, `MatchSnapshot(` and `cupaloy.SnapshotT(` still count.
+- **`doc-integrity`:** the path-mention index skips `.git`, `target`, `build`, `node_modules` and similar directories, and counts only the text files it reads toward its 500-file limit. Before this, `.git` entries could use up the limit, and paths mentioned elsewhere in large repositories were reported as possible fabrications.
+- **Action:** the `base-ref` input description no longer contains a `${{ }}` expression. Current GitHub runners reject the `github` context there, and the action failed to load.
 - **Evidence:** a one-year Apache Iceberg run (3,767 PRs) found these false positives on merged PRs; the report is in `demos/iceberg/proof-1yr/` and on the Pages site at `iceberg-proof/`.
 
 ## 3.0.1

@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -127,6 +129,32 @@ class PathFabricationDetectorTest {
         var ctx = context(dir, List.of());
         var d = detector(ctx);
         assertNull(d.validate("README.md", "no embedded repo path here"));
+    }
+
+    @Test
+    void vcsAndBuildDirectoriesDoNotUseTheScanBudget(@TempDir Path dir) throws Exception {
+        Files.createDirectories(dir.resolve(".git/objects"));
+        Files.createDirectories(dir.resolve("target"));
+        for (int i = 0; i < 5; i++) {
+            Files.writeString(dir.resolve(".git/objects/note" + i + ".txt"), "git/internal" + i + ".txt");
+            Files.writeString(dir.resolve("target/out" + i + ".txt"), "target/generated" + i + ".txt");
+        }
+        Files.createDirectories(dir.resolve("lab/docs"));
+        Files.writeString(dir.resolve("lab/README.md"), "See docs/retention.md");
+        Files.writeString(dir.resolve("lab/docs/image.png"), "docs/binary.md");
+
+        Set<String> mentions = PathFabricationDetector.walkWorkspace(dir, 1);
+        assertTrue(mentions.contains("docs/retention.md"));
+        assertFalse(mentions.stream().anyMatch(m -> m.contains("internal") || m.contains("generated")));
+        assertFalse(mentions.contains("docs/binary.md"));
+    }
+
+    @Test
+    void walkStopsAtTheFileBudget(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("a.md"), "see one/first.md");
+        Files.writeString(dir.resolve("b.md"), "see two/second.md");
+        assertEquals(1, PathFabricationDetector.walkWorkspace(dir, 1).size());
+        assertTrue(PathFabricationDetector.walkWorkspace(dir, 0).isEmpty());
     }
 
     @Test
