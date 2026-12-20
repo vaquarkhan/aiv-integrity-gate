@@ -340,6 +340,134 @@ class TestAdequacyGateTest {
     }
 
     @Test
+    void javaTestDelegatingToAssertingHelperPasses() {
+        AddedLines none = AddedLines.parse(null);
+        // Regression from apache/iceberg#15818 (bench): assertions live in a private helper the tests call,
+        // reached through a second helper, and an overload; statements that look like declarations are ignored.
+        String delegating = """
+            class SessionTest {
+              @Test
+              void closesProvider() {
+                closeWith(mock(Session.class));
+              }
+
+              @Test
+              void closesQuietly() {
+                closeWith(mock(Session.class), true);
+              }
+
+              private void closeWith(Session s) {
+                closeWith(s, false);
+              }
+
+              private void closeWith(Session s, boolean quiet) {
+                run(s);
+              }
+
+              private void run(Session s) {
+                s.close();
+                verify(s).close();
+              }
+
+              private int size() {
+                if (ready()) {
+                  return compute(1);
+                } else if (other()) {
+                  return 2;
+                }
+                return 0;
+              }
+
+              abstract void pending();
+            }
+            """;
+        assertTrue(AssertionScanner.scan("SessionTest.java", delegating, true, none).isEmpty());
+        String helperWithoutAssertion = """
+            class NoopTest {
+              @Test
+              void a() {
+                helper();
+              }
+
+              private void helper() {
+                svc.run();
+              }
+            }
+            """;
+        assertEquals(1, AssertionScanner.scan("NoopTest.java", helperWithoutAssertion, true, none).size());
+        String[] lines = delegating.split("\n");
+        assertEquals(Set.of("closeWith", "run", "closesProvider", "closesQuietly"),
+                AssertionScanner.assertingHelpers(lines));
+        assertFalse(AssertionScanner.callsAny("closeWithout(x)", Set.of("closeWith")));
+        assertTrue(AssertionScanner.callsAny("closeWith (x)", Set.of("closeWith")));
+    }
+
+    @Test
+    void javaTestCallingInheritedValidateHelperPasses() {
+        AddedLines none = AddedLines.parse(null);
+        // Regression from apache/iceberg#19464 and #17460 (bench): validation helpers live in a base class.
+        String inherited = """
+            class ScanTest extends ScanTestBase {
+              @Test
+              void fileColumn() {
+                writeAndValidate(schema);
+              }
+
+              @Test
+              void residuals() {
+                validateTaskScanResiduals(scan, true);
+              }
+            }
+            """;
+        assertTrue(AssertionScanner.scan("ScanTest.java", inherited, true, none).isEmpty());
+    }
+
+    @Test
+    void javaMultiLineAnnotationsAndDisabledTests() {
+        AddedLines none = AddedLines.parse(null);
+        // Regression from apache/iceberg#19266, #15903, #19039 (bench): annotation arguments span lines and
+        // contain array braces; disabled overrides are intentionally empty.
+        String multiLine = """
+            class EnumTest {
+              @ParameterizedTest
+              @EnumSource(
+                  value = Status.class,
+                  names = {"ADDED", "EXISTING"})
+              void rejects(Status status) {
+                assertThatThrownBy(() -> run(status)).isInstanceOf(IllegalStateException.class);
+              }
+
+              @ParameterizedTest(
+                  name = "{0}")
+              @ValueSource(strings = {"a"})
+              void noop(String s) {
+                run(s);
+              }
+            }
+            """;
+        List<Finding> found = AssertionScanner.scan("EnumTest.java", multiLine, true, none);
+        assertEquals(1, found.size());
+        assertTrue(found.get(0).getMessage().contains("void noop(String s)"), found.get(0).getMessage());
+
+        String disabled = """
+            class ReadsTest extends ReadsTestBase {
+              @Test
+              @Override
+              @Disabled // covered elsewhere
+              void allNullNestedStruct() {}
+
+              @Ignore
+              @Test
+              public void legacy() {}
+            }
+            """;
+        assertTrue(AssertionScanner.scan("ReadsTest.java", disabled, true, none).isEmpty());
+        String[] lines = disabled.split("\n");
+        assertFalse(AssertionScanner.disabled(new String[] {"@Test", "void a() {}"}, 0, 1));
+        assertTrue(AssertionScanner.disabled(lines, 7, 8));
+    }
+
+    @Test
     void pythonScanner() {
         AddedLines none = AddedLines.parse(null);
         String py = """

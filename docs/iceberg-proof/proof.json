@@ -1,0 +1,171 @@
+{
+  "cli": "aiv-cli 3.0.1 + calibration fixes from this run (unreleased)",
+  "calibration": {
+    "before": {
+      "blocked": 85,
+      "human_blocked_merged": 41,
+      "human_blocked_closed_unmerged": 29
+    },
+    "after": {
+      "blocked": 17,
+      "human_blocked_merged": 5,
+      "human_blocked_closed_unmerged": 8
+    }
+  },
+  "calibration_changed_pr_count": 70,
+  "repo": "apache/iceberg",
+  "window": "PRs created 2025-12-18 to 2026-12-18",
+  "prs_in_window": 3785,
+  "rows": 3767,
+  "bot_rows": 453,
+  "human_rows": 3314,
+  "status": {
+    "unscored": 171,
+    "passed": 3541,
+    "error": 38,
+    "blocked": 17
+  },
+  "human_status": {
+    "unscored": 171,
+    "passed": 3088,
+    "error": 38,
+    "blocked": 17
+  },
+  "by_outcome": {
+    "merged": {
+      "passed": 1924,
+      "unscored": 111,
+      "error": 24,
+      "blocked": 5
+    },
+    "closed_unmerged": {
+      "passed": 1152,
+      "unscored": 49,
+      "error": 8,
+      "blocked": 8
+    },
+    "open": {
+      "unscored": 11,
+      "passed": 465,
+      "error": 6,
+      "blocked": 4
+    }
+  },
+  "human_by_outcome": {
+    "merged": {
+      "passed": 1553,
+      "unscored": 111,
+      "error": 24,
+      "blocked": 5
+    },
+    "closed_unmerged": {
+      "passed": 1070,
+      "unscored": 49,
+      "error": 8,
+      "blocked": 8
+    },
+    "open": {
+      "unscored": 11,
+      "passed": 465,
+      "error": 6,
+      "blocked": 4
+    }
+  },
+  "waterfall": {
+    "1. Automated bot": {
+      "merged": 371,
+      "closed_unmerged": 82
+    },
+    "2. Hard block (objective defect)": {
+      "open": 4,
+      "closed_unmerged": 8,
+      "merged": 5
+    },
+    "3. Multi-smell advisory (>=2)": {
+      "open": 55,
+      "merged": 112,
+      "closed_unmerged": 162
+    },
+    "4. Tangled / high-effort scope": {
+      "merged": 256,
+      "open": 80,
+      "closed_unmerged": 156
+    },
+    "5. Clean (self-declared AI use)": {
+      "open": 129,
+      "merged": 211,
+      "closed_unmerged": 223
+    },
+    "6. Clean standard / fast-track": {
+      "open": 201,
+      "merged": 974,
+      "closed_unmerged": 529
+    },
+    "7. Unscored / error": {
+      "open": 17,
+      "merged": 135,
+      "closed_unmerged": 57
+    }
+  },
+  "hard_rules": [
+    [
+      "test-adequacy.assertion-free-test",
+      11
+    ],
+    [
+      "syntax.parse",
+      4
+    ],
+    [
+      "invariant.merge-conflict",
+      2
+    ],
+    [
+      "invariant.placeholder",
+      2
+    ]
+  ],
+  "readiness_human_by_outcome": {
+    "aiv:needs-tests": {
+      "open": 317,
+      "merged": 830,
+      "closed_unmerged": 677
+    },
+    "aiv:needs-intent": {
+      "open": 197,
+      "merged": 694,
+      "closed_unmerged": 441
+    },
+    "aiv:review-ready": {
+      "open": 105,
+      "merged": 407,
+      "closed_unmerged": 262
+    },
+    "aiv:needs-fix": {
+      "closed_unmerged": 8,
+      "open": 4,
+      "merged": 5
+    }
+  },
+  "effort_human_by_outcome": {
+    "fast-track": {
+      "open": 68,
+      "merged": 430,
+      "closed_unmerged": 239
+    },
+    "standard": {
+      "open": 322,
+      "merged": 923,
+      "closed_unmerged": 702
+    },
+    "high-effort": {
+      "merged": 205,
+      "open": 79,
+      "closed_unmerged": 137
+    }
+  },
+  "closed_unmerged_human_scored": 1078,
+  "closed_unmerged_hard_blocked": 8,
+  "closed_unmerged_not_review_ready": 816,
+  "blocked_merged_count": 5
+}

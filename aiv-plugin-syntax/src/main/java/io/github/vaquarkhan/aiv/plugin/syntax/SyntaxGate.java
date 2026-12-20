@@ -20,7 +20,9 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.error.MarkedYAMLException;
 import org.yaml.snakeyaml.error.YAMLException;
+import org.yaml.snakeyaml.nodes.Node;
 
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -181,8 +183,12 @@ public final class SyntaxGate implements QualityGate {
             return ValidationResult.skipped("templated YAML/JSON requires rendering before parse validation");
         }
         try {
-            Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
-            for (Object ignored : yaml.loadAll(content)) {
+            // Compose (parse + structure) without constructing objects: application tags such as
+            // mkdocs' !ENV or !!python/name: are valid YAML that SafeConstructor would refuse.
+            LoaderOptions options = new LoaderOptions();
+            options.setTagInspector(tag -> true);
+            Yaml yaml = new Yaml(new SafeConstructor(options));
+            for (Node ignored : yaml.composeAll(new StringReader(content))) {
                 // drive parse
             }
             return ValidationResult.ok();

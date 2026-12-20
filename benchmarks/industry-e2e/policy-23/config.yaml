@@ -1,0 +1,103 @@
+# 23-gate stored-patch benchmark policy for aiv-cli 3.0.0.
+# Severities follow the public gates table:
+# hard when a finding can block: syntax, invariant, dependency, test-adequacy, security
+# every other enabled gate is advisory.
+# jev stays enabled with no key, so the receipt records SKIPPED rather than a model answer.
+# external runs ruff on Python files. A missing tool is skipped, not treated as a pass.
+schema_version: 1
+fail_fast: false
+exclude_paths:
+  - "generated/**"
+gates:
+  - id: syntax
+    enabled: true
+    severity: fail
+  - id: invariant
+    enabled: true
+    severity: fail
+  - id: dependency
+    enabled: true
+    severity: fail
+  - id: package-existence
+    enabled: true
+    severity: warn
+  - id: test-adequacy
+    enabled: true
+    severity: fail
+  - id: design
+    enabled: true
+    severity: warn
+    config:
+      rules_path: .aiv/design-rules.yaml
+  - id: density
+    enabled: true
+    severity: warn
+  - id: cohesion
+    enabled: true
+    severity: warn
+  - id: duplication
+    enabled: true
+    severity: warn
+  - id: security
+    enabled: true
+    severity: fail
+  - id: deadcode
+    enabled: true
+    severity: warn
+  - id: build-smell
+    enabled: true
+    severity: warn
+  - id: tangled-change
+    enabled: true
+    severity: warn
+  - id: review-effort
+    enabled: true
+    severity: warn
+  - id: change-category
+    enabled: true
+    severity: warn
+  - id: review-routing
+    enabled: true
+    severity: warn
+  - id: change-policy
+    enabled: true
+    severity: warn
+    config:
+      pack: oss-maintainer
+  - id: pr-metadata
+    enabled: true
+    severity: warn
+    config:
+      min_title_words: 2
+      require_disclosure: false
+  - id: doc-integrity
+    enabled: true
+    severity: warn
+  - id: license-header
+    enabled: true
+    severity: warn
+  - id: rules
+    enabled: true
+    severity: warn
+    config:
+      packs: [airflow]
+  - id: external
+    enabled: true
+    severity: warn
+    config:
+      tools:
+        - id: ruff
+          command: ["ruff", "check", "--output-format", "sarif", "--exit-zero", "{files}"]
+          sarif: stdout
+          severity: warn
+          file_extensions: [.py]
+          on_missing: skip
+  - id: jev
+    enabled: true
+    severity: warn
+    config:
+      base_url: https://api.typesafe.ai
+      api_key_env: TYPESAFE_API_KEY
+      model: jev-latest
+      checks:
+        description-mismatch: "Does `diff` change behaviour that `pr_title` and `pr_body` do not mention?"

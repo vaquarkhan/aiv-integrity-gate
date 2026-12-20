@@ -1,0 +1,820 @@
+{
+  "before": {
+    "blocked": 85,
+    "human_blocked_merged": 41,
+    "human_blocked_closed_unmerged": 29
+  },
+  "after": {
+    "blocked": 17,
+    "human_blocked_merged": 5,
+    "human_blocked_closed_unmerged": 8
+  },
+  "changed_prs": [
+    {
+      "pr": 19520,
+      "html_url": "https://github.com/apache/iceberg/pull/19520",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 19506,
+      "html_url": "https://github.com/apache/iceberg/pull/19506",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 19471,
+      "html_url": "https://github.com/apache/iceberg/pull/19471",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 19464,
+      "html_url": "https://github.com/apache/iceberg/pull/19464",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 19320,
+      "html_url": "https://github.com/apache/iceberg/pull/19320",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 19266,
+      "html_url": "https://github.com/apache/iceberg/pull/19266",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 19105,
+      "html_url": "https://github.com/apache/iceberg/pull/19105",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 19041,
+      "html_url": "https://github.com/apache/iceberg/pull/19041",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 19039,
+      "html_url": "https://github.com/apache/iceberg/pull/19039",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18980,
+      "html_url": "https://github.com/apache/iceberg/pull/18980",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18856,
+      "html_url": "https://github.com/apache/iceberg/pull/18856",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "invariant.placeholder"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18852,
+      "html_url": "https://github.com/apache/iceberg/pull/18852",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18841,
+      "html_url": "https://github.com/apache/iceberg/pull/18841",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "invariant.placeholder"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18794,
+      "html_url": "https://github.com/apache/iceberg/pull/18794",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests",
+        "test-adequacy.unreferenced-change"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18739,
+      "html_url": "https://github.com/apache/iceberg/pull/18739",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18691,
+      "html_url": "https://github.com/apache/iceberg/pull/18691",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests",
+        "test-adequacy.unreferenced-change"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18673,
+      "html_url": "https://github.com/apache/iceberg/pull/18673",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18629,
+      "html_url": "https://github.com/apache/iceberg/pull/18629",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18604,
+      "html_url": "https://github.com/apache/iceberg/pull/18604",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18431,
+      "html_url": "https://github.com/apache/iceberg/pull/18431",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "invariant.placeholder"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18313,
+      "html_url": "https://github.com/apache/iceberg/pull/18313",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18287,
+      "html_url": "https://github.com/apache/iceberg/pull/18287",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18121,
+      "html_url": "https://github.com/apache/iceberg/pull/18121",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18116,
+      "html_url": "https://github.com/apache/iceberg/pull/18116",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 18015,
+      "html_url": "https://github.com/apache/iceberg/pull/18015",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17997,
+      "html_url": "https://github.com/apache/iceberg/pull/17997",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17932,
+      "html_url": "https://github.com/apache/iceberg/pull/17932",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17912,
+      "html_url": "https://github.com/apache/iceberg/pull/17912",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17710,
+      "html_url": "https://github.com/apache/iceberg/pull/17710",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17668,
+      "html_url": "https://github.com/apache/iceberg/pull/17668",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17603,
+      "html_url": "https://github.com/apache/iceberg/pull/17603",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17460,
+      "html_url": "https://github.com/apache/iceberg/pull/17460",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17402,
+      "html_url": "https://github.com/apache/iceberg/pull/17402",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17398,
+      "html_url": "https://github.com/apache/iceberg/pull/17398",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 17196,
+      "html_url": "https://github.com/apache/iceberg/pull/17196",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16956,
+      "html_url": "https://github.com/apache/iceberg/pull/16956",
+      "outcome": "open",
+      "before_status": "error",
+      "before_blocking_rules": [],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16950,
+      "html_url": "https://github.com/apache/iceberg/pull/16950",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16929,
+      "html_url": "https://github.com/apache/iceberg/pull/16929",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16867,
+      "html_url": "https://github.com/apache/iceberg/pull/16867",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16849,
+      "html_url": "https://github.com/apache/iceberg/pull/16849",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16580,
+      "html_url": "https://github.com/apache/iceberg/pull/16580",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16497,
+      "html_url": "https://github.com/apache/iceberg/pull/16497",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16496,
+      "html_url": "https://github.com/apache/iceberg/pull/16496",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16431,
+      "html_url": "https://github.com/apache/iceberg/pull/16431",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16406,
+      "html_url": "https://github.com/apache/iceberg/pull/16406",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16398,
+      "html_url": "https://github.com/apache/iceberg/pull/16398",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16368,
+      "html_url": "https://github.com/apache/iceberg/pull/16368",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16348,
+      "html_url": "https://github.com/apache/iceberg/pull/16348",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16331,
+      "html_url": "https://github.com/apache/iceberg/pull/16331",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests",
+        "test-adequacy.unreferenced-change"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16176,
+      "html_url": "https://github.com/apache/iceberg/pull/16176",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16066,
+      "html_url": "https://github.com/apache/iceberg/pull/16066",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 16054,
+      "html_url": "https://github.com/apache/iceberg/pull/16054",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "invariant.placeholder",
+        "syntax.parse"
+      ],
+      "after_status": "blocked",
+      "after_blocking_rules": [
+        "invariant.placeholder"
+      ]
+    },
+    {
+      "pr": 16019,
+      "html_url": "https://github.com/apache/iceberg/pull/16019",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15903,
+      "html_url": "https://github.com/apache/iceberg/pull/15903",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15843,
+      "html_url": "https://github.com/apache/iceberg/pull/15843",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15818,
+      "html_url": "https://github.com/apache/iceberg/pull/15818",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15792,
+      "html_url": "https://github.com/apache/iceberg/pull/15792",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15782,
+      "html_url": "https://github.com/apache/iceberg/pull/15782",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15657,
+      "html_url": "https://github.com/apache/iceberg/pull/15657",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15643,
+      "html_url": "https://github.com/apache/iceberg/pull/15643",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15506,
+      "html_url": "https://github.com/apache/iceberg/pull/15506",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15435,
+      "html_url": "https://github.com/apache/iceberg/pull/15435",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15433,
+      "html_url": "https://github.com/apache/iceberg/pull/15433",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15071,
+      "html_url": "https://github.com/apache/iceberg/pull/15071",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 15013,
+      "html_url": "https://github.com/apache/iceberg/pull/15013",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 14998,
+      "html_url": "https://github.com/apache/iceberg/pull/14998",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 14974,
+      "html_url": "https://github.com/apache/iceberg/pull/14974",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test",
+        "test-adequacy.missing-tests"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 14954,
+      "html_url": "https://github.com/apache/iceberg/pull/14954",
+      "outcome": "open",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 14907,
+      "html_url": "https://github.com/apache/iceberg/pull/14907",
+      "outcome": "merged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "syntax.parse"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    },
+    {
+      "pr": 14893,
+      "html_url": "https://github.com/apache/iceberg/pull/14893",
+      "outcome": "closed_unmerged",
+      "before_status": "blocked",
+      "before_blocking_rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "after_status": "passed",
+      "after_blocking_rules": []
+    }
+  ]
+}

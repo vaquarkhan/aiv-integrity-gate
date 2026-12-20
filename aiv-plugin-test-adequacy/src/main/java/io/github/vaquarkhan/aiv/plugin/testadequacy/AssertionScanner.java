@@ -8,8 +8,12 @@ package io.github.vaquarkhan.aiv.plugin.testadequacy;
 import io.github.vaquarkhan.aiv.model.Finding;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,13 +33,20 @@ final class AssertionScanner {
     private static final Pattern ASSERTION = Pattern.compile(
             "(?i)(assert|expect|verify|should|raises|throws|\\bfail\\s*\\(|snapshot|rejects|resolves"
                     + "|\\bto[A-Z]\\w*\\s*\\(|\\bcheck\\w*\\s*\\(|\\bok\\s*\\(|\\bequal\\w*\\s*\\(|\\bstrictEqual"
-                    + "|\\bdeepEqual|\\bmatch\\w*\\s*\\(|\\bapprove\\w*\\s*\\(|\\bpanic\\s*\\(|\\bt\\.(error|fatal)\\w*\\s*\\()");
+                    + "|\\bdeepEqual|\\bmatch\\w*\\s*\\(|\\bapprove\\w*\\s*\\(|\\bpanic\\s*\\(|\\bt\\.(error|fatal)\\w*\\s*\\("
+                    + "|validate\\w*\\s*\\()");
 
     private static final Pattern JAVA_TEST_ANNOTATION = Pattern.compile(
             "^\\s*@(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\\b");
+    private static final Pattern JAVA_DISABLED = Pattern.compile("^\\s*@(Disabled|Ignore)\\b");
     private static final Pattern PY_TEST_DEF = Pattern.compile("^(\\s*)(async\\s+)?def\\s+test\\w*\\s*\\(");
     private static final Pattern JS_TEST_CALL = Pattern.compile("^\\s*(it|test)(\\.only|\\.each\\([^)]*\\))?\\s*\\(");
     private static final Pattern GO_TEST_FUNC = Pattern.compile("^func\\s+Test\\w*\\s*\\(");
+    private static final Pattern JAVA_METHOD_DECL = Pattern.compile(
+            "^\\s*(?:(?:public|protected|private|static|final|synchronized|abstract|default)\\s+)*"
+                    + "(?:<[^>]+>\\s+)?([\\w.<>\\[\\],?]+)\\s+(\\w+)\\s*\\(");
+    private static final Set<String> JAVA_KEYWORDS = Set.of(
+            "if", "for", "while", "switch", "catch", "return", "new", "throw", "else", "case", "yield");
 
     private AssertionScanner() {
     }
@@ -61,19 +72,23 @@ final class AssertionScanner {
 
     private static void scanJava(String path, String[] lines, boolean fileIsAdded, AddedLines added,
                                  List<Finding> out) {
+        Set<String> assertingHelpers = null;
         for (int i = 0; i < lines.length; i++) {
             if (!JAVA_TEST_ANNOTATION.matcher(lines[i]).find()) {
                 continue;
             }
-            // Signature = first following line that is not another annotation.
+            // Signature = first following line that is not another annotation or an annotation's
+            // continuation line, e.g. @EnumSource(\n value = X.class,\n names = {"A"}).
             int sig = i + 1;
-            while (sig < lines.length && lines[sig].trim().startsWith("@")) {
+            int depth = parenDepth(lines[i]);
+            while (sig < lines.length && (depth > 0 || lines[sig].trim().startsWith("@"))) {
+                depth += parenDepth(lines[sig]);
                 sig++;
             }
             if (sig >= lines.length) {
                 break;
             }
-            if (!added.isAdded(path, lines[sig], fileIsAdded)) {
+            if (disabled(lines, i, sig) || !added.isAdded(path, lines[sig], fileIsAdded)) {
                 continue;
             }
             String body = braceBody(lines, sig);
@@ -82,10 +97,56 @@ final class AssertionScanner {
             }
             // @Test(expected = X.class) counts as an exception assertion; include the annotation line.
             String scope = lines[i] + "\n" + body;
-            if (!ASSERTION.matcher(scope).find()) {
+            if (ASSERTION.matcher(scope).find()) {
+                continue;
+            }
+            if (assertingHelpers == null) {
+                assertingHelpers = assertingHelpers(lines);
+            }
+            if (!callsAny(body, assertingHelpers)) {
                 out.add(finding(path, sig + 1, lines[sig]));
             }
         }
+    }
+
+    /**
+     * Names of methods declared in the same file whose body asserts, directly or through another
+     * same-file helper. A test that delegates to such a helper (a common JUnit idiom) is asserting.
+     */
+    static Set<String> assertingHelpers(String[] lines) {
+        Map<String, String> bodies = new HashMap<>();
+        for (int i = 0; i < lines.length; i++) {
+            Matcher m = JAVA_METHOD_DECL.matcher(lines[i]);
+            if (!m.find() || JAVA_KEYWORDS.contains(m.group(1))) {
+                continue;
+            }
+            String body = braceBody(lines, i);
+            if (body != null) {
+                bodies.merge(m.group(2), body, (a, b) -> a + "\n" + b);
+            }
+        }
+        Set<String> asserting = new HashSet<>();
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (Map.Entry<String, String> e : bodies.entrySet()) {
+                if (!asserting.contains(e.getKey())
+                        && (ASSERTION.matcher(e.getValue()).find() || callsAny(e.getValue(), asserting))) {
+                    asserting.add(e.getKey());
+                    grew = true;
+                }
+            }
+        }
+        return asserting;
+    }
+
+    static boolean callsAny(String body, Set<String> names) {
+        for (String name : names) {
+            if (Pattern.compile("\\b" + Pattern.quote(name) + "\\s*\\(").matcher(body).find()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void scanPython(String path, String[] lines, boolean fileIsAdded, AddedLines added,
@@ -175,6 +236,20 @@ final class AssertionScanner {
     }
 
     /** Net change in parenthesis depth contributed by {@code s} (opening minus closing). */
+    /** True when the annotation block around a test (above or below its test annotation) disables it. */
+    static boolean disabled(String[] lines, int testAnnotation, int sig) {
+        int start = testAnnotation;
+        while (start > 0 && lines[start - 1].trim().startsWith("@")) {
+            start--;
+        }
+        for (int k = start; k < sig; k++) {
+            if (JAVA_DISABLED.matcher(lines[k]).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static int parenDepth(String s) {
         int d = 0;
         for (int i = 0; i < s.length(); i++) {

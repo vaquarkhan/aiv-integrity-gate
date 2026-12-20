@@ -4,6 +4,10 @@ This page takes you from "I have nothing installed" to "AIV flagged a bad pull
 request for me", one copy-paste command at a time. No prior AIV knowledge needed.
 Everything runs on your own machine, offline, in a few minutes.
 
+**Proof on real data:** AIV scored one year of Apache Iceberg pull requests (3,767 PRs, all 23 gates).
+Open the [clickable report](https://vaquarkhan.github.io/aiv-integrity-gate/iceberg-proof/) or the
+committed copy in [`proof-1yr/`](proof-1yr/README.md).
+
 **What you will do:** install three tools, get the AIV program (one `.jar` file),
 run it on a sample bad pull request, understand the result, then copy the config
 into your own Iceberg repo and turn it on in GitHub.

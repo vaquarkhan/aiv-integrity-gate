@@ -1,0 +1,11 @@
+# Inputs are re-fetchable with fetch_iceberg_1yr.py; keep them out of git.
+repo.git/
+prs/
+index.json
+__pycache__/
+results/*.bak
+# Rendered outputs are published under demos/iceberg/proof-1yr/ and docs/iceberg-proof/.
+results/report.html
+results/report.md
+results/proof.json
+results/per_pr_verdicts.csv

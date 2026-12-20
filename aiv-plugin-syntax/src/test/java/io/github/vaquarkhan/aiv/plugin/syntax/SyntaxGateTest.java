@@ -199,6 +199,17 @@ class SyntaxGateTest {
     }
 
     @Test
+    void acceptsYamlWithApplicationTags() {
+        SyntaxGate gate = new SyntaxGate(src -> ValidationResult.ok());
+        GateResult r = gate.evaluate(ctx(file("site/mkdocs.yml",
+                "plugins:\n  - offline:\n      enabled: !ENV [OFFLINE, false]\n"
+                        + "markdown_extensions:\n  - pymdownx.emoji:\n"
+                        + "      emoji_index: !!python/name:material.extensions.emoji.twemoji\n")));
+        assertTrue(r.isPassed(), r.getMessage());
+        assertTrue(r.getFindings().isEmpty());
+    }
+
+    @Test
     void startsWithHashCoversWhitespaceBomAndCode() {
         assertTrue(SyntaxGate.startsWithHash("   \n  # comment"));
         assertTrue(SyntaxGate.startsWithHash("\uFEFF# bom then hash"));

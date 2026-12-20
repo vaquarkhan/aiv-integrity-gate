@@ -223,6 +223,17 @@ class InvariantGateTest {
     }
 
     @Test
+    void deletionOnlyFileDoesNotScanPreExistingContent() {
+        // Regression from apache/iceberg#18841 (bench): a generated file lost lines only; an existing
+        // docstring example "@xxxxxx.xxx" must not count as a new placeholder.
+        String raw = "diff --git a/api.py b/api.py\n--- a/api.py\n+++ b/api.py\n@@ -1,3 +1,2 @@\n"
+                + " keep\n-removed\n same\n";
+        AddedLineIndex idx = AddedLineIndex.fromRawDiff(raw);
+        assertFalse(idx.markerOnAddedLine("api.py", "keep\n\"user@xxxxxx.xxx\"\n",
+                java.util.regex.Pattern.compile("(?i)\\b(TBD|FIXME|XXX)\\b")));
+    }
+
+    @Test
     void flagsModifiedFileWhenPathMissingFromRawDiffIndex() {
         var gate = new InvariantGate();
         String content = "class A { // FIXME: still scanned\n}\n";

@@ -2,6 +2,15 @@
 
 All notable changes to **AIV Integrity Gate** are documented here. Version numbers follow the Maven reactor (`aiv-gate` parent POM).
 
+## Unreleased
+
+### User-facing
+
+- **`syntax`:** YAML is composed without constructing objects, so application tags such as mkdocs `!ENV` and `!!python/name:` no longer read as parse errors.
+- **`test-adequacy`:** `assertion-free-test` now follows same-file helper calls, counts `validate*(` calls as verification, skips the continuation lines of multi-line annotations (`@EnumSource(` ...), and skips `@Disabled` / `@Ignore` tests.
+- **`invariant`:** a file in the diff with no added lines (deletion-only) has no added surface, so pre-existing text no longer triggers placeholder or artifact rules.
+- **Evidence:** a one-year Apache Iceberg run (3,767 PRs) found these false positives on merged PRs; the report is in `demos/iceberg/proof-1yr/` and on the Pages site at `iceberg-proof/`.
+
 ## 3.0.1
 
 ### User-facing

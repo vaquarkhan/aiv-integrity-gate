@@ -70,10 +70,11 @@ final class AddedLineIndex {
         }
         String norm = path == null ? "" : path.replace('\\', '/');
         Set<String> added = addedByPath.get(norm);
-        if (added == null || added.isEmpty()) {
+        if (added == null) {
             // File in changed set but not in rawDiff — treat full content (e.g. ADDED without patch).
             return needle.matcher(content).find();
         }
+        // In rawDiff with no added lines (deletion-only change): nothing new can carry a marker.
         for (String addedLine : added) {
             if (needle.matcher(addedLine).find()) {
                 return true;
