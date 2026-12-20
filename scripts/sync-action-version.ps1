@@ -30,3 +30,13 @@ if ($tNew -ne $t) {
     [System.IO.File]::WriteAllText($triage, $tNew)
 }
 Write-Host "presets/triage/aiv-triage-schedule.yml: AIV_VERSION set to $ver"
+
+$docker = Join-Path $Root 'Dockerfile'
+$dText = [System.IO.File]::ReadAllText($docker)
+$dPattern = '(?m)^(ARG AIV_VERSION=)(\S*)'
+if (-not [regex]::IsMatch($dText, $dPattern)) { throw 'Could not find ARG AIV_VERSION in Dockerfile' }
+$dNew = [regex]::Replace($dText, $dPattern, "`${1}$ver")
+if ($dNew -ne $dText) {
+    [System.IO.File]::WriteAllText($docker, $dNew)
+}
+Write-Host "Dockerfile: AIV_VERSION set to $ver"

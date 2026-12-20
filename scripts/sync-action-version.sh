@@ -12,3 +12,5 @@ perl -i -0pe "s/(aiv-version:\s*\n\s+description:[^\n]*\n\s+required:[^\n]*\n\s+
 echo "action.yml: inputs.aiv-version default set to ${VER}"
 perl -i -pe "s/^(\s+AIV_VERSION: \")[^\"]*(\")/\${1}${VER}\${2}/" "${ROOT}/presets/triage/aiv-triage-schedule.yml"
 echo "presets/triage/aiv-triage-schedule.yml: AIV_VERSION set to ${VER}"
+perl -i -pe "s/^(ARG AIV_VERSION=)\S*/\${1}${VER}/" "${ROOT}/Dockerfile"
+echo "Dockerfile: AIV_VERSION set to ${VER}"

@@ -26,7 +26,7 @@ These operations are intentionally manual and require explicit authorization:
 
 1. Commit the reviewed release candidate.
 2. Create and push immutable version tag `v<version>`.
-3. Verify the GitHub release workflow builds the tag and attaches the shaded CLI JAR.
+3. Verify the GitHub release workflow builds the tag and attaches the shaded CLI JAR and its `.sha256`, that `gh attestation verify` passes for the JAR and for `oci://ghcr.io/vaquarkhan/aiv-cli:<version>`, and that the GHCR package is public (the first push creates it private).
 4. Run the Maven Central publish workflow against the same tag using approved publishing credentials.
 5. Verify the Central JAR download, checksum, CLI version, and capability handshake.
 6. Update the protected floating major Action reference only after the immutable release works.

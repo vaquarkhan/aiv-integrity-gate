@@ -13,6 +13,9 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
+  packages: write
 
 jobs:
   release:
@@ -70,6 +73,25 @@ jobs:
         shell: bash
         run: mvn -B -ntp clean verify
 
+      - name: Check the shaded JAR and write its SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          cd aiv-cli/target
+          JAR="aiv-cli-${VERSION}.jar"
+          test -f "$JAR"
+          # Shaded uber JAR (not the thin original-* classifier): must contain CLI entrypoint and bundled deps.
+          unzip -l "$JAR" | grep -q 'io/github/vaquarkhan/aiv/cli/Main.class'
+          unzip -l "$JAR" | grep -q 'org/slf4j/'
+          sha256sum "$JAR" > "$JAR.sha256"
+          cat "$JAR.sha256"
+
+      - name: Attest build provenance for the CLI JAR
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: aiv-cli/target/aiv-cli-${{ steps.ver.outputs.version }}.jar
+
       - name: Create GitHub Release and upload CLI JAR
         shell: bash
         env:
@@ -79,12 +101,35 @@ jobs:
           TAG="${{ steps.ver.outputs.tag }}"
           VERSION="${{ steps.ver.outputs.version }}"
           JAR="aiv-cli/target/aiv-cli-${VERSION}.jar"
-          test -f "$JAR"
-          # Shaded uber JAR (not the thin original-* classifier): must contain CLI entrypoint and bundled deps.
-          unzip -l "$JAR" | grep -q 'io/github/vaquarkhan/aiv/cli/Main.class'
-          unzip -l "$JAR" | grep -q 'org/slf4j/'
           gh release create "$TAG" \
             --repo "${{ github.repository }}" \
             --title "$TAG" \
             --generate-notes \
-            "$JAR"
+            "$JAR" "$JAR.sha256"
+
+      - name: Build, smoke-test and push the container image
+        id: image
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/aiv-cli"
+          mkdir -p docker-context
+          cp "aiv-cli/target/aiv-cli-${VERSION}.jar" docker-context/aiv-cli.jar
+          docker build -f docker/Dockerfile.release -t "$IMAGE:$VERSION" -t "$IMAGE:latest" docker-context
+          docker run --rm "$IMAGE:$VERSION" verify --capabilities
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:latest"
+          DIGEST="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION")"
+          echo "name=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "digest=${DIGEST#*@}" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance for the container image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true

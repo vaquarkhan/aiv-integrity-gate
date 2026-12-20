@@ -21,6 +21,23 @@ sha256sum aiv-cli.jar
 
 In the Action, set `aiv-version: 3.0.1` and pin with `cli-jar-sha256` when you download by URL.
 
+### Verify provenance and use the container image (releases after 3.0.1)
+
+Each GitHub Release built by `.github/workflows/release-github.yml` attaches `aiv-cli-<version>.jar.sha256` next to the JAR and records a SLSA build-provenance attestation for the JAR. The same JAR is published as a container image, `ghcr.io/vaquarkhan/aiv-cli:<version>`, with its own attestation. Verify either with the GitHub CLI:
+
+```bash
+gh attestation verify aiv-cli-<version>.jar --repo vaquarkhan/aiv-integrity-gate
+gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:<version> --repo vaquarkhan/aiv-integrity-gate
+```
+
+Run the image against a checkout with full history; no JDK is needed on the host:
+
+```bash
+docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:<version> --diff origin/main --head HEAD
+```
+
+The attestation proves which workflow and commit built the artifact. It does not prove who reviewed the code. The Maven Central JAR is built by a separate workflow; compare it with the `.sha256` on the GitHub Release before treating the two as the same bytes.
+
 ### Build tag v3.0.1
 
 ```bash
