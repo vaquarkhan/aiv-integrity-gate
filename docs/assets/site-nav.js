@@ -18,6 +18,7 @@
     { id: "home", label: "Home", path: "index.html" },
     { id: "tutorials", label: "Tutorials", path: "tutorials/index.html" },
     { id: "gates", label: "Gates", path: "gates/index.html" },
+    { id: "compare", label: "Compare", path: "compare/index.html" },
     { id: "demos", label: "Demos", path: "DEMOS/" },
     { id: "docs", label: "Docs", path: "guide/index.html" },
     { id: "walkthrough", label: "Walkthrough", path: "airflow-benchmark/index.html" },

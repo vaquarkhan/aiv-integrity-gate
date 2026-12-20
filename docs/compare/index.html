@@ -29,12 +29,14 @@ td.n { background: #fbeaea; }
 code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #eef1f7; padding: 1px 5px; border-radius: 4px; }
 a { color: #1f3a93; }
 ol.flow li { margin-bottom: 8px; }
+.diagram { margin: 24px 0; padding: 16px; border: 1px solid #d7dce6; border-radius: 8px; background: #fafbfd; overflow-x: auto; }
+.diagram figcaption { font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; color: #4b5160; margin-top: 10px; }
 footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color: #4b5160; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; border-top: 1px solid #d7dce6; }
 </style>
 <link rel="stylesheet" href="../assets/site.css?v=7">
 </head>
 <body>
-<script src="../assets/site-nav.js?v=4" data-depth="1" data-page="results"></script>
+<script src="../assets/site-nav.js?v=4" data-depth="1" data-page="compare"></script>
 <header class="site"><div class="inner">
 <a class="brand" href="../index.html">AIV Integrity Gate<small>How AIV fits next to the tools you already run</small></a>
 </div></header>
@@ -53,6 +55,65 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 <li><strong>Apache Magpie</strong> runs in a maintainer's own agent session and drafts triage and reviews for the maintainer to confirm. It consumes CI results; AIV produces one of them.</li>
 </ul>
 </div>
+
+<h2>The blind spot: why GitHub + CI alone are not enough</h2>
+<figure class="diagram">
+<svg viewBox="0 0 980 230" width="100%" role="img" aria-label="Pipeline diagram showing GitHub, CI, AIV, Copilot, and Apache Magpie">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f3a93"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b42318"/>
+    </marker>
+  </defs>
+
+  <!-- Stage 1 -->
+  <rect x="10" y="20" width="195" height="125" rx="8" fill="#eef1f7" stroke="#1f3a93" stroke-width="1.5"/>
+  <text x="107" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f3a93">1. GitHub + CI</text>
+  <text x="107" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Branch rules, CODEOWNERS</text>
+  <text x="107" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Build + unit tests</text>
+  <text x="107" y="106" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#b42318">Blind to: assert True,</text>
+  <text x="107" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#b42318">AI pastes, empty PR text</text>
+
+  <line x1="205" y1="82" x2="245" y2="82" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Stage 2: AIV -->
+  <rect x="250" y="12" width="230" height="142" rx="8" fill="#fff7f1" stroke="#d9480f" stroke-width="2.5"/>
+  <text x="365" y="38" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#d9480f">2. AIV Integrity Gate</text>
+  <text x="365" y="60" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">23 deterministic gates, $0 model cost</text>
+  <text x="365" y="78" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Syntax, AI pastes, test assertions,</text>
+  <text x="365" y="96" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">undeclared imports, secrets, PR text</text>
+  <text x="365" y="116" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1f3a93">Emits: check, labels, JSON, SARIF</text>
+  <text x="365" y="136" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#4b5160">+ wraps PMD / ruff / semgrep via external</text>
+
+  <!-- Hard block exit -->
+  <line x1="365" y1="154" x2="365" y2="184" stroke="#b42318" stroke-width="2" marker-end="url(#arr-red)"/>
+  <rect x="240" y="188" width="250" height="32" rx="6" fill="#fbeaea" stroke="#b42318" stroke-width="1.5"/>
+  <text x="365" y="209" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b42318">Hard defect -> Block + label (stops here)</text>
+
+  <line x1="480" y1="82" x2="520" y2="82" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Stage 3: Copilot -->
+  <rect x="525" y="20" width="205" height="125" rx="8" fill="#e7f6ee" stroke="#1b7a46" stroke-width="1.5"/>
+  <text x="627" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1b7a46">3. Copilot Code Review</text>
+  <text x="627" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Optional, advisory only</text>
+  <text x="627" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Runs after AIV passes</text>
+  <text x="627" y="106" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1b7a46">Strength: logic bugs,</text>
+  <text x="627" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1b7a46">edge cases, design review</text>
+
+  <line x1="730" y1="82" x2="770" y2="82" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Stage 4: Magpie + Human -->
+  <rect x="775" y="20" width="195" height="125" rx="8" fill="#f4f6fb" stroke="#1f3a93" stroke-width="1.5"/>
+  <text x="872" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f3a93">4. Apache Magpie + Human</text>
+  <text x="872" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Reads AIV check + labels</text>
+  <text x="872" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Express lane for review-lite</text>
+  <text x="872" y="106" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1f3a93">Maintainer confirms</text>
+  <text x="872" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1f3a93">draft, close, or merge</text>
+</svg>
+<figcaption>Figure 1. End-to-end PR pipeline. AIV filters mechanical defects before AI credits or maintainer time are spent.</figcaption>
+</figure>
 
 <h2>Capability grid</h2>
 <p>Green: designed for it. Yellow: partly, or only with extra setup. Red: not designed for it. Rows are the problems maintainers describe in the <a href="../oss-discussions/index.html">public discussions</a>.</p>
@@ -104,6 +165,44 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 </tbody>
 </table>
 <p><strong>Wiring them together.</strong> Magpie triage classifies PRs with a deterministic decision table over CI state and a project CI-check map (<code>pr-management-triage-ci-check-map.md</code>). Add the <code>aiv</code> check to that map so an AIV hard finding becomes a triage reason such as "request changes" or "convert to draft", and let its express-lane screener treat <code>aiv:review-lite</code> with no <code>aiv:findings</code> as a quick-merge candidate. Magpie then spends model time and maintainer attention only on PRs that already cleared the mechanical checks.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 920 170" width="100%" role="img" aria-label="Diagram showing AIV CI outputs feeding Apache Magpie triage and express lane">
+  <defs>
+    <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f3a93"/>
+    </marker>
+  </defs>
+
+  <rect x="10" y="25" width="230" height="120" rx="8" fill="#fff7f1" stroke="#d9480f" stroke-width="2"/>
+  <text x="125" y="52" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#d9480f">AIV in GitHub Actions</text>
+  <text x="125" y="74" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Runs on every PR (no session)</text>
+  <text x="125" y="96" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#1f3a93">check: aiv (pass / fail)</text>
+  <text x="125" y="114" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#1f3a93">labels: aiv:review-lite</text>
+  <text x="125" y="132" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#b42318">labels: aiv:findings / advisory</text>
+
+  <line x1="240" y1="60" x2="310" y2="50" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr2)"/>
+  <line x1="240" y1="110" x2="310" y2="120" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr2)"/>
+
+  <rect x="315" y="15" width="275" height="62" rx="8" fill="#fbeaea" stroke="#b42318" stroke-width="1.5"/>
+  <text x="452" y="38" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#b42318">aiv check failed -> Magpie Triage Map</text>
+  <text x="452" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Proposes "request changes" or "draft"</text>
+
+  <rect x="315" y="93" width="275" height="62" rx="8" fill="#e7f6ee" stroke="#1b7a46" stroke-width="1.5"/>
+  <text x="452" y="116" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1b7a46">aiv passed + review-lite -> Express Lane</text>
+  <text x="452" y="136" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Fast-track candidate for quick merge</text>
+
+  <line x1="590" y1="46" x2="655" y2="75" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr2)"/>
+  <line x1="590" y1="124" x2="655" y2="95" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr2)"/>
+
+  <rect x="660" y="35" width="245" height="100" rx="8" fill="#f4f6fb" stroke="#1f3a93" stroke-width="2"/>
+  <text x="782" y="64" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f3a93">Maintainer Confirms</text>
+  <text x="782" y="86" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Magpie drafts the action;</text>
+  <text x="782" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">human approves comment,</text>
+  <text x="782" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">draft, close, or merge.</text>
+</svg>
+<figcaption>Figure 2. How AIV CI signals feed Apache Magpie's triage map and express lane without overlapping responsibilities.</figcaption>
+</figure>
 
 <h2>One pipeline, in order</h2>
 <ol class="flow">
