@@ -20,3 +20,13 @@ if ($newText -ne $text) {
     [System.IO.File]::WriteAllText($path, $newText)
 }
 Write-Host "action.yml: inputs.aiv-version default set to $ver"
+
+$triage = Join-Path $Root 'presets/triage/aiv-triage-schedule.yml'
+$t = [System.IO.File]::ReadAllText($triage)
+$tPattern = '(?m)(^\s+AIV_VERSION: ")([^"]*)(")'
+if (-not [regex]::IsMatch($t, $tPattern)) { throw 'Could not find AIV_VERSION in presets/triage/aiv-triage-schedule.yml' }
+$tNew = [regex]::Replace($t, $tPattern, "`${1}$ver`${3}")
+if ($tNew -ne $t) {
+    [System.IO.File]::WriteAllText($triage, $tNew)
+}
+Write-Host "presets/triage/aiv-triage-schedule.yml: AIV_VERSION set to $ver"

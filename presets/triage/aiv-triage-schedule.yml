@@ -1,0 +1,63 @@
+# Scheduled AIV triage. Copy to .github/workflows/aiv-triage.yml and copy
+# presets/triage/oss-maintainer.yaml to .aiv/triage-policy.yaml on the default branch.
+#
+# Default: propose only. It captures open PRs, replays the policy, and writes the
+# proposals to the job summary and an artifact. Nothing on any PR changes.
+# Set the repository variable AIV_TRIAGE_APPLY_LABELS to "true" to also apply label
+# proposals. Close and draft proposals are never applied.
+name: AIV triage
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  AIV_VERSION: "3.0.1"
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download aiv-cli
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 -o aiv-cli.jar \
+            "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/${AIV_VERSION}/aiv-cli-${AIV_VERSION}.jar"
+
+      - name: Capture open pull requests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # The default limit is 100 open PRs. Each PR costs several API calls against the job token's hourly budget.
+        run: java -jar aiv-cli.jar triage snapshot --repo "$GITHUB_REPOSITORY" --limit 500 --output snapshot.json
+
+      - name: Replay the policy
+        run: |
+          java -jar aiv-cli.jar triage replay --input snapshot.json --policy .aiv/triage-policy.yaml \
+            --output-json triage-result.json --output-markdown triage-result.md
+          cat triage-result.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply label proposals
+        if: vars.AIV_TRIAGE_APPLY_LABELS == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: java -jar aiv-cli.jar triage apply --input triage-result.json --repo "$GITHUB_REPOSITORY" --approve-labels
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aiv-triage
+          path: |
+            snapshot.json
+            triage-result.json
+            triage-result.md

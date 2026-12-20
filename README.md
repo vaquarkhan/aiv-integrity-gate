@@ -158,6 +158,8 @@ You are done when a pull request runs AIV and prints a verdict.
    java -jar aiv-cli.jar init --workspace .
    ```
 
+   Add `--workflow` to also write a starter `.github/workflows/aiv.yml` pinned to the CLI version (first available in the release after 3.0.1). Existing files are never overwritten.
+
 3. **Shift left** - add the [pre-commit hook](docs/PRE-COMMIT.md) so issues never reach a PR:
 
    ```yaml

@@ -13,6 +13,8 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **`test-adequacy`:** the word `snapshot` no longer counts as an assertion by itself, so a test that only calls `new SnapshotRetention(...)` is flagged as assertion-free. Snapshot matchers such as `toMatchSnapshot(`, `MatchSnapshot(` and `cupaloy.SnapshotT(` still count.
 - **`doc-integrity`:** the path-mention index skips `.git`, `target`, `build`, `node_modules` and similar directories, and counts only the text files it reads toward its 500-file limit. Before this, `.git` entries could use up the limit, and paths mentioned elsewhere in large repositories were reported as possible fabrications.
 - **Action:** the `base-ref` input description no longer contains a `${{ }}` expression. Current GitHub runners reject the `github` context there, and the action failed to load.
+- **`aiv init --workflow`:** also writes a starter `.github/workflows/aiv.yml` pinned to the running CLI version (`@v<version>` plus `aiv-version`), with check annotations, labels and the findings comment turned on. An existing workflow file is left unchanged. Without `--workflow`, `init` behaves as before.
+- **Scheduled triage:** `presets/triage/aiv-triage-schedule.yml` runs `aiv triage snapshot`, `replay` and, only when the repository variable `AIV_TRIAGE_APPLY_LABELS` is `true`, `apply --approve-labels` on a weekly schedule. By default it only writes proposals to the job summary. Close and draft proposals are never applied.
 - **Evidence:** a one-year Apache Iceberg run (3,767 PRs) found these false positives on merged PRs; the report is in `demos/iceberg/proof-1yr/` and on the Pages site at `iceberg-proof/`.
 
 ## 3.0.1

@@ -155,6 +155,45 @@ class InitCommandTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void workflowFlagWritesParseableWorkflowPinnedToTheCliVersion(@TempDir Path root) throws Exception {
+        assertEquals(0, InitCommand.run(root, "minimal", true, "3.0.2"));
+        assertTrue(Files.exists(root.resolve(".aiv/config.yaml")));
+        String wf = Files.readString(root.resolve(".github/workflows/aiv.yml"), StandardCharsets.UTF_8);
+        var doc = (java.util.Map<String, Object>) new org.yaml.snakeyaml.Yaml(
+                new org.yaml.snakeyaml.constructor.SafeConstructor(new org.yaml.snakeyaml.LoaderOptions())).load(wf);
+        var steps = (List<java.util.Map<String, Object>>)
+                ((java.util.Map<String, Object>) ((java.util.Map<String, Object>) doc.get("jobs")).get("aiv")).get("steps");
+        var aiv = steps.get(1);
+        assertEquals("vaquarkhan/aiv-integrity-gate@v3.0.2", aiv.get("uses"));
+        var with = (java.util.Map<String, Object>) aiv.get("with");
+        assertEquals("3.0.2", with.get("aiv-version"));
+        assertEquals("true", with.get("publish-github-checks"));
+        assertEquals("origin/${{ github.base_ref }}", with.get("base-ref"));
+    }
+
+    @Test
+    void workflowForDevBuildTracksMainWithoutAVersionPin() {
+        for (String v : new String[]{"dev", "", null}) {
+            String wf = InitCommand.renderWorkflow(v);
+            assertTrue(wf.contains("vaquarkhan/aiv-integrity-gate@main"));
+            assertFalse(wf.contains("aiv-version"));
+        }
+    }
+
+    @Test
+    void workflowFlagLeavesExistingWorkflowUnchangedAndOffWritesNone(@TempDir Path root) throws Exception {
+        Path wf = Files.createDirectories(root.resolve(".github/workflows")).resolve("aiv.yml");
+        Files.writeString(wf, "name: mine\n", StandardCharsets.UTF_8);
+        assertEquals(0, InitCommand.run(root, null, true, "3.0.2"));
+        assertEquals("name: mine\n", Files.readString(wf, StandardCharsets.UTF_8));
+
+        Path other = Files.createDirectories(root.resolve("other"));
+        assertEquals(0, InitCommand.run(other, null, false, "3.0.2"));
+        assertFalse(Files.exists(other.resolve(".github")));
+    }
+
+    @Test
     void leavesExistingConfigUnchanged(@TempDir Path root) throws Exception {
         Path dotAiv = Files.createDirectories(root.resolve(".aiv"));
         Path cfg = dotAiv.resolve("config.yaml");
