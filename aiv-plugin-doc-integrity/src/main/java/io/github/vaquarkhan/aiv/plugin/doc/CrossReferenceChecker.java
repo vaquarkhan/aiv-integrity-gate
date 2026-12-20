@@ -6,6 +6,7 @@
 package io.github.vaquarkhan.aiv.plugin.doc;
 
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -89,11 +90,15 @@ public final class CrossReferenceChecker {
             if (parent != null) baseDir = parent;
         }
         Path workspaceAbs = workspace.toAbsolutePath().normalize();
-        Path primary = baseDir.resolve(normalized).normalize();
-        Path fromRoot = DocPathUtils.resolveFromWorkspaceRoot(workspace, normalized);
-        Path resolved = primary.startsWith(workspaceAbs) ? primary : fromRoot;
-        if (Files.exists(resolved)) return true;
-        Path withReadme = resolved.resolve("README.md");
-        return Files.exists(withReadme);
+        try {
+            Path primary = baseDir.resolve(normalized).normalize();
+            Path fromRoot = DocPathUtils.resolveFromWorkspaceRoot(workspace, normalized);
+            Path resolved = primary.startsWith(workspaceAbs) ? primary : fromRoot;
+            if (Files.exists(resolved)) return true;
+            Path withReadme = resolved.resolve("README.md");
+            return Files.exists(withReadme);
+        } catch (InvalidPathException e) {
+            return true;
+        }
     }
 }

@@ -33,6 +33,11 @@ import java.util.regex.Pattern;
  * {@code AIV_PR_BODY}, {@code AIV_PR_TEMPLATE}. A GitHub Action populates the environment variables
  * from the pull-request event.
  *
+ * <p>Automated authors write no human description, so the gate passes when the PR author
+ * ({@code pr_author} / {@code AIV_PR_AUTHOR}) matches {@code exempt_authors}. The default list covers
+ * {@code *[bot]}, {@code dependabot}, {@code renovate} and {@code github-actions}; an empty list turns
+ * the exemption off. Every other gate still checks the diff.
+ *
  * @author Vaquar Khan
  */
 public final class PrMetadataGate implements QualityGate {
@@ -67,6 +72,9 @@ public final class PrMetadataGate implements QualityGate {
             "ai-assisted", "ai assisted", "assisted-by:", "generated-by:",
             "substantial_ai_assistance", "ai-generated", "ai generated"};
 
+    static final List<String> DEFAULT_EXEMPT_AUTHORS = List.of(
+            "*[bot]", "dependabot", "renovate", "github-actions");
+
     private final UnaryOperator<String> env;
 
     /** Production constructor: reads fallback inputs from the process environment. */
@@ -96,6 +104,10 @@ public final class PrMetadataGate implements QualityGate {
         }
 
         AIVConfig.GateConfig cfg = context.getConfig().findGate(ID).orElse(null);
+        String author = resolve(md, "pr_author", "AIV_PR_AUTHOR");
+        if (isExemptAuthor(author, exemptAuthors(cfg))) {
+            return GateResult.pass(ID);
+        }
         int minTitleWords = intConfig(cfg, "min_title_words", 2);
         boolean requireDisclosure = boolConfig(cfg, "require_disclosure", false);
         boolean allowAreaPrefixes = boolConfig(cfg, "allow_area_prefixes", false);
@@ -215,6 +227,34 @@ public final class PrMetadataGate implements QualityGate {
             return v.toString();
         }
         return env.apply(envKey);
+    }
+
+    static List<String> exemptAuthors(AIVConfig.GateConfig cfg) {
+        if (cfg == null || !(cfg.getConfig().get("exempt_authors") instanceof List<?> list)) {
+            return DEFAULT_EXEMPT_AUTHORS;
+        }
+        List<String> out = new ArrayList<>();
+        for (Object o : list) {
+            if (o != null && !o.toString().isBlank()) {
+                out.add(o.toString().trim());
+            }
+        }
+        return out;
+    }
+
+    /** Case-insensitive match; a pattern may start with {@code *} to match any prefix. */
+    static boolean isExemptAuthor(String author, List<String> patterns) {
+        if (author == null || author.isBlank()) {
+            return false;
+        }
+        String a = author.trim().toLowerCase();
+        for (String p : patterns) {
+            String q = p.toLowerCase();
+            if (q.startsWith("*") ? a.endsWith(q.substring(1)) : a.equals(q)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int countWords(String title) {

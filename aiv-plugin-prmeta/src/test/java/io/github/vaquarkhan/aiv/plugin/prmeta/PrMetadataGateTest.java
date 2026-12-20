@@ -217,6 +217,40 @@ class PrMetadataGateTest {
         assertTrue(r.isPassed());
     }
 
+    @Test
+    void botAuthorsAreExemptByDefault() {
+        var gate = new PrMetadataGate(env(Map.of("AIV_PR_AUTHOR", "Dependabot[bot]")));
+        assertTrue(gate.evaluate(ctx(Map.of("pr_title", "Fix bug", "pr_body", ""), List.of())).isPassed());
+        var renovate = gate.evaluate(ctx(Map.of("pr_title", "Fix bug", "pr_author", " renovate "), List.of()));
+        assertTrue(renovate.isPassed());
+    }
+
+    @Test
+    void humanAuthorIsStillChecked() {
+        var gate = new PrMetadataGate(env(Map.of("AIV_PR_AUTHOR", "botanist")));
+        var r = gate.evaluate(ctx(Map.of("pr_title", "Fix bug"), List.of()));
+        assertFalse(r.isPassed());
+        assertTrue(hasRule(r, "pr-metadata.title-generic"));
+    }
+
+    @Test
+    void emptyExemptListChecksBots() {
+        var gate = new PrMetadataGate(env(Map.of("AIV_PR_AUTHOR", "dependabot[bot]")));
+        var r = gate.evaluate(ctx(Map.of("pr_title", "Fix bug"), gateConfig(Map.of("exempt_authors", List.of()))));
+        assertFalse(r.isPassed());
+    }
+
+    @Test
+    void customExemptListReplacesDefaults() {
+        var cfg = gateConfig(Map.of("exempt_authors", java.util.Arrays.asList("release-robot", null, " ")));
+        var robot = new PrMetadataGate(env(Map.of("AIV_PR_AUTHOR", "Release-Robot")));
+        var bot = new PrMetadataGate(env(Map.of("AIV_PR_AUTHOR", "dependabot[bot]")));
+        assertTrue(robot.evaluate(ctx(Map.of("pr_title", "Fix bug"), cfg)).isPassed());
+        assertFalse(bot.evaluate(ctx(Map.of("pr_title", "Fix bug"), cfg)).isPassed());
+        assertEquals(List.of("release-robot"), PrMetadataGate.exemptAuthors(cfg.get(0)));
+        assertFalse(PrMetadataGate.isExemptAuthor(" ", PrMetadataGate.DEFAULT_EXEMPT_AUTHORS));
+    }
+
     // ---- helpers ----
 
     private static UnaryOperator<String> env(Map<String, String> values) {

@@ -33,7 +33,9 @@ import java.util.Set;
  *   only. A test that cannot fail is not evidence.</li>
  *   <li><b>{@code test-adequacy.missing-tests}</b> (advisory): a production source file was added or
  *   modified, no test file is part of the change, and no conventionally named test for it exists in the
- *   workspace. This is a prompt for the reviewer, never a block on its own.</li>
+ *   workspace. Files whose diff only touches comments or blank lines are skipped unless
+ *   {@code ignore_comment_only_changes} is false. This is a prompt for the reviewer, never a block on
+ *   its own.</li>
  *   <li><b>{@code test-adequacy.unreferenced-change}</b> (advisory): production and test files both
  *   changed, but no changed test mentions a changed production symbol. Lexical linkage only; it does
  *   not prove the test would fail without the change.</li>
@@ -46,6 +48,7 @@ import java.util.Set;
  *
  * Config keys: {@code check_assertions} (default true), {@code require_tests} (default true),
  * {@code check_test_references} (default true), {@code check_weakened_tests} (default true),
+ * {@code ignore_comment_only_changes} (default true),
  * {@code coverage_report} (optional path),
  * {@code max_workspace_files} (default 20000).
  */
@@ -71,9 +74,12 @@ public final class TestAdequacyGate implements QualityGate {
         boolean checkAssertions = bool(cfg.get("check_assertions"), true);
         boolean requireTests = bool(cfg.get("require_tests"), true);
         boolean checkTestReferences = bool(cfg.get("check_test_references"), true);
+        boolean ignoreCommentOnly = bool(cfg.get("ignore_comment_only_changes"), true);
         int maxFiles = intVal(cfg.get("max_workspace_files"), 20000);
 
         AddedLines added = AddedLines.parse(context.getDiff().getRawDiff());
+        Map<String, WeakenedTests.Churn> churn = ignoreCommentOnly
+                ? WeakenedTests.parse(context.getDiff().getRawDiff()) : Map.of();
         List<ChangedFile> files = context.getDiff().getChangedFiles();
 
         Set<String> changedTestStems = new HashSet<>();
@@ -100,6 +106,10 @@ public final class TestAdequacyGate implements QualityGate {
                 continue;
             }
             if (!requireTests || !TestPaths.isProductionCandidate(path)) {
+                continue;
+            }
+            WeakenedTests.Churn c = churn.get(TestPaths.norm(path));
+            if (c != null && c.codeLines == 0) {
                 continue;
             }
             Set<String> candidates = TestPaths.candidateTestStems(path);

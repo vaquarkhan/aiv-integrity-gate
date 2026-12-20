@@ -40,6 +40,12 @@ class MarkdownLinkCheckerTest {
     }
 
     @Test
+    void skipsLinkTargetsThatAreNotValidPaths(@TempDir Path root) {
+        var checker = new MarkdownLinkChecker(root);
+        assertNull(checker.validate("README.md", "See [t](docs/a\u0000b.md)"));
+    }
+
+    @Test
     void skipsExternalHttp(@TempDir Path root) {
         var checker = new MarkdownLinkChecker(root);
         assertNull(checker.validate("README.md", "[a](https://example.com/x)"));
