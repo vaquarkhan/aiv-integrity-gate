@@ -83,18 +83,6 @@ def cell(row: dict | None, gate: str | None) -> str:
 SLOP_GATES = ("ai-slop", "ai-good")
 
 
-def copilot_cell(row: dict) -> str:
-    cp = row.get("copilot") or {}
-    if not cp.get("reviewed"):
-        return "<td>no review</td>"
-    comments = cp.get("comments") or []
-    first = comments[0]["body"].strip().splitlines()[0][:220] if comments else ""
-    text = f"reviewed, {len(comments)} inline comment(s)"
-    if first:
-        text += f"<br><em>{esc(first)}</em>"
-    return f"<td>{text}</td>"
-
-
 def slop_section(rows: list[dict]) -> str:
     if not rows:
         return ""
@@ -102,21 +90,14 @@ def slop_section(rows: list[dict]) -> str:
     good = [r for r in rows if r["gate"] == "ai-good"]
     blocked = sum(1 for r in slop if r.get("blocking"))
     flagged = sum(1 for r in slop if not r.get("blocking") and "aiv:advisory" in r["labels"])
-    reviewed = sum(1 for r in rows if (r.get("copilot") or {}).get("reviewed"))
-    commented = sum(1 for r in slop if (r.get("copilot") or {}).get("comments"))
     body = []
     for r in slop + good:
         kind = "AI slop" if r["gate"] == "ai-slop" else "Good PR"
         body.append(f'<tr><td><a href="{esc(r["url"])}">#{r["number"]}</a> {esc(r["title"])}<br><small>{kind}</small></td>'
                     f'<td>{esc(r.get("note") or "well-described change with real assertions")}</td>'
-                    f'{cell(r, None)}{copilot_cell(r)}</tr>')
-    copilot_note = (f"Copilot reviewed {reviewed} of {len(rows)} PRs and left inline comments on {commented} of "
-                    f"{len(slop)} slop PRs." if reviewed else
-                    "Copilot code review was requested on every PR but no review has been posted yet, so the "
-                    "Copilot column is empty. GitHub runs it only when the requesting account has Copilot code "
-                    "review and AI credits.")
+                    f'{cell(r, None)}</tr>')
     return f"""
-<h2 id="ai-slop">AI slop round: AIV next to Copilot code review</h2>
+<h2 id="ai-slop">AI slop round: 12 real pull requests, with AIV labels and results</h2>
 <p>{len(slop)} PRs in the shapes reviewers complain about, and {len(good)} well-prepared PRs. Two slop PRs are
 deliberately outside AIV's scope (a test that compares a value with itself, and a logic bug) to show where a
 model-based reviewer is the right tool.</p>
@@ -125,9 +106,8 @@ model-based reviewer is the right tool.</p>
 <div class="kpi"><div class="num">{flagged} of {len(slop)}</div><div class="lbl">Slop PRs left passing but labeled <code>aiv:advisory</code></div></div>
 <div class="kpi"><div class="num">{sum(1 for r in good if r.get("blocking"))} of {len(good)}</div><div class="lbl">Good PRs blocked</div></div>
 </div>
-<p>{copilot_note}</p>
 <table>
-<thead><tr><th>Pull request</th><th>What is wrong</th><th>AIV result</th><th>Copilot code review</th></tr></thead>
+<thead><tr><th>Pull request</th><th>What is wrong</th><th>AIV result</th></tr></thead>
 <tbody>
 {chr(10).join(body)}
 </tbody>
