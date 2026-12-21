@@ -1,5 +1,5 @@
 {
-  "cli": "aiv-cli 3.0.1 + Iceberg calibration fixes; error rows rescored with aiv-cli 3.0.2",
+  "cli": "aiv-cli 3.0.1 + Iceberg calibration fixes; error rows rescored with aiv-cli 3.0.2, and the 2 dependency-crash rows with 3.0.3",
   "calibration": null,
   "calibration_changed_pr_count": 0,
   "repo": "apache/airflow",
@@ -9,23 +9,23 @@
   "bot_rows": 1707,
   "human_rows": 7668,
   "status": {
-    "passed": 7886,
+    "passed": 7888,
     "blocked": 238,
     "unscored": 915,
-    "error": 336
+    "error": 334
   },
   "human_status": {
-    "passed": 6850,
+    "passed": 6852,
     "blocked": 197,
     "unscored": 306,
-    "error": 315
+    "error": 313
   },
   "by_outcome": {
     "merged": {
-      "passed": 5238,
+      "passed": 5240,
       "unscored": 817,
       "blocked": 153,
-      "error": 239
+      "error": 237
     },
     "closed_unmerged": {
       "passed": 1592,
@@ -42,9 +42,9 @@
   },
   "human_by_outcome": {
     "merged": {
-      "passed": 4436,
+      "passed": 4438,
       "unscored": 257,
-      "error": 222,
+      "error": 220,
       "blocked": 123
     },
     "closed_unmerged": {
@@ -82,7 +82,7 @@
       "closed_unmerged": 226
     },
     "5. Clean (self-declared AI use)": {
-      "merged": 2710,
+      "merged": 2712,
       "open": 565,
       "closed_unmerged": 707
     },
@@ -93,7 +93,7 @@
     },
     "7. Unscored / error": {
       "open": 43,
-      "merged": 479,
+      "merged": 477,
       "closed_unmerged": 99
     }
   },
@@ -148,23 +148,23 @@
     },
     "aiv:needs-intent": {
       "open": 276,
-      "merged": 1005,
+      "merged": 1006,
       "closed_unmerged": 344
     },
     "aiv:needs-tests": {
       "open": 476,
-      "merged": 1669,
+      "merged": 1671,
       "closed_unmerged": 647
     }
   },
   "effort_human_by_outcome": {
     "standard": {
-      "merged": 2869,
+      "merged": 2870,
       "open": 737,
       "closed_unmerged": 952
     },
     "fast-track": {
-      "merged": 1092,
+      "merged": 1093,
       "open": 139,
       "closed_unmerged": 287
     },
@@ -183,36 +183,35 @@
     "file_over_2mib": 271,
     "patch_apply_empty": 241,
     "timeout": 63,
-    "no_text_patch": 22,
-    "relative_import_crash": 2
+    "no_text_patch": 22
   },
   "readiness_replay": {
     "human_as_reported": {
-      "n": 7047,
+      "n": 7049,
       "aiv:review-ready": 3672,
-      "aiv:needs-intent": 1625,
-      "aiv:needs-tests": 2792,
+      "aiv:needs-intent": 1626,
+      "aiv:needs-tests": 2794,
       "aiv:needs-fix": 197
     },
     "human_302": {
-      "n": 7047,
+      "n": 7049,
       "aiv:review-ready": 3768,
-      "aiv:needs-intent": 1625,
-      "aiv:needs-tests": 2667,
+      "aiv:needs-intent": 1626,
+      "aiv:needs-tests": 2669,
       "aiv:needs-fix": 197
     },
     "human_302_full": {
-      "n": 7047,
+      "n": 7049,
       "aiv:review-ready": 4426,
-      "aiv:needs-intent": 1625,
-      "aiv:needs-tests": 1722,
+      "aiv:needs-intent": 1626,
+      "aiv:needs-tests": 1724,
       "aiv:needs-fix": 197
     },
     "human_302_full_area": {
-      "n": 7047,
+      "n": 7049,
       "aiv:review-ready": 4430,
-      "aiv:needs-intent": 1621,
-      "aiv:needs-tests": 1722,
+      "aiv:needs-intent": 1622,
+      "aiv:needs-tests": 1724,
       "aiv:needs-fix": 197
     },
     "bot_as_reported": {

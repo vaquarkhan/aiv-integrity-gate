@@ -9,6 +9,10 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **Blocking policy (defaults & presets):** `test-adequacy` and `design` are now advisory (`severity: warn`) by default in zero-config runs and in the `agent-paste-strict` and `java-ci` presets. Only objective, near-zero-FP gates (`syntax`, `invariant`, `dependency`, `package-existence`, `security`) block by default.
 - **`test-adequacy`:** `assertion-free-test` now recognizes explicit "does-not-raise" test idioms (`does_not_raise`, `doesNotThrow`, `# must not raise` / `must not throw`, `no exception`, and waiter `.wait(` calls).
 
+### Docs
+
+- **Apache Airflow 6-month report:** the 2 PRs that crashed the `dependency` gate (#69202, #74848) were rescored with the released 3.0.3 and now pass: 7,888 passed, 238 blocked, 915 unscored, 334 errors.
+
 ## 3.0.3
 
 ### User-facing

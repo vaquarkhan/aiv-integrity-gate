@@ -251,7 +251,8 @@ def explain_change(a: dict, b: dict) -> str:
             "Still blocks after the fixes: the added test has no explicit assertion "
             "(a waiter or idempotency 'must not raise' smoke test). "
             "This is a policy disagreement, not a misread: the maintainer accepted a test that cannot fail. "
-            "Open PR #33 proposes making this rule advisory by default."
+            "PR #33 (merged after 3.0.3, not yet released) makes this rule advisory by default "
+            "and counts these 'must not raise' and waiter idioms as verification."
         )
     if "invariant.placeholder" in before_rules:
         return (
