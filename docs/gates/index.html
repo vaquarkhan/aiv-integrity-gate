@@ -70,7 +70,8 @@ curl -fsSL -o aiv-cli.jar \
   "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.1/aiv-cli-3.0.1.jar"
 <span class="c"># GitHub release: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.1/aiv-cli-3.0.1.jar</span></pre></div></div>
       <div class="step"><div class="n">2</div><div class="b"><h3 style="margin-top:0">Create <code>.aiv/</code></h3>
-<pre>java -jar aiv-cli.jar init --preset minimal</pre></div></div>
+<pre>java -jar aiv-cli.jar init --preset minimal</pre>
+<p>Releases after 3.0.1 also accept <code>--workflow</code>, which writes a starter <code>.github/workflows/aiv.yml</code>.</p></div></div>
       <div class="step"><div class="n">3</div><div class="b"><h3 style="margin-top:0">Pick your gates</h3>
 <pre><span class="k">gates</span>:
   - { id: deadcode, enabled: true }

@@ -136,10 +136,35 @@ model-based reviewer is the right tool.</p>
 """
 
 
+def regression_section(rows: list[dict]) -> str:
+    if not rows:
+        return ""
+    matched = sum(1 for r in rows if "blocking" in r and not r.get("problems"))
+    body = []
+    for r in rows:
+        expected = "blocked" if r["expected"]["verdict"] == "block" else "passed"
+        body.append(f'<tr><td><a href="{esc(r["url"])}">#{r["number"]}</a> {esc(r["title"])}</td>'
+                    f'<td>{esc(r.get("note") or "")}</td><td>{expected}</td>{cell(r, None)}</tr>')
+    return f"""
+<h2 id="regression">Regression checks for recent fixes</h2>
+<p>The bench workflow builds AIV from the latest <code>main</code> source, so these PRs exercise fixes before
+they are released. Each one reproduces a false positive or false negative found while scoring real Apache
+Iceberg and Airflow pull requests. {matched} of {len(rows)} matched the expected verdict and kept the listed
+gates quiet.</p>
+<table>
+<thead><tr><th>Pull request</th><th>What it checks</th><th>Expected</th><th>AIV result</th></tr></thead>
+<tbody>
+{chr(10).join(body)}
+</tbody>
+</table>
+"""
+
+
 def main():
     all_rows = json.loads((HERE / "ci-results.json").read_text(encoding="utf-8"))
-    rows = [r for r in all_rows if r["gate"] not in SLOP_GATES]
+    rows = [r for r in all_rows if r["gate"] not in SLOP_GATES and r["gate"] != "regression"]
     slop_rows = [r for r in all_rows if r["gate"] in SLOP_GATES]
+    regression_rows = [r for r in all_rows if r["gate"] == "regression"]
     by_id = {r["id"]: r for r in rows}
     ran = [r for r in rows if "blocking" in r]
     gates = []
@@ -186,7 +211,7 @@ def main():
 <link rel="stylesheet" href="../assets/site.css?v=7">
 </head>
 <body>
-<script src="../assets/site-nav.js?v=4" data-depth="1" data-page="results"></script>
+<script src="../assets/site-nav.js?v=5" data-depth="1" data-page="results"></script>
 <header class="site"><div class="inner">
 <a class="brand" href="../index.html">AIV Integrity Gate<small>Bench lab on a live GitHub repository</small></a>
 </div></header>
@@ -226,7 +251,7 @@ def main():
 {chr(10).join(combos)}
 </tbody>
 </table>
-
+{regression_section(regression_rows)}
 <h2>Notes</h2>
 <ul>
 <li><code>jev</code> is not in this lab because it needs a model API key. The other 22 gates ran as configured in <a href="{REPO}/blob/main/.aiv/config.yaml">.aiv/config.yaml</a>.</li>

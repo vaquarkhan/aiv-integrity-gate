@@ -130,6 +130,21 @@ model-based reviewer is the right tool.</p>
 </tbody>
 </table>
 
+<h2 id="regression">Regression checks for recent fixes</h2>
+<p>The bench workflow builds AIV from the latest <code>main</code> source, so these PRs exercise fixes before
+they are released. Each one reproduces a false positive or false negative found while scoring real Apache
+Iceberg and Airflow pull requests. 4 of 4 matched the expected verdict and kept the listed
+gates quiet.</p>
+<table>
+<thead><tr><th>Pull request</th><th>What it checks</th><th>Expected</th><th>AIV result</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/151">#151</a> Add mkdocs site config for lab report docs</td><td>YAML application tags (!ENV, !!python/name:) must not read as parse errors</td><td>passed</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/151">#151</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/152">#152</a> Add expired snapshot test for retention</td><td>the word Snapshot in a type name is not an assertion</td><td>blocked</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/152">#152</a> <span class="block">blocked</span><br><span class="tag ">aiv:review-lite</span><span class="tag findings">aiv:slop-signals</span><br><code>test-adequacy.assertion-free-test</code></td></tr>
+<tr><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/153">#153</a> Add parameterized retention test for recent snapshots</td><td>annotation arguments that span lines and contain braces</td><td>passed</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/153">#153</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/154">#154</a> Check retention through a shared validation helper</td><td>assertions inside a same-file validate* helper count</td><td>passed</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/154">#154</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+</tbody>
+</table>
+
 <h2>Notes</h2>
 <ul>
 <li><code>jev</code> is not in this lab because it needs a model API key. The other 22 gates ran as configured in <a href="https://github.com/vaquarkhan/aiv-airflow-bench/blob/main/.aiv/config.yaml">.aiv/config.yaml</a>.</li>

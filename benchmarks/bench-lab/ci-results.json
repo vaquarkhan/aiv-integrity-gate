@@ -1993,5 +1993,161 @@
       "review-routing.tier"
     ],
     "problems": []
+  },
+  {
+    "id": "regress-yaml-app-tags",
+    "gate": "regression",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add mkdocs site config for lab report docs",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/151",
+    "number": 151,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [],
+      "absent": [
+        "syntax"
+      ]
+    },
+    "note": "YAML application tags (!ENV, !!python/name:) must not read as parse errors",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.chore-build",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "regress-snapshot-call-only",
+    "gate": "regression",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add expired snapshot test for retention",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/152",
+    "number": 152,
+    "check": "FAILURE",
+    "labels": [
+      "aiv:review-lite",
+      "aiv:slop-signals"
+    ],
+    "expected": {
+      "verdict": "block",
+      "rules": [
+        "test-adequacy.assertion-free-test"
+      ],
+      "absent": []
+    },
+    "note": "the word Snapshot in a type name is not an assertion",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [
+      "test-adequacy"
+    ],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.test",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.assertion-free-test"
+    ],
+    "problems": []
+  },
+  {
+    "id": "regress-multiline-annotation",
+    "gate": "regression",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Add parameterized retention test for recent snapshots",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/153",
+    "number": 153,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [],
+      "absent": [
+        "test-adequacy"
+      ]
+    },
+    "note": "annotation arguments that span lines and contain braces",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.test",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "regress-validate-helper",
+    "gate": "regression",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Check retention through a shared validation helper",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/154",
+    "number": 154,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [],
+      "absent": [
+        "test-adequacy"
+      ]
+    },
+    "note": "assertions inside a same-file validate* helper count",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.test",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
   }
 ]
