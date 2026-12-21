@@ -1,6 +1,6 @@
 # AIV Integrity Gate: Apache Airflow 6-Month Proof Report
 
-- **Tool:** `aiv-cli 3.0.1 + Iceberg calibration fixes; error rows rescored with aiv-cli 3.0.2` (23-gate policy `benchmarks/industry-e2e/policy-23`, deterministic offline, zero LLM calls)
+- **Tool:** `aiv-cli 3.0.1 + Iceberg calibration fixes; error rows rescored with aiv-cli 3.0.2, and the 2 dependency-crash rows with 3.0.3` (23-gate policy `benchmarks/industry-e2e/policy-23`, deterministic offline, zero LLM calls)
 - **Corpus:** `apache/airflow` PRs created `2026-06-19` to `2026-12-19` (9,377 in window, 9,375 processed: 7,668 human, 1,707 automated bot)
 - **Interactive report (click any PR to check it on GitHub):** https://vaquarkhan.github.io/aiv-integrity-gate/airflow-proof/
 - **Full per-PR CSV:** `per_pr_verdicts-1.csv`, `per_pr_verdicts-2.csv` (next to this file)
@@ -9,10 +9,10 @@
 
 | Outcome | Human PRs | Blocked | Passed | Unscored | Error | Block rate (of scored) |
 |---|---:|---:|---:|---:|---:|---:|
-| merged | 5,038 | 123 | 4,436 | 257 | 222 | 2.7% |
+| merged | 5,038 | 123 | 4,438 | 257 | 220 | 2.7% |
 | closed_unmerged | 1,502 | 36 | 1,367 | 44 | 55 | 2.6% |
 | open | 1,128 | 38 | 1,047 | 5 | 38 | 3.5% |
-| total | 7,668 | 197 | 6,850 | 306 | 315 | 2.8% |
+| total | 7,668 | 197 | 6,852 | 306 | 313 | 2.8% |
 
 ## 2. 7-Bucket Mutually Exclusive Waterfall
 
@@ -22,9 +22,9 @@
 | 2. Hard block (objective defect) | 123 | 36 | 38 | 52.3h (2.2d) | 897.9h (37.4d) | [#79420](https://github.com/apache/airflow/pull/79420), [#79418](https://github.com/apache/airflow/pull/79418), [#79352](https://github.com/apache/airflow/pull/79352), [#79313](https://github.com/apache/airflow/pull/79313), [#79302](https://github.com/apache/airflow/pull/79302) |
 | 3. Multi-smell advisory (>=2) | 214 | 117 | 65 | 121.2h (5.1d) | 381.1h (15.9d) | [#79349](https://github.com/apache/airflow/pull/79349), [#79332](https://github.com/apache/airflow/pull/79332), [#79318](https://github.com/apache/airflow/pull/79318), [#79289](https://github.com/apache/airflow/pull/79289), [#79262](https://github.com/apache/airflow/pull/79262) |
 | 4. Tangled / high-effort scope | 769 | 226 | 234 | 84.7h (3.5d) | 570.2h (23.8d) | [#79424](https://github.com/apache/airflow/pull/79424), [#79416](https://github.com/apache/airflow/pull/79416), [#79414](https://github.com/apache/airflow/pull/79414), [#79411](https://github.com/apache/airflow/pull/79411), [#79408](https://github.com/apache/airflow/pull/79408) |
-| 5. Clean (self-declared AI use) | 2,710 | 707 | 565 | 33.9h (1.4d) | 389.4h (16.2d) | [#79423](https://github.com/apache/airflow/pull/79423), [#79422](https://github.com/apache/airflow/pull/79422), [#79421](https://github.com/apache/airflow/pull/79421), [#79419](https://github.com/apache/airflow/pull/79419), [#79412](https://github.com/apache/airflow/pull/79412) |
+| 5. Clean (self-declared AI use) | 2,712 | 707 | 565 | 33.9h (1.4d) | 389.4h (16.2d) | [#79423](https://github.com/apache/airflow/pull/79423), [#79422](https://github.com/apache/airflow/pull/79422), [#79421](https://github.com/apache/airflow/pull/79421), [#79419](https://github.com/apache/airflow/pull/79419), [#79412](https://github.com/apache/airflow/pull/79412) |
 | 6. Clean standard / fast-track | 743 | 317 | 183 | 30.5h (1.3d) | 564.5h (23.5d) | [#79417](https://github.com/apache/airflow/pull/79417), [#79415](https://github.com/apache/airflow/pull/79415), [#79413](https://github.com/apache/airflow/pull/79413), [#79404](https://github.com/apache/airflow/pull/79404), [#79397](https://github.com/apache/airflow/pull/79397) |
-| 7. Unscored / error | 479 | 99 | 43 | 16.6h | 65.2h (2.7d) | [#79410](https://github.com/apache/airflow/pull/79410), [#79393](https://github.com/apache/airflow/pull/79393), [#79356](https://github.com/apache/airflow/pull/79356), [#79337](https://github.com/apache/airflow/pull/79337), [#79336](https://github.com/apache/airflow/pull/79336) |
+| 7. Unscored / error | 477 | 99 | 43 | 16.6h | 65.2h (2.7d) | [#79410](https://github.com/apache/airflow/pull/79410), [#79393](https://github.com/apache/airflow/pull/79393), [#79356](https://github.com/apache/airflow/pull/79356), [#79337](https://github.com/apache/airflow/pull/79337), [#79336](https://github.com/apache/airflow/pull/79336) |
 
 ## 3. Reviewer-Time Sensitivity (Parameterized)
 
@@ -285,13 +285,12 @@
 | `patch_apply_empty` | GitHub patch did not apply to the stored base files (the PR changes nothing the harness can rebuild) | 241 |
 | `timeout` | The run exceeded the harness limit of 120 seconds per PR on a shared machine | 63 |
 | `no_text_patch` | GitHub returned no text patch (binary files or a diff too large for the API) | 22 |
-| `relative_import_crash` | aiv-cli stopped with exit code 2: the dependency gate crashed on a relative Python import such as `from .. import Self` (fix in https://github.com/vaquarkhan/aiv-integrity-gate/pull/30) | 2 |
 
 ## Readiness After the 3.0.2 Calibration (Replayed)
 
 | Label | Human, as reported | Human, 3.0.2 defaults | Human, 3.0.2 in a full checkout | Human, full checkout + allow_area_prefixes | Bot, as reported | Bot, 3.0.2 defaults |
 |---|---:|---:|---:|---:|---:|---:|
-| aiv:review-ready | 3,672 (52.1%) | 3,768 (53.5%) | 4,426 (62.8%) | 4,430 (62.9%) | 802 (74.5%) | 823 (76.4%) |
-| aiv:needs-intent | 1,625 (23.1%) | 1,625 (23.1%) | 1,625 (23.1%) | 1,621 (23.0%) | 126 (11.7%) | 126 (11.7%) |
-| aiv:needs-tests | 2,792 (39.6%) | 2,667 (37.8%) | 1,722 (24.4%) | 1,722 (24.4%) | 220 (20.4%) | 195 (18.1%) |
+| aiv:review-ready | 3,672 (52.1%) | 3,768 (53.5%) | 4,426 (62.8%) | 4,430 (62.8%) | 802 (74.5%) | 823 (76.4%) |
+| aiv:needs-intent | 1,626 (23.1%) | 1,626 (23.1%) | 1,626 (23.1%) | 1,622 (23.0%) | 126 (11.7%) | 126 (11.7%) |
+| aiv:needs-tests | 2,794 (39.6%) | 2,669 (37.9%) | 1,724 (24.5%) | 1,724 (24.5%) | 220 (20.4%) | 195 (18.1%) |
 | aiv:needs-fix | 197 (2.8%) | 197 (2.8%) | 197 (2.8%) | 197 (2.8%) | 41 (3.8%) | 41 (3.8%) |

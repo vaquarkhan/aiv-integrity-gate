@@ -48,7 +48,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 <main>
 
 <h1>23-gate benchmarks: Iceberg and Airflow</h1>
-<p class="lede">Every run below executes all 23 deterministic gates with aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2). Apache Iceberg (1-year PR history), Apache Airflow (6-month PR history) and the Apache Airflow / multi-project stored-patch corpus are published with full per-PR receipts. The Airflow 6-month run rescored its error rows with the released 3.0.2 and has not had a calibration pass, so its blocks have not been reviewed one by one (see <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow/proof-6mo">demos/airflow/proof-6mo</a>).</p>
+<p class="lede">Every run below executes all 23 deterministic gates with aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2). Apache Iceberg (1-year PR history), Apache Airflow (6-month PR history) and the Apache Airflow / multi-project stored-patch corpus are published with full per-PR receipts. The Airflow 6-month run rescored its error rows with the released 3.0.2 (and its 2 dependency-crash rows with 3.0.3) and has not had a calibration pass, so its blocks have not been reviewed one by one (see <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow/proof-6mo">demos/airflow/proof-6mo</a>).</p>
 <table>
 <thead><tr><th>Benchmark</th><th class="num">Scored</th><th class="num">Blocked</th><th class="num">Passed</th><th class="num">Unscored</th><th class="num">Errors</th><th>Report and data</th></tr></thead>
 <tbody>
@@ -65,9 +65,9 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 <td><strong>Apache Airflow (6-month PRs)</strong></td>
 <td class="num">9,375</td>
 <td class="num">238</td>
-<td class="num">7,886</td>
+<td class="num">7,888</td>
 <td class="num">915</td>
-<td class="num">336</td>
+<td class="num">334</td>
 <td><a href="../airflow-proof/index.html">Airflow 6-month report</a> · <a href="../airflow-proof/proof.json">proof.json</a> · <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow/proof-6mo">demos/airflow/proof-6mo</a></td>
 </tr>
 <tr>

@@ -4,6 +4,10 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### Docs
+
+- **Apache Airflow 6-month report:** the 2 PRs that crashed the `dependency` gate (#69202, #74848) were rescored with the released 3.0.3 and now pass: 7,888 passed, 238 blocked, 915 unscored, 334 errors.
+
 ## 3.0.3
 
 ### User-facing

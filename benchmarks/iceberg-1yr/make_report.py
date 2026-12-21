@@ -371,8 +371,7 @@ REASON_TEXT = {
     "file_over_2mib": "A changed file is larger than the 2 MiB that aiv-cli reads per file (for example a regenerated "
                       "uv.lock). aiv-cli stops with exit code 3 instead of skipping the file",
     "relative_import_crash": "aiv-cli stopped with exit code 2: the dependency gate crashed on a relative Python "
-                             "import such as `from .. import Self` (fix in "
-                             "https://github.com/vaquarkhan/aiv-integrity-gate/pull/30)",
+                             "import such as `from .. import Self` (fixed in 3.0.3)",
 }
 
 
