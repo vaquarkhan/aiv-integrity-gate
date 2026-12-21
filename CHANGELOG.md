@@ -4,7 +4,11 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+## 3.0.2
+
 ### User-facing
+
+- **Maven Central:** this release is `io.github.vaquarkhan:aiv-cli:3.0.2`. The Action tag is `v3.0.2` with `aiv-version: 3.0.2`, and the container image is `ghcr.io/vaquarkhan/aiv-cli:3.0.2`.
 
 - **`syntax`:** YAML is composed without constructing objects, so application tags such as mkdocs `!ENV` and `!!python/name:` no longer read as parse errors.
 - **`test-adequacy`:** `assertion-free-test` now follows same-file helper calls, counts `validate*(` calls as verification, skips the continuation lines of multi-line annotations (`@EnumSource(` ...), and skips `@Disabled` / `@Ignore` tests.
@@ -25,7 +29,7 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **`design`:** when the diff carries a unified patch, `forbidden_calls` are reported only on added lines, and the finding points at that line. Before, a forbidden name anywhere in a touched file failed the change, including lines the change did not write. `required_calls` are still checked on the whole file.
 - **Action:** new input `mode`. `gate` (default) behaves as before. `shadow` also comments the findings and labels advisory PRs, and keeps the step green when a gate would block; exit code 2 still fails. The step now writes its report outputs before it exits.
 - **Evidence:** a one-year Apache Iceberg run (3,767 PRs) found these false positives on merged PRs; the report is in `demos/iceberg/proof-1yr/` and on the Pages site at `iceberg-proof/`. The report now lists why each unscored PR was not scored and a readiness replay with the 3.0.2 defaults. The harness rebuilds only the files a PR touches, so `missing-tests` there cannot see tests elsewhere in the repository; in a full checkout 375 of the 1,794 flagged PRs would not get that finding.
-- **Docs and Pages:** removed stale text found in a full review. The README gate and module tables list all 23 gates and 31 modules. Gate summaries name `test-adequacy.weakened-test` and `build-smell.ci-weakened`. `package-existence` and `design` are shown as blocking at the default severity, which matches the code. Tutorials use `@v3.0.1` with `aiv-version` and the `deterministic_findings_*` keys and flags (the `ai_slop_*` names are listed as legacy aliases). The remaining allowlist wording for `/aiv skip` is gone from the docs and two diagrams. The gates reference uses the real `rules` and `external` config shapes. The Pages start page's links work again. Iceberg figures on every page match the published report. Em dashes are removed from the Pages HTML.
+- **Docs and Pages:** removed stale text found in a full review. The README gate and module tables list all 23 gates and 31 modules. Gate summaries name `test-adequacy.weakened-test` and `build-smell.ci-weakened`. `package-existence` and `design` are shown as blocking at the default severity, which matches the code. Tutorials use `@v3.0.2` with `aiv-version` and the `deterministic_findings_*` keys and flags (the `ai_slop_*` names are listed as legacy aliases). The remaining allowlist wording for `/aiv skip` is gone from the docs and two diagrams. The gates reference uses the real `rules` and `external` config shapes. The Pages start page's links work again. Iceberg figures on every page match the published report. Em dashes are removed from the Pages HTML.
 
 ## 3.0.1
 

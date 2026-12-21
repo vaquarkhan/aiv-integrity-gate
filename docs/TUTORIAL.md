@@ -8,13 +8,13 @@ This page gets the current source build running on one repository. For a guided 
 
 ## 1. Build the current source version
 
-Release 3.0.1 includes the policy snapshot, schema-v2 verify, strict JSON, the AI-DLC plugin, and the hardened Action. Build tag `v3.0.1`, or download `aiv-cli-3.0.1.jar` when that coordinate is on Maven Central.
+Release 3.0.2 includes the policy snapshot, schema-v2 verify, strict JSON, the AI-DLC plugin, and the hardened Action. Build tag `v3.0.2`, or download `aiv-cli-3.0.2.jar` from Maven Central.
 
 ```bash
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
 mvn clean verify
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.1.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.2.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
@@ -36,7 +36,7 @@ java -jar "$AIV_JAR" init --preset agent-paste-strict --workspace /path/to/proje
 java -jar "$AIV_JAR" init --preset oss-maintainer --workspace /path/to/project
 ```
 
-Every shipped preset explicitly names all 23 gates. Add `--workflow` (releases after 3.0.1) to also write a starter `.github/workflows/aiv.yml` pinned to the CLI version; an existing workflow file is left unchanged. `oss-maintainer` turns on advisory PR metadata, change-policy, and review-routing. Read [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) before enabling optional network/model/tool-backed gates. After a gate report, `aiv triage readiness` maps the findings to a review-ready label. Policy replay is in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
+Every shipped preset explicitly names all 23 gates. Add `--workflow` (3.0.2 and later) to also write a starter `.github/workflows/aiv.yml` pinned to the CLI version; an existing workflow file is left unchanged. `oss-maintainer` turns on advisory PR metadata, change-policy, and review-routing. Read [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) before enabling optional network/model/tool-backed gates. After a gate report, `aiv triage readiness` maps the findings to a review-ready label. Policy replay is in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
 
 ## 3. Commit policy to the primary branch
 

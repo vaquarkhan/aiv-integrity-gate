@@ -148,7 +148,7 @@ model-based reviewer is the right tool.</p>
 </table>
 
 
-<h2 id="calibration">Calibration round: unreleased 3.0.2 defaults</h2>
+<h2 id="calibration">Calibration round: 3.0.2 defaults</h2>
 <p>Fixes from the Apache Iceberg 1-year review. A production file whose diff only changes comments needs no test; the same file with a code change and no test is still flagged. Branches named <code>lab/shadow-*</code> run the Action with <code>mode: shadow</code>: findings are commented and labeled, and the check stays green even when a hard gate blocks. The bot-author exemption for <code>pr-metadata</code> is checked locally only, because these PRs are opened by a person. 3 of 3 matched every expectation.</p>
 <table>
 <thead><tr><th>Pull request</th><th>What it checks</th><th>Expected</th><th>AIV result</th></tr></thead>
@@ -161,7 +161,7 @@ model-based reviewer is the right tool.</p>
 
 
 <h2 id="regression">Regression checks for recent fixes</h2>
-<p>The bench workflow builds AIV from unreleased source, so these PRs exercise fixes before they are released. Each one reproduces a false positive or false negative found while scoring real Apache Iceberg and Airflow pull requests. 4 of 4 matched every expectation.</p>
+<p>The bench workflow built AIV from source before the 3.0.2 release, so these PRs exercised fixes before they are released. Each one reproduces a false positive or false negative found while scoring real Apache Iceberg and Airflow pull requests. 4 of 4 matched every expectation.</p>
 <table>
 <thead><tr><th>Pull request</th><th>What it checks</th><th>Expected</th><th>AIV result</th></tr></thead>
 <tbody>

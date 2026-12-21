@@ -1,6 +1,6 @@
 # AIV Integrity Gate: Apache Iceberg 1-Year Proof Report
 
-- **Tool:** `aiv-cli 3.0.1 + calibration fixes from this run (unreleased)` (23-gate policy `benchmarks/industry-e2e/policy-23`, deterministic offline, zero LLM calls)
+- **Tool:** `aiv-cli 3.0.1 + calibration fixes from this run (shipped in 3.0.2)` (23-gate policy `benchmarks/industry-e2e/policy-23`, deterministic offline, zero LLM calls)
 - **Corpus:** `apache/iceberg` PRs created `2025-12-18` to `2026-12-19` (3,785 in window, 3,767 processed: 3,314 human, 453 automated bot)
 - **Interactive report (click any PR to check it on GitHub):** https://vaquarkhan.github.io/aiv-integrity-gate/iceberg-proof/
 - **Full per-PR CSV:** `per_pr_verdicts.csv` (next to this file)

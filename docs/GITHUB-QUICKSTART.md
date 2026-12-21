@@ -48,7 +48,7 @@ Commit the policy to the base branch. Strict AIV runs read policy from that prot
 
 ## 2. Add the workflow
 
-From a CLI release newer than 3.0.1, `java -jar aiv-cli.jar init --workflow` writes a starter `.github/workflows/aiv.yml` pinned to that CLI version. To write it by hand, create `.github/workflows/aiv.yml`. Replace both placeholder values with the released CLI version and its full immutable Action commit SHA.
+From CLI 3.0.2 on, `java -jar aiv-cli.jar init --workflow` writes a starter `.github/workflows/aiv.yml` pinned to that CLI version. To write it by hand, create `.github/workflows/aiv.yml`. Replace both placeholder values with the released CLI version and its full immutable Action commit SHA.
 
 ```yaml
 name: AIV
@@ -119,7 +119,7 @@ Add `pull-requests: write` only if needed. Then add these Action inputs:
 
 ## Try it first in shadow mode
 
-To see what AIV would report before anyone depends on it, add `pull-requests: write` and set one input (Action releases after 3.0.1):
+To see what AIV would report before anyone depends on it, add `pull-requests: write` and set one input (Action 3.0.2 and later):
 
 ```yaml
           mode: shadow

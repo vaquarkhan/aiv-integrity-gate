@@ -6,7 +6,7 @@
 
 ```bash
 mvn -pl aiv-cli -am clean package
-java -jar aiv-cli/target/aiv-cli-3.0.1.jar --version
+java -jar aiv-cli/target/aiv-cli-3.0.2.jar --version
 ```
 
 The source branch contains next-release capabilities. The Maven Central 2.0 artifact is the stable core release.

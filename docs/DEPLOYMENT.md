@@ -8,20 +8,20 @@ AIV is a local/CI executable, not a long-running server. Deployment means placin
 
 ## 1. Choose a distribution channel
 
-### Release 3.0.1
+### Release 3.0.2
 
-Tag `v3.0.1` and the Action input `aiv-version: 3.0.1` are this release. Maven Central now serves `io.github.vaquarkhan:aiv-cli:3.0.1`. The GitHub release asset is the fallback. Verify the checksum before use:
+Tag `v3.0.2` and the Action input `aiv-version: 3.0.2` are this release. Maven Central now serves `io.github.vaquarkhan:aiv-cli:3.0.2`. The GitHub release asset is the fallback. Verify the checksum before use:
 
 ```bash
 curl -fsSL -o aiv-cli.jar \
-  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.1/aiv-cli-3.0.1.jar"
-# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.1/aiv-cli-3.0.1.jar
+  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.2/aiv-cli-3.0.2.jar"
+# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.2/aiv-cli-3.0.2.jar
 sha256sum aiv-cli.jar
 ```
 
-In the Action, set `aiv-version: 3.0.1` and pin with `cli-jar-sha256` when you download by URL.
+In the Action, set `aiv-version: 3.0.2` and pin with `cli-jar-sha256` when you download by URL.
 
-### Verify provenance and use the container image (releases after 3.0.1)
+### Verify provenance and use the container image (3.0.2 and later)
 
 Each GitHub Release built by `.github/workflows/release-github.yml` attaches `aiv-cli-<version>.jar.sha256` next to the JAR and records a SLSA build-provenance attestation for the JAR. The same JAR is published as a container image, `ghcr.io/vaquarkhan/aiv-cli:<version>`, with its own attestation. Verify either with the GitHub CLI:
 
@@ -38,20 +38,20 @@ docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:<version> --diff
 
 The attestation proves which workflow and commit built the artifact. It does not prove who reviewed the code. The Maven Central JAR is built by a separate workflow; compare it with the `.sha256` on the GitHub Release before treating the two as the same bytes.
 
-### Build tag v3.0.1
+### Build tag v3.0.2
 
 ```bash
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
-git checkout v3.0.1
+git checkout v3.0.2
 mvn clean verify
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.1.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.2.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
 A compatible jar reports a successful capability handshake containing `trusted-policy` and `policy-tree-digest`.
 
-For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.1`. Do not clone a mutable default branch in every consumer build.
+For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.2`. Do not clone a mutable default branch in every consumer build.
 
 ## 2. Choose an explicit profile
 
@@ -62,7 +62,7 @@ java -jar "$AIV_JAR" init --preset agent-paste-strict --workspace /path/to/proje
 java -jar "$AIV_JAR" init --preset oss-maintainer --workspace /path/to/project
 ```
 
-All presets explicitly name all 23 gates. Add `--workflow` (release after 3.0.1) to also write a starter `.github/workflows/aiv.yml` pinned to the CLI version. `oss-maintainer` turns on advisory PR metadata, change-policy, and review-routing. See [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) for gate/module prerequisites and profile matrices. Replay a pull-request policy with [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md) before applying labels.
+All presets explicitly name all 23 gates. Add `--workflow` (3.0.2 and later) to also write a starter `.github/workflows/aiv.yml` pinned to the CLI version. `oss-maintainer` turns on advisory PR metadata, change-policy, and review-routing. See [MODULE-ADOPTION-GUIDE.md](MODULE-ADOPTION-GUIDE.md) for gate/module prerequisites and profile matrices. Replay a pull-request policy with [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md) before applying labels.
 
 ## 3. Commit policy
 
@@ -118,15 +118,16 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 0
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.1
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.2
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: "3.0.1"
+          aiv-version: "3.0.2"
           publish-github-checks: "true"
           label-pr-on-advisory: "true"
+          mode: gate                    # or shadow: comment and label, never block
 ```
 
-   Prefer a release tag or an immutable commit SHA for `uses:`. After publish, `aiv-version: 3.0.1` pulls the Central jar.
+   Prefer a release tag or an immutable commit SHA for `uses:`. `aiv-version: 3.0.2` pulls the Central jar. `mode: shadow` (3.0.2 and later) is useful for a trial period before the check is required.
 
 The Action:
 
