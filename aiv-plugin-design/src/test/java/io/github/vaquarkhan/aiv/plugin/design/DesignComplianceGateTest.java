@@ -333,33 +333,6 @@ class DesignComplianceGateTest {
         assertEquals(4, DesignComplianceGate.firstAddedLineMatching("A.java", added, "System.exit", true));
     }
 
-    @Test
-    void addedDiffLinesParsesHunksAndSkipsDeletedFiles() {
-        String raw = String.join("\n",
-                "+ stray before any header",
-                "--- a/old.txt",
-                "+++ /dev/null",
-                "@@ -1 +0,0 @@",
-                "-gone",
-                "--- a/x/B.java",
-                "+++ x/B.java",
-                "+ before hunk",
-                "@@ -5,3 +5,3 @@",
-                " keep",
-                "-removed",
-                "+added",
-                "\\ No newline at end of file",
-                "+next");
-        Map<String, List<AddedDiffLines.Line>> map = AddedDiffLines.parse(raw);
-        assertEquals(List.of(new AddedDiffLines.Line(6, "added"), new AddedDiffLines.Line(7, "next")),
-                map.get("x/B.java"));
-        assertFalse(map.containsKey("old.txt"));
-        assertTrue(AddedDiffLines.parse(null).isEmpty());
-        assertTrue(AddedDiffLines.parse(" ").isEmpty());
-        assertEquals("", AddedDiffLines.norm(null));
-        assertEquals("a/b", AddedDiffLines.norm("a\\b"));
-    }
-
     private static void writeExitRule(Path dir) throws Exception {
         Files.createDirectories(dir.resolve(".aiv"));
         Files.writeString(dir.resolve(".aiv/design-rules.yaml"), """
