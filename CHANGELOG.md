@@ -4,6 +4,11 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### User-facing
+
+- **Blocking policy (defaults & presets):** `test-adequacy` and `design` are now advisory (`severity: warn`) by default in zero-config runs and in the `agent-paste-strict` and `java-ci` presets. Only objective, near-zero-FP gates (`syntax`, `invariant`, `dependency`, `package-existence`, `security`) block by default.
+- **`test-adequacy`:** `assertion-free-test` now recognizes explicit "does-not-raise" test idioms (`does_not_raise`, `doesNotThrow`, `# must not raise` / `must not throw`, `no exception`, and waiter `.wait(` calls).
+
 ### Docs
 
 - **Apache Airflow 6-month report:** the 2 PRs that crashed the `dependency` gate (#69202, #74848) were rescored with the released 3.0.3 and now pass: 7,888 passed, 238 blocked, 915 unscored, 334 errors.
@@ -101,7 +106,7 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **Deterministic findings publication:** `--label-deterministic-findings [name]`, `--comment-deterministic-findings`; config `deterministic_findings_pr_label`, `deterministic_findings_pr_comment`, `deterministic_findings_label_gates`, `deterministic_findings_label_rules`; legacy AI-SLOP names remain aliases during v1. The comment states the findings are deterministic and do not claim authorship.
 - **Configurable gates:** invariant (`placeholder_words`, `disabled_rules`, `extra_artifact_patterns`), security (`entropy_threshold`, `disabled_rules`, `allow_patterns`, `extra_patterns`), license-header (`header_markers`, `generated_markers`, `file_extensions`, `exclude_paths`).
 - **Presets:** `asf` (every gate explicit) and `airflow` (advisory-only pilot: `rules` with the airflow pack, ruff AIR via `external`).
-- **Docs and product assets:** [DEVELOPER-CONFIGURATION.md](docs/DEVELOPER-CONFIGURATION.md), [DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md), [AIDLC.md](docs/AIDLC.md), [MCP.md](docs/MCP.md), and the validated [sales deck](docs/deck/AIV-Integrity-Gate-Sales-Deck.pptx). The full module README set and generated architecture/gate/trust visuals describe the hardened immutable-policy design.
+- **Docs and product assets:** [DEVELOPER-CONFIGURATION.md](docs/DEVELOPER-CONFIGURATION.md), [DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md), [AIDLC.md](docs/AIDLC.md), [MCP.md](docs/MCP.md), and the validated sales deck (no longer published in this repository). The full module README set and generated architecture/gate/trust visuals describe the hardened immutable-policy design.
 - **Inline suppressions:** `// aiv-disable-next-line`, `aiv-disable-line`, and file-level `aiv-disable` (optional rule id / prefix). See [DEVELOPER-CONFIGURATION.md](docs/DEVELOPER-CONFIGURATION.md).
 - **Config presets:** `java -jar aiv-cli.jar init --preset agent-paste-strict|java-ci|minimal` ([`presets/`](presets/)).
 - **Docker + wrappers:** [`Dockerfile`](Dockerfile) (Central JAR), [`scripts/aiv.sh`](scripts/aiv.sh) / [`scripts/aiv.ps1`](scripts/aiv.ps1).

@@ -147,12 +147,12 @@ class GitRefConfigProviderTest {
     @Test
     void defaultConfigShipsHardGatesOnAndSoftGatesAdvisory(@TempDir Path empty) {
         AIVConfig cfg = new YamlConfigProvider().getConfig(empty);
-        for (String hard : List.of("syntax", "invariant", "dependency", "package-existence", "security", "test-adequacy")) {
+        for (String hard : List.of("syntax", "invariant", "dependency", "package-existence", "security")) {
             AIVConfig.GateConfig g = cfg.findGate(hard).orElseThrow();
             assertTrue(g.isEnabled(), hard);
             assertEquals("fail", g.getSeverity(), hard);
         }
-        for (String soft : List.of("density", "cohesion", "duplication")) {
+        for (String soft : List.of("test-adequacy", "design", "density", "cohesion", "duplication")) {
             AIVConfig.GateConfig g = cfg.findGate(soft).orElseThrow();
             assertTrue(g.isEnabled(), soft);
             assertEquals("warn", g.getSeverity(), soft);

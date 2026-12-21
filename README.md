@@ -281,6 +281,23 @@ Building AIV itself runs unit tests plus 100% line-coverage checks:
 mvn clean verify
 ```
 
+### Container image
+
+The same JAR is published to GitHub Container Registry as `ghcr.io/vaquarkhan/aiv-cli`, with tags for each release (for example `3.0.3`) and `latest`. Use it when you have Docker but no JDK. It includes Git, so mount a normal clone with full history (a `git worktree` will not work, because its `.git` file points outside the mounted folder):
+
+```bash
+docker pull ghcr.io/vaquarkhan/aiv-cli:3.0.3
+docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:3.0.3 --diff origin/main --head HEAD
+```
+
+On Windows PowerShell, use `-v "${PWD}:/workspace"`. Arguments after the image name go to `aiv-cli`, so the exit codes above apply. Verify the image was built from this repository before you run it:
+
+```bash
+gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:3.0.3 --repo vaquarkhan/aiv-integrity-gate
+```
+
+Details, including the attestation and how to republish an image for an existing release, are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Documentation
 
 Start at the [documentation site](https://vaquarkhan.github.io/aiv-integrity-gate/) or the [docs folder](docs/README.md).
@@ -302,7 +319,6 @@ Start at the [documentation site](https://vaquarkhan.github.io/aiv-integrity-gat
 | [Article](docs/blog/AIV-VERIFIABLE-CHANGE.md) | Long-form verification-gap and architecture narrative |
 | [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md) | Build and contribute |
 | [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md) | Audit log, report, proposal checks |
-| [Detailed sales deck](docs/deck/AIV-Integrity-Gate-Sales-Deck.pptx) | Presenter-led problem, gates, trust, integration, and pilot pitch |
 | [Adversarial product review](docs/ADVERSARIAL-PRODUCT-REVIEW.md) | Hardening ledger and Critical 0 / High 0 certification |
 
 ## Roadmap
