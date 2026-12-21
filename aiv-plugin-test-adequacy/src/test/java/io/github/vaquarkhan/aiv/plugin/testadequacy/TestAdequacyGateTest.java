@@ -719,4 +719,23 @@ class TestAdequacyGateTest {
             CoverageIndex.READER = previous;
         }
     }
+
+    @Test
+    void doesNotRaiseIdiomsCountAsVerification() {
+        String py = """
+                def test_waiter():
+                    waiter.wait(timeout=5)
+
+                def test_idempotent():
+                    # must not raise
+                    sync_once()
+
+                def test_context():
+                    with does_not_raise():
+                        run_task()
+                """;
+        var res = new TestAdequacyGate().evaluate(ctx(Path.of("."), Map.of("require_tests", false), "",
+                added("tests/test_smoke.py", py)));
+        assertTrue(res.isPassed(), "does-not-raise idioms should not be flagged as assertion-free");
+    }
 }

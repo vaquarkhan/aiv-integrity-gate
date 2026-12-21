@@ -82,9 +82,9 @@ public final class YamlConfigProvider implements ConfigProvider {
                         new AIVConfig.GateConfig("dependency", true, Map.of()),
                         new AIVConfig.GateConfig("package-existence", true, Map.of()),
                         new AIVConfig.GateConfig("security", true, Map.of()),
-                        new AIVConfig.GateConfig("test-adequacy", true, Map.of()),
-                        new AIVConfig.GateConfig("design", true, Map.of("rules_path", ".aiv/design-rules.yaml")),
-                        // Soft signals: advisory only.
+                        // Soft signals: advisory by default (promote per-repo after a 0-FP calibration run).
+                        new AIVConfig.GateConfig("test-adequacy", true, Map.of(), "warn"),
+                        new AIVConfig.GateConfig("design", true, Map.of("rules_path", ".aiv/design-rules.yaml"), "warn"),
                         new AIVConfig.GateConfig("density", true, Map.of(
                                 "ldr_threshold", 0.25,
                                 "entropy_threshold", 4.0,
