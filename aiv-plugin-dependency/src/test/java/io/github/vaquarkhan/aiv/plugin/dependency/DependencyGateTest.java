@@ -138,6 +138,29 @@ class DependencyGateTest {
     }
 
     @Test
+    void relativePythonImportsAreFirstPartyAndDoNotCrash(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("requirements.txt"), "flask\n");
+        var gate = new DependencyGate();
+        var ctx = context(dir, List.of(new ChangedFile("pkg/metrics/protocols.py", ChangedFile.ChangeType.ADDED,
+                "from .. import Self\nfrom . import timers\nfrom .utils import helper\nfrom ..base.io import read\n")));
+        var r = gate.evaluate(ctx);
+        assertTrue(r.isPassed(), r.getMessage());
+        assertTrue(r.getFindings().isEmpty());
+    }
+
+    @Test
+    void relativeImportDoesNotHideAnUnresolvedAbsoluteImport(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("requirements.txt"), "flask\n");
+        var gate = new DependencyGate();
+        var ctx = context(dir, List.of(new ChangedFile("app.py", ChangedFile.ChangeType.ADDED,
+                "from . import local\nimport fake_attacker\n")));
+        var r = gate.evaluate(ctx);
+        assertFalse(r.isPassed());
+        assertEquals("dependency.unresolved-python-import", r.getFindings().get(0).getRuleId());
+        assertEquals(2, r.getFindings().get(0).getStartLine());
+    }
+
+    @Test
     void passesWhenPythonStdlibImportNotInRequirements(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("requirements.txt"), "flask\n");
         var gate = new DependencyGate();

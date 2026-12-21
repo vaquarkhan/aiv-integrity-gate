@@ -4,6 +4,10 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### User-facing
+
+- **`dependency`:** relative Python imports (`from . import x`, `from .. import Self`, `from .pkg import y`) are treated as first-party code. Before this, `from .. import Self` stopped the run with exit code 2 (`Index 0 out of bounds`), and `from .pkg import y` was checked as an empty module name.
+
 ## 3.0.2
 
 ### User-facing
