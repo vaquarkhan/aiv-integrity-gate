@@ -259,10 +259,35 @@ def main() -> None:
         if r["id"] in before and (before[r["id"]].get("verdict"), sorted(before[r["id"]].get("blocking_rules") or []))
         != (r.get("verdict"), sorted(r.get("blocking_rules") or []))
     ]
+    def explain_change(a: dict, b: dict) -> str:
+        before_rules = set(a.get("blocking_rules") or [])
+        if b.get("verdict") == "BLOCK":
+            return (
+                "Still blocks in 3.0.2: the added test has no explicit assertion "
+                "(a waiter or idempotency 'must not raise' smoke test). "
+                "Recognized as a does-not-raise idiom and moved to advisory by default in PR #33."
+            )
+        if "invariant.placeholder" in before_rules:
+            return (
+                "3.0.0 scanned full file contents even on deletion-only or unchanged lines; "
+                "fixed in 3.0.2 to scan only added lines."
+            )
+        extra = " Also cleared a false missing-tests finding." if "test-adequacy.missing-tests" in before_rules else ""
+        if a.get("bench") == "flink":
+            return (
+                "3.0.0 missed assertions in same-file helpers, validate*() calls, multi-line annotations, "
+                "or @Disabled tests; fixed in 3.0.2." + extra
+            )
+        return (
+            "3.0.0 misread multi-line or decorator-heavy pytest signatures and missed assertions "
+            "in the test body; fixed in 3.0.2." + extra
+        )
+
     changed_rows = "".join(
         f"<tr><td>{esc(a.get('bench'))}</td><td><a href=\"{esc(a.get('url') or '')}\">{esc(a.get('pr'))}</a></td>"
         f"<td>{esc(a.get('verdict'))}: {esc(', '.join(rule_label(x) for x in dict.fromkeys(a.get('blocking_rules') or [])))}</td>"
-        f"<td>{esc(b.get('verdict'))}{(': ' + esc(', '.join(rule_label(x) for x in dict.fromkeys(b.get('blocking_rules') or [])))) if b.get('blocking_rules') else ''}</td></tr>"
+        f"<td>{esc(b.get('verdict'))}{(': ' + esc(', '.join(rule_label(x) for x in dict.fromkeys(b.get('blocking_rules') or [])))) if b.get('blocking_rules') else ''}</td>"
+        f"<td>{esc(explain_change(a, b))}</td></tr>"
         for a, b in changed
     )
     for r in rows:
@@ -404,7 +429,7 @@ def main() -> None:
 </table>
 <p class="muted">{len(changed)} files changed verdict or blocking rules. Click a PR to check it.</p>
 <table>
-<thead><tr><th>Folder</th><th>PR</th><th>aiv-cli 3.0.0</th><th>After fixes</th></tr></thead>
+<thead><tr><th>Folder</th><th>PR</th><th>aiv-cli 3.0.0</th><th>After fixes</th><th>Why it blocked and why it changed</th></tr></thead>
 <tbody>{changed_rows}</tbody>
 </table>
 <h2>Airflow stored patches</h2>
