@@ -4,6 +4,14 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### Docs
+
+- **Apache Airflow 6-month report:** every `apache/airflow` PR created 2026-06-19 to 2026-12-19 (9,375 processed), scored with all 23 gates. Published at `docs/airflow-proof/` and `demos/airflow/proof-6mo/`, and linked from the benchmark, demos and start pages. The README there lists what has not been reviewed: no calibration pass yet, 271 PRs with a changed file over 2 MiB, 63 timeouts, and 2 crashes in the `dependency` gate.
+
+### Maintainer-facing
+
+- **Benchmark scripts:** `benchmarks/iceberg-1yr` scripts take `AIV_BENCH_*` environment variables for other repositories, rescore only error rows with `AIV_BENCH_RESCORE=error`, keep the last `ERROR` line as the error reason, split the per-PR CSV into parts under 2 MiB, and pack the report's row data so the HTML stays under 2 MiB.
+
 ## 3.0.2
 
 ### User-facing

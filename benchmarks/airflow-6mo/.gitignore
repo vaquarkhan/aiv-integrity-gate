@@ -1,0 +1,16 @@
+# Inputs are re-fetchable with run.ps1 fetch; keep them out of git.
+repo.git/
+prs/
+index.json
+__pycache__/
+results/*.bak
+# rows.jsonl is 6.4 MB, over the 2 MiB per-file limit aiv-cli reads in this repository's own PR check.
+# run.ps1 score rebuilds it; the per-PR CSV parts in demos/airflow/proof-6mo/ hold every verdict.
+results/rows.jsonl
+results/readiness_replay.json
+# Rendered outputs are published under demos/airflow/proof-6mo/ and docs/airflow-proof/.
+results/report.html
+results/report.md
+results/proof.json
+results/per_pr_verdicts.csv
+results/per_pr_verdicts-*.csv

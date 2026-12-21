@@ -80,6 +80,7 @@ Read the numbers after the product. Both Apache Iceberg and Apache Airflow have 
 
 - **Stored-patch corpus (Airflow + others):** **2,098** files (**1,219** Apache Airflow), **71** blocked, **1,801** passed, **181** unscored, **45** errors. Before the fixes, `aiv-cli 3.0.0` blocked 96.
 - **Apache Iceberg (1-year PR history):** **3,767** PRs (**3,113** human scored), **17** blocked, **3,549** passed, **171** unscored, **30** errors. See the [Iceberg 1-year report](iceberg-proof/index.html) and [`demos/iceberg/proof-1yr/`](https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg/proof-1yr).
+- **Apache Airflow (6-month PR history):** **9,375** PRs (**7,047** human scored), **238** blocked, **7,886** passed, **915** unscored, **336** errors. No calibration pass yet, so the blocks have not been reviewed one by one. See the [Airflow 6-month report](airflow-proof/index.html) and [`demos/airflow/proof-6mo/`](https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow/proof-6mo).
 
 The separate **15,575** Airflow count is a metadata census with no patch bytes, so AIV did not score those rows.
 
