@@ -22,6 +22,9 @@ import java.util.regex.Pattern;
 /**
  * Design compliance gate using YAML rules. Checks forbidden/required patterns.
  * For {@code .java} sources, comments and string literals are stripped before token-aware checks.
+ * When the diff carries a unified patch, forbidden calls are reported only on added lines, so
+ * pre-existing code in a touched file does not fail the change. Required calls are checked on the
+ * whole file.
  *
  * @author Vaquar Khan
  */
@@ -50,6 +53,9 @@ public final class DesignComplianceGate implements QualityGate {
             return GateResult.pass(getId());
         }
 
+        String rawDiff = context.getDiff().getRawDiff();
+        boolean scoped = rawDiff != null && !rawDiff.isBlank();
+        Map<String, List<AddedDiffLines.Line>> added = AddedDiffLines.parse(rawDiff);
         List<String> violations = new ArrayList<>();
         List<Finding> findings = new ArrayList<>();
         for (ChangedFile file : context.getDiff().getChangedFiles()) {
@@ -58,6 +64,7 @@ public final class DesignComplianceGate implements QualityGate {
             }
             String content = file.getContent();
             String path = file.getPath();
+            List<AddedDiffLines.Line> addedLines = added.getOrDefault(AddedDiffLines.norm(path), List.of());
             String pathLower = path.toLowerCase();
             String ruleSurface = JavaDesignSurface.lowerForRuleMatching(path, content);
             String rawSurface = content == null ? "" : content.toLowerCase();
@@ -74,9 +81,14 @@ public final class DesignComplianceGate implements QualityGate {
                 }
                 for (String forbidden : c.getForbiddenCalls()) {
                     if (containsPattern(surface, forbidden)) {
+                        int line = scoped
+                                ? firstAddedLineMatching(path, addedLines, forbidden, attributionConstraint)
+                                : lineOfCaseInsensitiveSubstring(content, forbidden);
+                        if (line < 1) {
+                            continue;
+                        }
                         String msg = String.format("Forbidden call '%s' in %s (constraint: %s)", forbidden, path, c.getId());
                         violations.add(msg);
-                        int line = lineOfCaseInsensitiveSubstring(content, forbidden);
                         findings.add(Finding.atLine("design.forbidden." + c.getId(), path, line, msg));
                     }
                 }
@@ -93,6 +105,19 @@ public final class DesignComplianceGate implements QualityGate {
             return GateResult.pass(getId());
         }
         return GateResult.fail(getId(), String.join("\n", violations), findings);
+    }
+
+    static int firstAddedLineMatching(String path, List<AddedDiffLines.Line> addedLines, String forbidden,
+                                      boolean rawText) {
+        for (AddedDiffLines.Line line : addedLines) {
+            String surface = rawText
+                    ? line.text().toLowerCase()
+                    : JavaDesignSurface.lowerForRuleMatching(path, line.text());
+            if (containsPattern(surface, forbidden)) {
+                return line.number();
+            }
+        }
+        return -1;
     }
 
     private static int lineOfCaseInsensitiveSubstring(String content, String needle) {

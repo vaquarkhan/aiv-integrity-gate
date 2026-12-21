@@ -181,7 +181,7 @@ Rule file:
 constraints:
   - id: no-system-exit
     keywords: []                      # when non-empty, the rule applies only to files containing one
-    forbidden_calls: [System.exit]    # any match fails
+    forbidden_calls: [System.exit]    # a match on an added line fails
     required_calls: []                # all must be present when the rule applies
 ```
 

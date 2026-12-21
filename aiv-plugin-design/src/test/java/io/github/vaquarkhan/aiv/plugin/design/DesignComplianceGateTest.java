@@ -290,6 +290,94 @@ class DesignComplianceGateTest {
         assertTrue(r.isPassed());
     }
 
+    @Test
+    void forbiddenCallOnUnchangedLinesDoesNotFailScopedDiff(@TempDir Path dir) throws Exception {
+        writeExitRule(dir);
+        String content = "class A {\n  void x() { System.exit(1); }\n  void y() {}\n}\n";
+        String raw = """
+                diff --git a/src/A.java b/src/A.java
+                --- a/src/A.java
+                +++ b/src/A.java
+                @@ -2,2 +2,2 @@
+                   void x() { System.exit(1); }
+                -  void z() {}
+                +  void y() {}
+                """;
+        GateResult r = evaluateScoped(dir, content, raw);
+        assertTrue(r.isPassed(), r.getMessage());
+    }
+
+    @Test
+    void forbiddenCallOnAddedLineFailsScopedDiffAtThatLine(@TempDir Path dir) throws Exception {
+        writeExitRule(dir);
+        String content = "class A {\n  void x() {}\n  void y() { System.exit(2); }\n}\n";
+        String raw = """
+                --- a/src/A.java
+                +++ b/src/A.java
+                @@ -1,3 +1,4 @@
+                 class A {
+                   void x() {}
+                +  void y() { System.exit(2); }
+                 }
+                """;
+        GateResult r = evaluateScoped(dir, content, raw);
+        assertFalse(r.isPassed());
+        assertEquals("design.forbidden.forbid-exit", r.getFindings().get(0).getRuleId());
+        assertEquals(3, r.getFindings().get(0).getStartLine());
+    }
+
+    @Test
+    void forbiddenMentionAddedInJavaCommentIsIgnoredWhenScoped() {
+        List<AddedDiffLines.Line> added = List.of(new AddedDiffLines.Line(4, "  // never call System.exit here"));
+        assertEquals(-1, DesignComplianceGate.firstAddedLineMatching("A.java", added, "System.exit", false));
+        assertEquals(4, DesignComplianceGate.firstAddedLineMatching("A.java", added, "System.exit", true));
+    }
+
+    @Test
+    void addedDiffLinesParsesHunksAndSkipsDeletedFiles() {
+        String raw = String.join("\n",
+                "+ stray before any header",
+                "--- a/old.txt",
+                "+++ /dev/null",
+                "@@ -1 +0,0 @@",
+                "-gone",
+                "--- a/x/B.java",
+                "+++ x/B.java",
+                "+ before hunk",
+                "@@ -5,3 +5,3 @@",
+                " keep",
+                "-removed",
+                "+added",
+                "\\ No newline at end of file",
+                "+next");
+        Map<String, List<AddedDiffLines.Line>> map = AddedDiffLines.parse(raw);
+        assertEquals(List.of(new AddedDiffLines.Line(6, "added"), new AddedDiffLines.Line(7, "next")),
+                map.get("x/B.java"));
+        assertFalse(map.containsKey("old.txt"));
+        assertTrue(AddedDiffLines.parse(null).isEmpty());
+        assertTrue(AddedDiffLines.parse(" ").isEmpty());
+        assertEquals("", AddedDiffLines.norm(null));
+        assertEquals("a/b", AddedDiffLines.norm("a\\b"));
+    }
+
+    private static void writeExitRule(Path dir) throws Exception {
+        Files.createDirectories(dir.resolve(".aiv"));
+        Files.writeString(dir.resolve(".aiv/design-rules.yaml"), """
+            constraints:
+              - id: forbid-exit
+                keywords: []
+                forbidden_calls: [System.exit]
+                required_calls: []
+            """);
+    }
+
+    private static GateResult evaluateScoped(Path dir, String content, String raw) {
+        var diff = new Diff("main", "HEAD",
+                List.of(new ChangedFile("src/A.java", ChangedFile.ChangeType.MODIFIED, content)), raw);
+        var config = new AIVConfig(List.of(new AIVConfig.GateConfig("design", true, Map.of())), Map.of());
+        return new DesignComplianceGate().evaluate(new AIVContext(dir.toAbsolutePath(), diff, config));
+    }
+
     private AIVContext context(Path workspace, List<ChangedFile> files, String rulesPath) {
         var diff = new Diff("main", "HEAD", files, "");
         var config = new AIVConfig(

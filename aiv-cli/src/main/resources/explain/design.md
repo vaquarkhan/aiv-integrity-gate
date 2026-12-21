@@ -8,6 +8,8 @@ Enforces **project-specific rules** from `.aiv/design-rules.yaml`: forbidden API
 
 Substring rules can match **comments** or **strings** that mention a forbidden name. Narrow rules with `keywords`, or rephrase documentation.
 
+Forbidden calls are checked on the lines your change adds. Occurrences that were already in the file before the change are not reported.
+
 ## How to fix
 
 - Remove or replace forbidden calls; add required calls where your policy demands them.

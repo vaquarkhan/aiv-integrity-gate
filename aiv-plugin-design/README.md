@@ -58,9 +58,13 @@ matching. For example, `System.exit` matches `System . exit`, but does not match
 | `cohesion` | `cohesion.areas` | The change exceeds `max_areas`. |
 | `cohesion` | `cohesion.files` | The change exceeds `max_files`. |
 
-Required-call findings use line 1. Forbidden-call findings use the first
-case-insensitive occurrence in the original file and can also fall back to line
-1.
+Required-call findings use line 1 and are checked against the whole file.
+When the diff carries a unified patch (the normal `aiv verify` path), a
+forbidden call is reported only if it appears on an added line, and the finding
+points at the first such line. Pre-existing occurrences in a touched file do
+not fail the change. Without a patch (for example a caller-supplied file list),
+forbidden-call findings use the first case-insensitive occurrence in the
+original file and can fall back to line 1.
 
 ## Configuration and defaults
 
