@@ -33,11 +33,16 @@ PRS_DIR = HERE / "prs"
 POLICY_DIR = ROOT / "benchmarks" / "industry-e2e" / "policy-23"
 OUT = HERE / "results"
 ROWS = OUT / "rows.jsonl"
+RESCORED_ROWS = OUT / "rows-rescored.jsonl"
 SUMMARY = OUT / "summary.json"
 REPORT = OUT / "report.md"
-JAR = ROOT / "aiv-cli" / "target" / "aiv-cli-3.0.1.jar"
+JAR = Path(os.environ.get("AIV_BENCH_JAR") or ROOT / "aiv-cli" / "target" / "aiv-cli-3.0.1.jar")
+CLI_LABEL = os.environ.get("AIV_BENCH_CLI_LABEL", "aiv-cli 3.0.1")
 WORKERS = int(os.environ.get("AIV_BENCH_WORKERS", "6") or "6")
 LIMIT = int(os.environ.get("AIV_BENCH_LIMIT", "0") or "0")
+# "error": score only the PRs whose row in rows.jsonl is an error, into rows-rescored.jsonl.
+RESCORE = os.environ.get("AIV_BENCH_RESCORE", "")
+ERROR_LINE = re.compile(r"ERROR \S+ - ([^\r\n]*)")
 
 
 def sh(args: list[str], cwd: Path | None = None, env: dict | None = None, timeout: int = 120) -> tuple[int, str, str]:
@@ -227,12 +232,11 @@ def score_one(pr_path: Path) -> dict:
             timeout=120,
         )
         if not report_json.is_file():
-            logged = (err or out).splitlines()
-            errors = [ln for ln in logged if " ERROR " in ln] or logged[-1:]
+            errors = ERROR_LINE.findall(f"{err}\n{out}") or (err or out).strip().splitlines()[-1:]
             return {
                 **base_row,
                 "status": "error",
-                "reason": f"cli_rc_{rc}:{(errors[0] if errors else '')[:240]}",
+                "reason": f"cli_rc_{rc}:{(errors[-1] if errors else '')[:240]}",
                 "elapsed_ms": int((time.time() - t0) * 1000),
             }
         data = json.loads(report_json.read_text(encoding="utf-8"))
@@ -275,7 +279,7 @@ def write_summary(rows: list[dict]) -> None:
             advisory_rule_counts[rule] += 1
 
     summary = {
-        "cli": "aiv-cli 3.0.1",
+        "cli": CLI_LABEL,
         "repo": BENCH_REPO,
         "total_rows": len(rows),
         "by_status": dict(by_status),
@@ -288,8 +292,41 @@ def write_summary(rows: list[dict]) -> None:
     SUMMARY.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
 
+def read_rows(path: Path) -> list[dict]:
+    if not path.is_file():
+        return []
+    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def rescore_errors() -> int:
+    rows = read_rows(ROWS)
+    rescored = {int(r["number"]): r for r in read_rows(RESCORED_ROWS)}
+    todo_nums = sorted((int(r["number"]) for r in rows if r["status"] == "error"), reverse=True)
+    if LIMIT > 0:
+        todo_nums = todo_nums[:LIMIT]
+    print(f"Rescoring {len(todo_nums)} error rows with {JAR} (workers={WORKERS}).", flush=True)
+    t0 = time.time()
+    counts = Counter()
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futs = [pool.submit(score_one, PRS_DIR / f"{n}.json") for n in todo_nums]
+        for i, fut in enumerate(as_completed(futs), 1):
+            row = fut.result()
+            rescored[int(row["number"])] = row
+            counts[row["status"]] += 1
+            if i % 25 == 0 or i == len(futs):
+                print(f"rescored {i}/{len(futs)} {dict(counts)} elapsed={time.time() - t0:.1f}s", flush=True)
+    RESCORED_ROWS.write_text(
+        "".join(json.dumps(rescored[n], sort_keys=True) + "\n" for n in sorted(rescored, reverse=True)),
+        encoding="utf-8", newline="\n")
+    write_summary([rescored.get(int(r["number"]), r) for r in rows])
+    print(f"Wrote {RESCORED_ROWS} and {SUMMARY}", flush=True)
+    return 0
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
+    if RESCORE == "error":
+        return rescore_errors()
     seen: set[int] = set()
     existing_rows: list[dict] = []
     if ROWS.is_file():

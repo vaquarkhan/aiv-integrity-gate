@@ -57,6 +57,12 @@ footer.site { max-width: 1080px; margin: 0 auto; padding: 18px 24px 40px; color:
 <td><a href="../iceberg-proof/index.html">Iceberg 1-year report</a> · <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg/proof-1yr">demos/iceberg/proof-1yr</a> · <a href="../dashboard/index.html?source=iceberg">Dashboard</a></td>
 </tr>
 <tr>
+<td><strong>Apache Airflow</strong></td>
+<td>6-month PR history (9,375 PRs, all 23 gates; no calibration pass yet)</td>
+<td>238 blocked, 7,886 passed, 915 unscored, 336 errors (closed-unmerged multi-smell rate 8.3% vs 4.7% merged)</td>
+<td><a href="../airflow-proof/index.html">Airflow 6-month report</a> · <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow/proof-6mo">demos/airflow/proof-6mo</a></td>
+</tr>
+<tr>
 <td><strong>Apache Airflow &amp; multi-project</strong></td>
 <td>Stored-patch corpus (2,098 files; 1,219 Airflow, all 23 gates)</td>
 <td>71 blocked, 1,801 passed, 181 unscored, 45 errors (Airflow subset: 51 blocked, 1,014 passed)</td>
@@ -80,7 +86,7 @@ footer.site { max-width: 1080px; margin: 0 auto; padding: 18px 24px 40px; color:
 <h2>2. Ready-to-use demo configs (offline, 1 minute)</h2>
 <p>The full demo folder (configs, sample PRs, run scripts, and walkthroughs) lives in the repository under <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos"><code>demos/</code></a>:</p>
 <ul>
-<li><strong>Airflow (Python):</strong> <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow"><code>demos/airflow/</code></a> (Python-oriented config, Java-only gates off, <code>airflow</code> rule pack and ruff via <code>external</code> on)</li>
+<li><strong>Airflow (Python):</strong> <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow"><code>demos/airflow/</code></a> (Python-oriented config, Java-only gates off, <code>airflow</code> rule pack and ruff via <code>external</code> on, plus <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/airflow/proof-6mo"><code>proof-6mo/</code></a>)</li>
 <li><strong>Iceberg (Java, ASF):</strong> <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg"><code>demos/iceberg/</code></a> (Java-aware gates on, plus Apache <code>license-header</code> check and <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg/proof-1yr"><code>proof-1yr/</code></a>)</li>
 <li><strong>Public seed:</strong> <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/public-seed"><code>demos/public-seed/</code></a> (minimal two-file PASS/FAIL smoke check)</li>
 </ul>
