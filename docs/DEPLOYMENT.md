@@ -8,18 +8,18 @@ AIV is a local/CI executable, not a long-running server. Deployment means placin
 
 ## 1. Choose a distribution channel
 
-### Release 3.0.2
+### Release 3.0.3
 
-Tag `v3.0.2` and the Action input `aiv-version: 3.0.2` are this release. Maven Central now serves `io.github.vaquarkhan:aiv-cli:3.0.2`. The GitHub release asset is the fallback. Verify the checksum before use:
+Tag `v3.0.3` and the Action input `aiv-version: 3.0.3` are this release. Maven Central now serves `io.github.vaquarkhan:aiv-cli:3.0.3`. The GitHub release asset is the fallback. Verify the checksum before use:
 
 ```bash
 curl -fsSL -o aiv-cli.jar \
-  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.2/aiv-cli-3.0.2.jar"
-# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.2/aiv-cli-3.0.2.jar
+  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.3/aiv-cli-3.0.3.jar"
+# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.3/aiv-cli-3.0.3.jar
 sha256sum aiv-cli.jar
 ```
 
-In the Action, set `aiv-version: 3.0.2` and pin with `cli-jar-sha256` when you download by URL.
+In the Action, set `aiv-version: 3.0.3` and pin with `cli-jar-sha256` when you download by URL.
 
 ### Verify provenance and use the container image (3.0.2 and later)
 
@@ -40,20 +40,20 @@ The attestation proves which workflow and commit built the artifact. It does not
 
 If a release exists but its image was not pushed, run `.github/workflows/publish-image.yml` (Actions, "Publish image (GHCR)") with the release version. It downloads the JAR attached to that release, checks it against the attached `.sha256`, then builds, smoke-tests, pushes and attests the image. The repository needs Write access to the `aiv-cli` package under Package settings, Manage Actions access.
 
-### Build tag v3.0.2
+### Build tag v3.0.3
 
 ```bash
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
-git checkout v3.0.2
+git checkout v3.0.3
 mvn clean verify
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.2.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.3.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
 A compatible jar reports a successful capability handshake containing `trusted-policy` and `policy-tree-digest`.
 
-For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.2`. Do not clone a mutable default branch in every consumer build.
+For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.3`. Do not clone a mutable default branch in every consumer build.
 
 ## 2. Choose an explicit profile
 
@@ -120,16 +120,16 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 0
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.2
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.3
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: "3.0.2"
+          aiv-version: "3.0.3"
           publish-github-checks: "true"
           label-pr-on-advisory: "true"
           mode: gate                    # or shadow: comment and label, never block
 ```
 
-   Prefer a release tag or an immutable commit SHA for `uses:`. `aiv-version: 3.0.2` pulls the Central jar. `mode: shadow` (3.0.2 and later) is useful for a trial period before the check is required.
+   Prefer a release tag or an immutable commit SHA for `uses:`. `aiv-version: 3.0.3` pulls the Central jar. `mode: shadow` (3.0.2 and later) is useful for a trial period before the check is required.
 
 The Action:
 
