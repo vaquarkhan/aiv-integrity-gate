@@ -47,7 +47,7 @@ CALIBRATION_FIXES = [
      "Skip annotation continuation lines by parenthesis depth", "19266"),
     ("test-adequacy", "<code>@Disabled</code> / <code>@Ignore</code> empty override flagged",
      "Skip disabled tests", "19039"),
-    ("invariant", "Deletion-only change scanned pre-existing text (<code>@xxxxxx.xxx</code> in a docstring)",
+    ("invariant", "Deletion-only change scanned pre-existing text (a masked email address in a docstring)",
      "A file in the diff with no added lines has no added surface", "18841"),
     ("bench harness", "GitHub REST <code>patch</code> renders Java <code>\\u0000</code> as <code>\\^@</code>, so applied files did not parse",
      "Map caret notation back to <code>\\uXXXX</code> before applying the patch", "18604"),

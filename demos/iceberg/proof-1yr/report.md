@@ -70,7 +70,7 @@
 | test-adequacy | Test calls an inherited `validate*` helper (`writeAndValidate`, `validateTaskScanResiduals`) | Count `validate*(` calls as verification | [#19464](https://github.com/apache/iceberg/pull/19464) |
 | test-adequacy | Multi-line annotation such as `@EnumSource(` read as the test signature | Skip annotation continuation lines by parenthesis depth | [#19266](https://github.com/apache/iceberg/pull/19266) |
 | test-adequacy | `@Disabled` / `@Ignore` empty override flagged | Skip disabled tests | [#19039](https://github.com/apache/iceberg/pull/19039) |
-| invariant | Deletion-only change scanned pre-existing text (`@xxxxxx.xxx` in a docstring) | A file in the diff with no added lines has no added surface | [#18841](https://github.com/apache/iceberg/pull/18841) |
+| invariant | Deletion-only change scanned pre-existing text (a masked email address in a docstring) | A file in the diff with no added lines has no added surface | [#18841](https://github.com/apache/iceberg/pull/18841) |
 | bench harness | GitHub REST `patch` renders Java `\u0000` as `\^@`, so applied files did not parse | Map caret notation back to `\uXXXX` before applying the patch | [#18604](https://github.com/apache/iceberg/pull/18604) |
 | doc-integrity | A Markdown link that is not a valid Windows path (`\\Footnotes`, `[https://...`) stopped the run with exit code 2 | Skip text that cannot be a file path; 8 PRs rescored | [#19221](https://github.com/apache/iceberg/pull/19221) |
 
