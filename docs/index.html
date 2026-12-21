@@ -297,7 +297,8 @@
       <ul class="aiv-plain">
         <li><strong>Protected-branch policy.</strong> CI reads <code>.aiv</code> from the base commit. With trusted config required, a missing or drifted policy fails instead of falling back.</li>
         <li><strong>Explicit severity.</strong> A gate can be off, warn, or fail. Start advisory. Promote a rule only after it has been measured on the repository's own history.</li>
-        <li><strong>Skip is default-deny.</strong> <code>/aiv skip</code> is ignored unless the allowlist names the author and the head commit signature is <code>G</code>.</li>
+        <li><strong>No skip.</strong> <code>/aiv skip</code> is never honored. Every attempt is reported as <code>[SKIP-IGNORED]</code> and all gates run.</li>
+        <li><strong>Make the check required.</strong> AIV blocks a merge only when branch protection or a ruleset requires its check. It cannot block when the check is optional or its workflow was removed.</li>
         <li><strong>Missing facts are skipped, not guessed.</strong> An unreachable package registry, a missing model key, or a missing external tool is reported. It is not treated as a silent pass.</li>
         <li><strong>Labels need permission.</strong> The Action applies labels only when that input is on. Triage apply writes labels only with <code>--approve-labels</code>. Close and draft proposals stay unapplied.</li>
         <li><strong>Instruction files are untrusted.</strong> Optional invariant rules can flag a change to the files an AI reviewer reads, and hidden Unicode in those files.</li>

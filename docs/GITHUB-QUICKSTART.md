@@ -101,6 +101,8 @@ AIV reads the complete base-to-head diff, freezes the `.aiv` policy from the pro
 - optional GitHub Check annotations;
 - optional advisory, deterministic-findings, or review-tier labels.
 
+Make the AIV check required in branch protection or a repository ruleset. A pull request can edit or delete workflow files, and GitHub runs the workflow from the pull request. AIV can only block a merge when its check is required. To see workflow and test-suite edits in the report, enable `build-smell` (`build-smell.ci-weakened`); `test-adequacy.weakened-test` is on by default.
+
 Start with blocking syntax and invariant rules only. Keep design, change policy, external tools, JEV, and review routing advisory or disabled until you have repository-specific calibration evidence.
 
 ## Optional labels and comments

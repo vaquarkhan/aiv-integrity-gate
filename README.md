@@ -210,6 +210,8 @@ A change cannot switch off the gate that judges it:
 - `/aiv skip` is **disabled**: an author email plus a generic good-signature flag does not authenticate an approved signer, so a full-run bypass is never honored. Every attempt is surfaced as `[SKIP-IGNORED]` and the gates run anyway.
 - A file-level disable must name a rule; a bare directive suppresses nothing.
 - When a check cannot run (missing toolchain, unreachable registry) it says so, instead of passing quietly.
+- AIV blocks a merge only when its check is **required** in branch protection or a ruleset. A pull request can edit or delete workflow files; AIV cannot block when its check is optional or its workflow is removed.
+- Weakening the suite is reported: `test-adequacy.weakened-test` (on by default) flags removed tests, removed assertions, and added skip or focus markers. `build-smell.ci-weakened` (opt-in) flags `|| true`, `continue-on-error: true`, `-DskipTests`, removed test steps, and deleted CI files. Both are advisory.
 
 ## Evidence, reports, and proposals
 
@@ -308,6 +310,7 @@ This list is future work only. Shipped capabilities stay in the sections above: 
 - **Wider deterministic autofix.** Extend the current `--fix` cleanup to unused imports, missing license headers, and paste debris, then re-run the same gate. A model-written fix stays opt-in and must pass the gate again.
 - **Review routing.** Use the existing effort and tier labels to decide whether an advisory model review runs. Record that choice. Do not claim a credit saving without a measured cohort.
 - **Other source-control hosts.** Add native merge-request publishing for GitLab, Bitbucket, and Azure DevOps. CI snippets for GitLab and Azure already exist.
+- **Signed evidence.** Optionally sign the `evidence_digest` with Sigstore or an in-toto attestation, so the verdict is bound to a CI identity. The hash chain and `aiv attest` stay tamper-evident records; they are not identity proofs.
 - **Compliance export.** Map existing AIV and SARIF findings to a named control list. The hash chain remains tamper-evident evidence. It is not a SOC 2 certification.
 - **Shared baseline.** A team may copy an organization baseline into each repository's protected branch. A central service must not replace the pinned `.aiv` policy that judges a change.
 

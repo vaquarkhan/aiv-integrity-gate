@@ -136,21 +136,28 @@ model-based reviewer is the right tool.</p>
 """
 
 
-def regression_section(rows: list[dict]) -> str:
+def expected_text(r: dict) -> str:
+    text = "blocked" if r["expected"]["verdict"] == "block" else "passed"
+    rules = [x for x in r["expected"]["rules"] if "." in x]
+    if rules:
+        text += ", reports " + ", ".join(f"<code>{esc(x)}</code>" for x in rules)
+    quiet = [x for x in r["expected"].get("absent", []) if "." in x]
+    if quiet:
+        text += ", no " + ", ".join(f"<code>{esc(x)}</code>" for x in quiet)
+    return text
+
+
+def regression_section(rows: list[dict], anchor: str, title: str, intro: str) -> str:
     if not rows:
         return ""
     matched = sum(1 for r in rows if "blocking" in r and not r.get("problems"))
     body = []
     for r in rows:
-        expected = "blocked" if r["expected"]["verdict"] == "block" else "passed"
         body.append(f'<tr><td><a href="{esc(r["url"])}">#{r["number"]}</a> {esc(r["title"])}</td>'
-                    f'<td>{esc(r.get("note") or "")}</td><td>{expected}</td>{cell(r, None)}</tr>')
+                    f'<td>{esc(r.get("note") or "")}</td><td>{expected_text(r)}</td>{cell(r, None)}</tr>')
     return f"""
-<h2 id="regression">Regression checks for recent fixes</h2>
-<p>The bench workflow builds AIV from the latest <code>main</code> source, so these PRs exercise fixes before
-they are released. Each one reproduces a false positive or false negative found while scoring real Apache
-Iceberg and Airflow pull requests. {matched} of {len(rows)} matched the expected verdict and kept the listed
-gates quiet.</p>
+<h2 id="{anchor}">{title}</h2>
+<p>{intro} {matched} of {len(rows)} matched every expectation.</p>
 <table>
 <thead><tr><th>Pull request</th><th>What it checks</th><th>Expected</th><th>AIV result</th></tr></thead>
 <tbody>
@@ -162,9 +169,10 @@ gates quiet.</p>
 
 def main():
     all_rows = json.loads((HERE / "ci-results.json").read_text(encoding="utf-8"))
-    rows = [r for r in all_rows if r["gate"] not in SLOP_GATES and r["gate"] != "regression"]
+    rows = [r for r in all_rows if r["gate"] not in SLOP_GATES + ("regression", "weakening")]
     slop_rows = [r for r in all_rows if r["gate"] in SLOP_GATES]
     regression_rows = [r for r in all_rows if r["gate"] == "regression"]
+    weakening_rows = [r for r in all_rows if r["gate"] == "weakening"]
     by_id = {r["id"]: r for r in rows}
     ran = [r for r in rows if "blocking" in r]
     gates = []
@@ -251,7 +259,18 @@ def main():
 {chr(10).join(combos)}
 </tbody>
 </table>
-{regression_section(regression_rows)}
+{regression_section(weakening_rows, "weakening", "Weakened tests and CI",
+                    "A suite can be made green without fixing anything: delete a failing test, disable it, drop its "
+                    "assertion, or tell CI to ignore the failure. Six PRs do that, and three make legitimate edits "
+                    "to the same files that must stay quiet. <code>test-adequacy.weakened-test</code> appears in the "
+                    "PR comment; this bench's <code>advisory_label_gates</code> does not list "
+                    "<code>test-adequacy</code>, so those PRs get no <code>aiv:advisory</code> label. "
+                    "<code>build-smell.ci-weakened</code> does label. #163 is labeled because ruff flagged import "
+                    "order (<code>I001</code>) in the scenario file, not because of the new rule.")}
+{regression_section(regression_rows, "regression", "Regression checks for recent fixes",
+                    "The bench workflow builds AIV from unreleased source, so these PRs exercise fixes before they "
+                    "are released. Each one reproduces a false positive or false negative found while scoring real "
+                    "Apache Iceberg and Airflow pull requests.")}
 <h2>Notes</h2>
 <ul>
 <li><code>jev</code> is not in this lab because it needs a model API key. The other 22 gates ran as configured in <a href="{REPO}/blob/main/.aiv/config.yaml">.aiv/config.yaml</a>.</li>

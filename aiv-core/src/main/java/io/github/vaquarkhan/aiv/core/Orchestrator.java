@@ -353,8 +353,8 @@ public final class Orchestrator {
                     + "it is not a cryptographic identity check and can be spoofed with local git config.");
         }
         if (!config.getSkipAllowlist().isEmpty()) {
-            log.warn("skip_allowlist restricts /aiv skip by author email from git metadata only; "
-                    + "use branch protection and code review for real enforcement.");
+            log.warn("skip_allowlist has no effect: /aiv skip is never honored. "
+                    + "Use branch protection and code review for real enforcement.");
         }
     }
 }

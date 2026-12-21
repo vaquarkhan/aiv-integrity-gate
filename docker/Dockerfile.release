@@ -1,0 +1,20 @@
+# syntax=docker/dockerfile:1
+# Built by .github/workflows/release-github.yml from the same JAR attached to the GitHub Release.
+# The build context must contain aiv-cli.jar.
+# Run: docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:<version> --diff origin/main --head HEAD
+FROM eclipse-temurin:17-jre-jammy
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '*'
+
+COPY aiv-cli.jar /opt/aiv/aiv-cli.jar
+
+LABEL org.opencontainers.image.source="https://github.com/vaquarkhan/aiv-integrity-gate" \
+      org.opencontainers.image.description="AIV Integrity Gate CLI" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+WORKDIR /workspace
+ENTRYPOINT ["java", "-jar", "/opt/aiv/aiv-cli.jar"]
+CMD ["--diff", "HEAD~1", "--head", "HEAD"]

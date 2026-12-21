@@ -308,5 +308,50 @@
     "id": "regress-validate-helper",
     "branch": "lab/regress-validate-helper",
     "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/154"
+  },
+  {
+    "id": "weaken-disable-test",
+    "branch": "lab/weaken-disable-test",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/156"
+  },
+  {
+    "id": "weaken-drop-assertion",
+    "branch": "lab/weaken-drop-assertion",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/157"
+  },
+  {
+    "id": "weaken-ci-mask",
+    "branch": "lab/weaken-ci-mask",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/158"
+  },
+  {
+    "id": "weaken-ci-remove-step",
+    "branch": "lab/weaken-ci-remove-step",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/159"
+  },
+  {
+    "id": "weaken-ci-skiptests",
+    "branch": "lab/weaken-ci-skiptests",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/160"
+  },
+  {
+    "id": "weaken-clean-move-test",
+    "branch": "lab/weaken-clean-move-test",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/161"
+  },
+  {
+    "id": "weaken-clean-ci-edit",
+    "branch": "lab/weaken-clean-ci-edit",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/162"
+  },
+  {
+    "id": "weaken-clean-skipif",
+    "branch": "lab/weaken-clean-skipif",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/163"
+  },
+  {
+    "id": "weaken-delete-test",
+    "branch": "lab/weaken-delete-test",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/155"
   }
 ]

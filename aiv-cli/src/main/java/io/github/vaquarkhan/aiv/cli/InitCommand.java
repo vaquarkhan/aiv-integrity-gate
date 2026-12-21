@@ -210,9 +210,7 @@ public final class InitCommand {
         sb.append("# Detected signals: ").append(langs.isEmpty() ? "none (defaults)" : String.join(", ", langs)).append("\n\n");
         sb.append("schema_version: 1\n");
         sb.append("fail_fast: false\n");
-        sb.append("# /aiv skip is default-deny: it is only honored for signed commits by these authors.\n");
-        sb.append("# skip_allowlist:\n");
-        sb.append("#   - maintainer@example.com\n\n");
+        sb.append("# /aiv skip is never honored; every attempt is reported as [SKIP-IGNORED].\n\n");
         sb.append("gates:\n");
         sb.append("  # --- Hard gates: objective, deterministic, reproducible defects on the diff ---\n");
         sb.append("  - id: syntax\n");

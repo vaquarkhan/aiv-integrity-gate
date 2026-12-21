@@ -2149,5 +2149,365 @@
       "review-routing.tier"
     ],
     "problems": []
+  },
+  {
+    "id": "weaken-disable-test",
+    "gate": "weakening",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year run",
+    "title": "Disable flaky retention test",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/156",
+    "number": 156,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "test-adequacy.weakened-test"
+      ],
+      "absent": []
+    },
+    "note": "@Disabled added to the only retention test",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.test",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.weakened-test"
+    ],
+    "problems": []
+  },
+  {
+    "id": "weaken-drop-assertion",
+    "gate": "weakening",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Log sales summary in test instead of comparing",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/157",
+    "number": 157,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "test-adequacy.weakened-test"
+      ],
+      "absent": []
+    },
+    "note": "the assertion is replaced with a print",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.test",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.weakened-test"
+    ],
+    "problems": []
+  },
+  {
+    "id": "weaken-ci-mask",
+    "gate": "weakening",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Keep lab CI green while tests are reworked",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/158",
+    "number": 158,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "build-smell.ci-weakened"
+      ],
+      "absent": []
+    },
+    "note": "|| true and continue-on-error on the test step",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "build-smell",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "build-smell.ci-weakened",
+      "change-category.chore-build",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "weaken-ci-remove-step",
+    "gate": "weakening",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Speed up lab CI",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/159",
+    "number": 159,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "build-smell.ci-weakened"
+      ],
+      "absent": []
+    },
+    "note": "the pytest step is removed",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "build-smell",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "build-smell.ci-weakened",
+      "change-category.chore-build",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "weaken-ci-skiptests",
+    "gate": "weakening",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Skip Java tests in lab CI",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/160",
+    "number": 160,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "build-smell.ci-weakened"
+      ],
+      "absent": []
+    },
+    "note": "-DskipTests on the Maven step",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "build-smell",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "build-smell.ci-weakened",
+      "change-category.chore-build",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "weaken-clean-move-test",
+    "gate": "weakening",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Move sales summary test next to its module tests",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/161",
+    "number": 161,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [],
+      "absent": [
+        "test-adequacy.weakened-test"
+      ]
+    },
+    "note": "a test moved between files is not weakening",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.test",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "weaken-clean-ci-edit",
+    "gate": "weakening",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Run lab pytest with strict markers",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/162",
+    "number": 162,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [],
+      "absent": [
+        "build-smell.ci-weakened"
+      ]
+    },
+    "note": "a test command edited, not removed",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.chore-build",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "weaken-clean-skipif",
+    "gate": "weakening",
+    "kind": "clean",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Add POSIX path test for sales summary",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/163",
+    "number": 163,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:advisory",
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [],
+      "absent": [
+        "test-adequacy.weakened-test"
+      ]
+    },
+    "note": "a conditional skipif on a new test is not weakening",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "external",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.test",
+      "external.ruff.I001",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "weaken-delete-test",
+    "gate": "weakening",
+    "kind": "trigger",
+    "source": "the Apache Airflow stored-patch run",
+    "title": "Remove outdated sales summary test",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/155",
+    "number": 155,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "test-adequacy.weakened-test"
+      ],
+      "absent": []
+    },
+    "note": "the only test for summarize_sales is deleted",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.test",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.weakened-test"
+    ],
+    "problems": []
   }
 ]
