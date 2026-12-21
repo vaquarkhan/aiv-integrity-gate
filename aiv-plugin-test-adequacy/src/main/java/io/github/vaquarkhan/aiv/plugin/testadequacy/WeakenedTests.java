@@ -147,6 +147,12 @@ final class WeakenedTests {
         return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
+    /** Blank lines and lines that open, continue or close a comment. */
+    static boolean isCommentOrBlank(String text) {
+        String t = text.trim();
+        return t.isEmpty() || t.startsWith("//") || t.startsWith("/*") || t.startsWith("*") || t.startsWith("#");
+    }
+
     static final class Churn {
         int removedTests;
         int addedTests;
@@ -154,8 +160,12 @@ final class WeakenedTests {
         int addedAsserts;
         int skipLine;
         String skipText;
+        int codeLines;
 
         void removed(String text) {
+            if (!isCommentOrBlank(text)) {
+                codeLines++;
+            }
             if (TEST_DECL.matcher(text).find()) {
                 removedTests++;
             }
@@ -165,6 +175,9 @@ final class WeakenedTests {
         }
 
         void added(String text, int lineNo) {
+            if (!isCommentOrBlank(text)) {
+                codeLines++;
+            }
             if (TEST_DECL.matcher(text).find()) {
                 addedTests++;
             }

@@ -86,7 +86,7 @@ curl -fsSL -o aiv-cli.jar \
     </section>
 
     <section id="gates">
-      <h2>Gate reference — all 23 gates</h2>
+      <h2>Gate reference: all 23 gates</h2>
       <p class="sub">Legend:
         <span class="pill on">default on</span> ·
         <span class="pill off">default off</span> opt-in ·
@@ -94,19 +94,19 @@ curl -fsSL -o aiv-cli.jar \
         <span class="pill adv">advisory</span> never blocks ·
         <span class="pill new">new</span> added after the 18-gate release. Open a single gate from <a href="../GATES/">the gate map</a>.</p>
       <figure><img src="../images/aiv-gate-catalog.svg" alt="All 23 AIV gates grouped by evidence job"/><figcaption>All 23 gates, grouped by the evidence job each gate does.</figcaption></figure>
-      <div class="note"><strong>Want the detail?</strong> <a href="reference.html">Every gate explained</a> — one block per gate with a plain-language description, a fail/pass example, and the exact config to turn it on and tune it.</div>
+      <div class="note"><strong>Want the detail?</strong> <a href="reference.html">Every gate explained</a>: one block per gate with a plain-language description, a fail/pass example, and the exact config to turn it on and tune it.</div>
 
       <h3>Objective-defect &amp; structural</h3>
       <table>
         <tr><th>Gate</th><th>Default</th><th>Severity</th><th>What it catches</th></tr>
         <tr><td><code>invariant</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>Merge-conflict markers, AI edit-artifacts / elision / chatter / attribution on added lines.</td></tr>
         <tr><td><code>syntax</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>Parse validity for changed Java, Python, YAML, JSON, JS/TS, Go.</td></tr>
-        <tr><td><code>package-existence</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>New deps checked against PyPI / npm / Maven Central; unverified reported.</td></tr>
-        <tr><td><code>test-adequacy</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span>+<span class="pill adv">adv</span></td><td>Assertion-free added tests (hard); production change with no test (advisory).</td></tr>
+        <tr><td><code>package-existence</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>New deps checked against PyPI / npm / Maven Central; unverified reported.</td></tr>
+        <tr><td><code>test-adequacy</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span>+<span class="pill adv">adv</span></td><td>Assertion-free added tests (hard); production change with no test, tests that never mention the changed code, weakened tests (advisory). Comment-only changes need no test.</td></tr>
         <tr><td><code>dependency</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>Imports backed by the project manifest / stdlib / first-party.</td></tr>
         <tr><td><code>security</code></td><td><span class="pill off">off</span></td><td><span class="pill hard">hard</span></td><td>High-precision secret tripwire on added lines: vendor keys, private keys, keyword-bound high-entropy values.</td></tr>
         <tr><td><code>deadcode</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Commented-out code blocks added by the change (ignores prose, TODOs, shebangs, URLs).</td></tr>
-        <tr><td><code>build-smell</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Hardcoded paths/URLs and unpinned <code>:latest</code> container base images on build files.</td></tr>
+        <tr><td><code>build-smell</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Hardcoded paths/URLs and unpinned <code>:latest</code> container base images on build files; CI changes that hide failing tests (<code>ci-weakened</code>).</td></tr>
       </table>
 
       <h3>Quality &amp; reviewer aids</h3>
@@ -114,9 +114,9 @@ curl -fsSL -o aiv-cli.jar \
         <tr><th>Gate</th><th>Default</th><th>Severity</th><th>What it does</th></tr>
         <tr><td><code>density</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>Flags low-information changed files (entropy, Java logic density).</td></tr>
         <tr><td><code>duplication</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>Added blocks duplicating code elsewhere in the workspace.</td></tr>
-        <tr><td><code>design</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>Project design-rule compliance (forbidden/required calls).</td></tr>
+        <tr><td><code>design</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>Project design-rule compliance (forbidden/required calls).</td></tr>
         <tr><td><code>cohesion</code></td><td><span class="pill on">on</span></td><td><span class="pill adv">advisory</span></td><td>One change touching too many unrelated areas.</td></tr>
-        <tr><td><code>tangled-change</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>PR bundling many unrelated categories — a "split this PR" prompt.</td></tr>
+        <tr><td><code>tangled-change</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>PR bundling many unrelated categories: a "split this PR" prompt.</td></tr>
       </table>
 
       <h3>Triage, routing &amp; policy</h3>
@@ -126,7 +126,7 @@ curl -fsSL -o aiv-cli.jar \
         <tr><td><code>change-category</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Labels a PR category; your <code>review_categories</code> policy marks it worth-review or deprioritised.</td></tr>
         <tr><td><code>review-routing</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Deterministic review tier → <code>aiv:review-&lt;tier&gt;</code> label.</td></tr>
         <tr><td><code>change-policy</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Declarative PR-shape policy over deterministic facts. Ships <code>oss-maintainer</code>/<code>airflow</code>/<code>strict-agent</code> packs.</td></tr>
-        <tr><td><code>pr-metadata</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Title/body substance, template, AI-disclosure marker.</td></tr>
+        <tr><td><code>pr-metadata</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Title/body substance, template, disclosure marker. Bot authors are exempt by default.</td></tr>
         <tr><td><code>doc-integrity</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Documentation link/path checks.</td></tr>
         <tr><td><code>license-header</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Required header text on new source files.</td></tr>
         <tr><td><code>rules</code></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Generic YAML rule engine with shipped packs (<code>airflow</code> ships).</td></tr>
@@ -151,7 +151,7 @@ curl -fsSL -o aiv-cli.jar \
 
     <section id="ai">
       <h2>Instructions for AI agents</h2>
-      <p class="sub">One JSON in, one verdict out, no hidden state — callable from any agent, MCP server or CI step. See <a href="../MCP/">MCP.md</a> and <a href="../AIDLC/">AIDLC.md</a>.</p>
+      <p class="sub">One JSON in, one verdict out, no hidden state, callable from any agent, MCP server or CI step. See <a href="../MCP/">MCP.md</a> and <a href="../AIDLC/">AIDLC.md</a>.</p>
       <h3>Verify a change in one call</h3>
 <pre>echo '{"artifact":{"files":[{"path":"dags/etl.py","changeType":"ADDED","content":"&lt;file text&gt;"}]}}' \
   | java -jar aiv-cli.jar verify --workspace . --output-json verdict.json</pre>
@@ -169,7 +169,7 @@ Put AI-written context below a horizontal rule, in your own words.</pre>
       <p class="sub">Short recipes; the full step-by-step guides are in <a href="../tutorials/index.html">Tutorials</a> and the <a href="../airflow-benchmark/index.html">Airflow walkthrough</a>.</p>
       <div class="aiv-grid">
         <a class="aiv-card hot" href="../DEMOS/"><span class="step">Copy &amp; run</span><h3>Ready-to-use demos</h3><p>Drop-in <code>.aiv/config.yaml</code> for Airflow and Iceberg, each with a one-command sample run. Problem to result in a minute, offline.</p></a>
-        <a class="aiv-card hot" href="../AIRFLOW-TUTORIAL/"><span class="step">Airflow</span><h3>Catch Airflow AI slop</h3><p>Enable invariant + deadcode + the <code>airflow</code> rule pack; score a real PR; markers hard-fail, low-value PRs land deprioritised.</p></a>
+        <a class="aiv-card hot" href="../AIRFLOW-TUTORIAL/"><span class="step">Airflow</span><h3>Catch objective defects in Airflow PRs</h3><p>Enable invariant + deadcode + the <code>airflow</code> rule pack; score a real PR; markers hard-fail, low-value PRs land deprioritised.</p></a>
         <a class="aiv-card" href="../TRIAGE-REPLAY/"><span class="step">Maintainer</span><h3>Adopt (Iceberg / Airflow)</h3><p>Replay your PR policy before adopting; categorise + prioritise so features/fixes surface first and docs/edge-cases go to the back.</p></a>
         <a class="aiv-card" href="../benchmark/index.html"><span class="step">Prove</span><h3>Benchmark &amp; adopt</h3><p>Run the bounded benchmark (<code>--limit</code> / <code>--max-seconds</code> / <code>--resume</code>); read precision/recall; ramp advisory → blocking.</p></a>
       </div>

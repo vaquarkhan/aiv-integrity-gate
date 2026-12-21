@@ -102,6 +102,41 @@ class TestAdequacyGateTest {
     }
 
     @Test
+    void commentOnlyProductionChangeNeedsNoTest(@TempDir Path ws) {
+        String diff = """
+                --- a/src/main/java/x/Foo.java
+                +++ b/src/main/java/x/Foo.java
+                @@ -1,3 +1,4 @@
+                -/** Old doc. */
+                +/**
+                + * Returns the value; fixes a typo.
+                + */
+                +
+                 class Foo {}
+                """;
+        ChangedFile foo = modified("src/main/java/x/Foo.java", "/**\n * doc\n */\nclass Foo {}");
+        assertTrue(new TestAdequacyGate().evaluate(ctx(ws, Map.of(), diff, foo)).isPassed());
+        GateResult strict = new TestAdequacyGate().evaluate(
+                ctx(ws, Map.of("ignore_comment_only_changes", false), diff, foo));
+        assertEquals(TestAdequacyGate.MISSING_RULE, strict.getFindings().get(0).getRuleId());
+    }
+
+    @Test
+    void codeChangeNextToCommentStillNeedsTest(@TempDir Path ws) {
+        String diff = """
+                --- a/app/svc.py
+                +++ b/app/svc.py
+                @@ -1,2 +1,2 @@
+                 # helper
+                -RETRIES = 3
+                +RETRIES = 5
+                """;
+        GateResult r = new TestAdequacyGate().evaluate(ctx(ws, Map.of(), diff,
+                modified("app/svc.py", "# helper\nRETRIES = 5\n")));
+        assertEquals(TestAdequacyGate.MISSING_RULE, r.getFindings().get(0).getRuleId());
+    }
+
+    @Test
     void productionChangeCoveredByTestInSameDiffPasses(@TempDir Path ws) {
         GateResult r = new TestAdequacyGate().evaluate(ctx(ws, Map.of(), "",
                 added("src/main/java/x/Foo.java", "class Foo {}"),

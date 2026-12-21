@@ -63,11 +63,11 @@
     <p class="eyebrow">Gate 20 of 23 &middot; Change integrity</p>
     <h2>build-smell: non-reproducible build edits</h2>
     <div class="ad-meta"><span>Posture: advisory</span><span>Default-off</span><span>Needs: nothing external</span></div>
-    <p>Scans added lines in build and container files for two objective smells: an absolute hardcoded path
-    (a developer's machine leaking into the build) and an unpinned <code>:latest</code> base image
-    (a build that cannot be reproduced tomorrow).</p>
+    <p>Scans added lines in build and container files for objective smells: an absolute hardcoded path
+    (a developer's machine leaking into the build), an unpinned <code>:latest</code> base image
+    (a build that cannot be reproduced tomorrow), and CI changes that hide failing tests.</p>
     <p class="ad-rules"><strong>Rule ids:</strong> <code>build-smell.hardcoded-path</code>,
-       <code>build-smell.unpinned-base-image</code> &nbsp; <strong>Config:</strong> none</p>
+       <code>build-smell.unpinned-base-image</code>, <code>build-smell.ci-weakened</code> &nbsp; <strong>Config:</strong> none</p>
 <pre>- id: build-smell
   enabled: true
   severity: warn</pre>
@@ -79,7 +79,7 @@
     <h2>tangled-change: one PR that sprawls across unrelated areas</h2>
     <div class="ad-meta"><span>Posture: advisory</span><span>Default-off</span><span>Never blocks alone</span></div>
     <p>Buckets every changed path into categories (source, test, docs, build, ci, config, other) and flags
-    a change that touches more than the allowed number of them &mdash; the "42-file small fix" pattern a
+    a change that touches more than the allowed number of them: the "42-file small fix" pattern a
     reviewer should ask the author to split (see slide 46 in the deck).</p>
     <p class="ad-rules"><strong>Rule id:</strong> <code>tangled-change.many-categories</code> &nbsp;
        <strong>Config:</strong> <code>max_categories</code> (default 3)</p>
@@ -135,11 +135,11 @@
   <section class="ad-gate demos">
     <p class="eyebrow">Adopt in five minutes</p>
     <h2>Ready-to-use demos: copy a config, run one command</h2>
-    <p><strong>Airflow (Python)</strong> &mdash; drop-in <code>.aiv/config.yaml</code>, Java-only gates off,
+    <p><strong>Airflow (Python)</strong>: drop-in <code>.aiv/config.yaml</code>, Java-only gates off,
     the airflow rule pack and ruff on. <code>demos/airflow/</code>.</p>
-    <p><strong>Iceberg (Java, ASF)</strong> &mdash; drop-in <code>.aiv/config.yaml</code>, Java-aware gates
+    <p><strong>Iceberg (Java, ASF)</strong>: drop-in <code>.aiv/config.yaml</code>, Java-aware gates
     plus the Apache license-header check. <code>demos/iceberg/</code>.</p>
-    <p><strong>One command</strong> &mdash; <code>./run-demo.sh</code> (or <code>.ps1</code>) scores a
+    <p><strong>One command</strong>: <code>./run-demo.sh</code> (or <code>.ps1</code>) scores a
     bundled slop PR offline in about a minute; <code>demo-report.json</code> holds the evidence. Both
     configs explicitly list all 23 gates. Full step-by-step tutorials ship in each demo's README, and the
     cross-project tour is on the <a href="../DEMOS/">Demos page</a>.</p>

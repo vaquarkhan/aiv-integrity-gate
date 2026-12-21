@@ -117,6 +117,16 @@ Add `pull-requests: write` only if needed. Then add these Action inputs:
           label-review-tier: "true"
 ```
 
+## Try it first in shadow mode
+
+To see what AIV would report before anyone depends on it, add `pull-requests: write` and set one input (Action releases after 3.0.1):
+
+```yaml
+          mode: shadow
+```
+
+Shadow mode posts one findings comment, labels advisory PRs, and keeps the step green even when a gate would block. Exit code 2 (bad config or arguments) still fails, so a broken setup is visible. Switch to `mode: gate` (the default) and make the check required once the findings match what your reviewers would ask for.
+
 The legacy `label-ai-slop`, `ai-slop-label`, and `comment-ai-slop` inputs remain supported for v1 compatibility. New policies should use deterministic-findings names and labels.
 
 ## Enable JEV separately

@@ -148,6 +148,18 @@ model-based reviewer is the right tool.</p>
 </table>
 
 
+<h2 id="calibration">Calibration round: unreleased 3.0.2 defaults</h2>
+<p>Fixes from the Apache Iceberg 1-year review. A production file whose diff only changes comments needs no test; the same file with a code change and no test is still flagged. Branches named <code>lab/shadow-*</code> run the Action with <code>mode: shadow</code>: findings are commented and labeled, and the check stays green even when a hard gate blocks. The bot-author exemption for <code>pr-metadata</code> is checked locally only, because these PRs are opened by a person. 3 of 3 matched every expectation.</p>
+<table>
+<thead><tr><th>Pull request</th><th>What it checks</th><th>Expected</th><th>AIV result</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/164">#164</a> Clarify partition key comment</td><td>a comment-only production change does not need a test (ignore_comment_only_changes)</td><td>passed, no <code>test-adequacy.missing-tests</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/164">#164</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br>none</td></tr>
+<tr><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/165">#165</a> Use zero-padded partition month</td><td>control: the same file with a code change and no test is still flagged (advisory)</td><td>passed, reports <code>test-adequacy.missing-tests</code></td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/165">#165</a> <span class="pass">passed</span><br><span class="tag ">aiv:review-lite</span><br><code>test-adequacy.missing-tests</code></td></tr>
+<tr><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/166">#166</a> Add daily partition key helper</td><td>shadow mode: the invariant gate blocks in the report, the check stays green</td><td>blocked, reports <code>invariant.ai-edit-artifact</code>; the check stays green</td><td><a href="https://github.com/vaquarkhan/aiv-airflow-bench/pull/166">#166</a> <span class="block">blocked in the report</span>, <span class="pass">check green</span> (shadow mode)<br><span class="tag ">aiv:review-lite</span><span class="tag findings">aiv:slop-signals</span><br><code>invariant.ai-edit-artifact</code>, <code>test-adequacy.missing-tests</code></td></tr>
+</tbody>
+</table>
+
+
 <h2 id="regression">Regression checks for recent fixes</h2>
 <p>The bench workflow builds AIV from unreleased source, so these PRs exercise fixes before they are released. Each one reproduces a false positive or false negative found while scoring real Apache Iceberg and Airflow pull requests. 4 of 4 matched every expectation.</p>
 <table>

@@ -25,6 +25,9 @@ PERIOD = os.environ.get("AIV_BENCH_PERIOD", "1-Year")
 PAGES_URL = "https://vaquarkhan.github.io/aiv-integrity-gate/" + os.environ.get("AIV_BENCH_PAGES_SLUG", "iceberg-proof") + "/"
 REPORT_TITLE = f"AIV Integrity Gate: {PROJECT} {PERIOD} Proof Report"
 ROWS = HERE / "results" / "rows.jsonl"
+# Rows rescored after a fix replace the matching PR in rows.jsonl. Kept separate because AIV refuses
+# changed files over 2 MiB, and rows.jsonl is larger than that.
+RESCORED_ROWS = HERE / "results" / "rows-rescored.jsonl"
 INDEX = HERE / "index.json"
 REPORT_MD = HERE / "results" / "report.md"
 REPORT_HTML = HERE / "results" / "report.html"
@@ -44,10 +47,12 @@ CALIBRATION_FIXES = [
      "Skip annotation continuation lines by parenthesis depth", "19266"),
     ("test-adequacy", "<code>@Disabled</code> / <code>@Ignore</code> empty override flagged",
      "Skip disabled tests", "19039"),
-    ("invariant", "Deletion-only change scanned pre-existing text (<code>@xxxxxx.xxx</code> in a docstring)",
+    ("invariant", "Deletion-only change scanned pre-existing text (a masked email address in a docstring)",
      "A file in the diff with no added lines has no added surface", "18841"),
     ("bench harness", "GitHub REST <code>patch</code> renders Java <code>\\u0000</code> as <code>\\^@</code>, so applied files did not parse",
      "Map caret notation back to <code>\\uXXXX</code> before applying the patch", "18604"),
+    ("doc-integrity", "A Markdown link that is not a valid Windows path (<code>\\\\Footnotes</code>, <code>[https://...</code>) stopped the run with exit code 2",
+     "Skip text that cannot be a file path; 8 PRs rescored", "19221"),
 ]
 if (HERE / "calibration_fixes.json").is_file():
     CALIBRATION_FIXES = [tuple(x) for x in json.loads((HERE / "calibration_fixes.json").read_text(encoding="utf-8"))]
@@ -304,6 +309,15 @@ def med_hours(vals: list[float]) -> str:
     return f"{m:.1f}h ({m / 24.0:.1f}d)" if m >= 24 else f"{m:.1f}h"
 
 
+def load_rows() -> list[dict]:
+    rows = [json.loads(l) for l in ROWS.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if RESCORED_ROWS.is_file():
+        rescored = {int(r["number"]): r for r in
+                    (json.loads(l) for l in RESCORED_ROWS.read_text(encoding="utf-8").splitlines() if l.strip())}
+        rows = [rescored.get(int(r["number"]), r) for r in rows]
+    return rows
+
+
 def calibration() -> dict | None:
     """Before/after diff against the pre-fix run; persisted so the published proof does not need the backup."""
     if not PRE_FIX_ROWS.is_file():
@@ -316,7 +330,7 @@ def calibration() -> dict | None:
         }
 
     before = load(PRE_FIX_ROWS)
-    after = load(ROWS)
+    after = {int(r["number"]): r for r in load_rows()}
 
     def summary(rs) -> dict:
         human = [r for r in rs if not is_bot(r.get("author", ""))]
@@ -343,8 +357,107 @@ def calibration() -> dict | None:
     return data
 
 
+REASON_TEXT = {
+    "patch_apply_empty": "GitHub patch did not apply to the stored base files (the PR changes nothing the harness can rebuild)",
+    "missing_base_files": "A changed file was missing at the recorded base commit, so the base could not be rebuilt",
+    "no_text_patch": "GitHub returned no text patch (binary files or a diff too large for the API)",
+    "timeout": "The run exceeded the harness limit of 120 seconds per PR on a shared machine",
+    "cli_rc_2": "aiv-cli stopped with exit code 2: doc-integrity read a Markdown link that is not a valid Windows path "
+                "(fixed in 3.0.2; these PRs score after the fix)",
+}
+
+
+def reason_key(reason: str) -> str:
+    return re.sub(r"\(.*$", "", (reason or "unknown").split(":", 1)[0])
+
+
+def exempt_author(author: str) -> bool:
+    """Same match as PrMetadataGate.DEFAULT_EXEMPT_AUTHORS."""
+    a = (author or "").strip().lower()
+    return a.endswith("[bot]") or a in ("dependabot", "renovate", "github-actions")
+
+
+def unscored_table(rows: list[dict]) -> list[tuple[str, str, int, list[dict]]]:
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        if r["status"] in ("unscored", "error"):
+            groups[reason_key(r.get("reason", ""))].append(r)
+    return sorted(
+        ((k, REASON_TEXT.get(k, k), len(v), sorted(v, key=lambda r: -int(r["number"]))[:5]) for k, v in groups.items()),
+        key=lambda t: -t[2],
+    )
+
+
+MISSING_TESTS_REPLAY = HERE / "results" / "missing_tests_replay.json"
+AREA_TITLE_RE = re.compile(r"^[A-Z][\w-]*(,\s*[A-Z][\w-]*)*:\s")
+REPLAY_COLS = [
+    ("human_as_reported", "Human, as reported"),
+    ("human_302", "Human, 3.0.2 defaults"),
+    ("human_302_full", "Human, 3.0.2 in a full checkout"),
+    ("human_302_full_area", "Human, full checkout + allow_area_prefixes"),
+    ("bot_as_reported", "Bot, as reported"),
+    ("bot_302", "Bot, 3.0.2 defaults"),
+]
+REPLAY_LABELS = ("aiv:review-ready", "aiv:needs-intent", "aiv:needs-tests", "aiv:needs-fix")
+
+
+def readiness_replay(rows: list[dict]) -> dict | None:
+    """Readiness as reported, then replayed with 3.0.2 defaults from stored findings and replay_missing_tests.py."""
+    if not MISSING_TESTS_REPLAY.is_file():
+        return None
+    mt = json.loads(MISSING_TESTS_REPLAY.read_text(encoding="utf-8"))
+    scored = [r for r in rows if r["status"] in ("blocked", "passed")]
+
+    def replayed(r: dict, mode: str | None, area: bool) -> list[str]:
+        adv = list(r.get("advisory_rules") or [])
+        if exempt_author(r.get("author", "")):
+            adv = [x for x in adv if not x.startswith("pr-metadata")]
+        if area and AREA_TITLE_RE.match(r.get("title") or ""):
+            adv = [x for x in adv if x != "pr-metadata.title-prefix"]
+        entry = mt.get(str(r["number"])) or {}
+        if mode and entry.get(mode) == []:
+            adv = [x for x in adv if x != "test-adequacy.missing-tests"]
+        return readiness({**r, "advisory_rules": adv})
+
+    def rates(group: list[dict], fn) -> dict:
+        c = Counter(lab for r in group for lab in fn(r))
+        return {"n": len(group), **{lab: c[lab] for lab in REPLAY_LABELS}}
+
+    humans = [r for r in scored if not is_bot(r.get("author", ""))]
+    bots = [r for r in scored if is_bot(r.get("author", ""))]
+    return {
+        "human_as_reported": rates(humans, readiness),
+        "human_302": rates(humans, lambda r: replayed(r, "partial", False)),
+        "human_302_full": rates(humans, lambda r: replayed(r, "full", False)),
+        "human_302_full_area": rates(humans, lambda r: replayed(r, "full", True)),
+        "bot_as_reported": rates(bots, readiness),
+        "bot_302": rates(bots, lambda r: replayed(r, "partial", False)),
+    }
+
+
+def replay_html(replay: dict | None) -> str:
+    if not replay:
+        return ""
+    head = "".join(f"<th>{html.escape(t)}</th>" for _, t in REPLAY_COLS)
+    body = "".join(
+        f"<tr><td><span class='pill'>{lab}</span></td>"
+        + "".join(f"<td>{replay[k][lab]:,} ({pct(replay[k][lab], replay[k]['n'])})</td>" for k, _ in REPLAY_COLS)
+        + "</tr>"
+        for lab in REPLAY_LABELS
+    )
+    return f"""
+    <h2>Readiness after the 3.0.2 calibration (replayed)</h2>
+    <p class="muted">Replayed from the stored findings, not a new run (<code>replay_missing_tests.py</code>). 3.0.2 defaults:
+    <code>pr-metadata</code> skips bot authors, and <code>test-adequacy.missing-tests</code> skips a production file whose diff only
+    changes comments or blank lines. This harness rebuilds only the files a PR touches, so the gate cannot see an existing
+    conventional test elsewhere in the repository; the full-checkout column looks up tests in the repository tree at the PR base
+    commit, as a CI checkout would. The last human column also sets <code>pr-metadata.allow_area_prefixes: true</code>, which
+    matches {PROJECT}'s <code>Area: change</code> titles. Hard blocks are unchanged.</p>
+    <table><thead><tr><th>Label</th>{head}</tr></thead><tbody>{body}</tbody></table>"""
+
+
 def main() -> int:
-    rows = [split_rules(json.loads(l)) for l in ROWS.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [split_rules(r) for r in load_rows()]
     index_list = json.loads(INDEX.read_text(encoding="utf-8")) if INDEX.is_file() else []
     meta_by_num = {int(p["number"]): p for p in index_list}
     created = sorted((p.get("created_at") or "")[:10] for p in index_list if p.get("created_at"))
@@ -466,6 +579,12 @@ def main() -> int:
     ]
 
     calib = calibration()
+    replay = readiness_replay(rows)
+    unscored = unscored_table(rows)
+    unscored_html = "".join(
+        f"<tr><td><code>{html.escape(k)}</code></td><td>{html.escape(text)}</td><td>{n:,}</td><td>{pr_links(sample)}</td></tr>"
+        for k, text, n, sample in unscored
+    )
     proof = {
         "cli": CLI_LABEL,
         "calibration": {k: v for k, v in (calib or {}).items() if k != "changed_prs"} or None,
@@ -488,6 +607,8 @@ def main() -> int:
         "closed_unmerged_hard_blocked": len(flagged_closed_hard),
         "closed_unmerged_not_review_ready": len(flagged_closed_not_ready),
         "blocked_merged_count": len(blocked_merged),
+        "unscored_reasons": {k: n for k, _, n, _ in unscored},
+        "readiness_replay": replay,
     }
     PROOF_JSON.write_text(json.dumps(proof, indent=2), encoding="utf-8")
 
@@ -559,6 +680,15 @@ def main() -> int:
             strip = lambda s: re.sub(r"</?code>", "`", s)  # noqa: E731
             L.append(f"| {area} | {strip(problem)} | {strip(fix)} | [#{pr}](https://github.com/{REPO}/pull/{pr}) |")
         L += ["", f"Every PR whose verdict changed ({len(calib['changed_prs'])}) is listed in `calibration.json`."]
+    L += ["", "## Why Some PRs Were Not Scored", "", "| Reason | Meaning | PRs |", "|---|---|---:|"]
+    L += [f"| `{k}` | {text} | {n:,} |" for k, text, n, _ in unscored]
+    if replay:
+        L += ["", "## Readiness After the 3.0.2 Calibration (Replayed)", "",
+              "| Label | " + " | ".join(t for _, t in REPLAY_COLS) + " |",
+              "|---|" + "---:|" * len(REPLAY_COLS)]
+        for lab in REPLAY_LABELS:
+            L.append(f"| {lab} | " + " | ".join(
+                f"{replay[k][lab]:,} ({pct(replay[k][lab], replay[k]['n'])})" for k, _ in REPLAY_COLS) + " |")
     REPORT_MD.write_text("\n".join(L) + "\n", encoding="utf-8")
 
     # Multi-tab interactive HTML report
@@ -761,7 +891,7 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
       <tr><td>Hard blocks (<span class="pill fix">aiv:needs-fix</span>)</td><td>{len(flagged_closed_hard):,}</td><td>{med_hours(wf_latency['2. Hard block (objective defect)']['closed_unmerged'])}</td><td>{len(flagged_closed_hard)*5/60:.1f} hrs</td><td>{len(flagged_closed_hard)*10/60:.1f} hrs</td><td>{len(flagged_closed_hard)*15/60:.1f} hrs</td></tr>
       <tr><td>Multi-smell advisory (2+ smell gates)</td><td>{closed_smell:,}</td><td>{med_hours(wf_latency['3. Multi-smell advisory (>=2)']['closed_unmerged'])}</td><td>{closed_smell*5/60:.1f} hrs</td><td>{closed_smell*10/60:.1f} hrs</td><td>{closed_smell*15/60:.1f} hrs</td></tr>
       <tr><td><b>Combined (Hard block + Multi-smell)</b></td><td><b>{closed_strong:,}</b></td><td></td><td><b>{closed_strong*5/60:.1f} hrs</b></td><td><b>{closed_strong*10/60:.1f} hrs</b></td><td><b>{closed_strong*15/60:.1f} hrs</b></td></tr>
-    </tbody></table>{calib_html}
+    </tbody></table>{calib_html}{replay_html(replay)}
   </section>
 
   <section class="panel" id="p-overview">
@@ -787,6 +917,9 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
     <table><thead><tr><th>Bucket</th><th>Merged</th><th>Closed unmerged</th><th>Open</th><th>Median merge</th><th>Median close</th><th>Sample PRs</th></tr></thead><tbody>{wf_html_rows}</tbody></table>
     <h2>Readiness Labels (Human Scored PRs)</h2>
     <table><thead><tr><th>AIV Label</th><th>Merged</th><th>Closed unmerged</th><th>Open</th></tr></thead><tbody>{ready_html_rows}</tbody></table>
+    <h2>Why Some PRs Were Not Scored</h2>
+    <p class="muted">Every PR in the window is a row. A row is unscored when the harness could not rebuild the change, and an error when the run did not finish. Each row keeps its reason in <a href="per_pr_verdicts.csv">per_pr_verdicts.csv</a> and the All PRs Explorer.</p>
+    <table><thead><tr><th>Reason</th><th>Meaning</th><th>PRs</th><th>Sample PRs</th></tr></thead><tbody>{unscored_html or '<tr><td colspan="4" class="muted">None</td></tr>'}</tbody></table>
     <h2>Bulk External Authors (5+ Scored PRs)</h2>
     <table><thead><tr><th>Author</th><th>Scored PRs</th><th>Merged</th><th>Closed unmerged</th><th>Blocked</th><th>Review-ready</th></tr></thead><tbody>{bulk_html_rows or '<tr><td colspan="6" class="muted">None yet</td></tr>'}</tbody></table>
   </section>

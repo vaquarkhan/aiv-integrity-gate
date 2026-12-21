@@ -207,6 +207,7 @@ def score_one(pr_path: Path) -> dict:
         env = dict(os.environ)
         env["AIV_PR_TITLE"] = pr.get("title") or ""
         env["AIV_PR_BODY"] = pr.get("body") or ""
+        env["AIV_PR_AUTHOR"] = pr.get("author") or ""
         rc, out, err = sh(
             [
                 "java",
@@ -226,10 +227,12 @@ def score_one(pr_path: Path) -> dict:
             timeout=120,
         )
         if not report_json.is_file():
+            logged = (err or out).splitlines()
+            errors = [ln for ln in logged if " ERROR " in ln] or logged[-1:]
             return {
                 **base_row,
                 "status": "error",
-                "reason": f"cli_rc_{rc}:{(err or out)[:180]}",
+                "reason": f"cli_rc_{rc}:{(errors[0] if errors else '')[:240]}",
                 "elapsed_ms": int((time.time() - t0) * 1000),
             }
         data = json.loads(report_json.read_text(encoding="utf-8"))

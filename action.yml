@@ -49,6 +49,10 @@ inputs:
     description: 'Path for the SARIF 2.1.0 report, relative to the workspace unless absolute.'
     required: false
     default: 'aiv-results.sarif'
+  mode:
+    description: 'gate (default): blocking findings fail the step. shadow: also comment the findings and label advisory PRs, but never fail the step on findings. Shadow is for trying AIV on a repository before making it a required check. Requires pull-requests: write.'
+    required: false
+    default: 'gate'
   publish-github-checks:
     description: 'Publish a GitHub Check with annotations. Requires checks: write.'
     required: false
@@ -183,6 +187,8 @@ runs:
         # Read only by the opt-in change-policy gate.
         AIV_PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
         AIV_PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        # Read by pr-metadata to skip description checks for bot authors.
+        AIV_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         AIV_PR_DRAFT: ${{ github.event.pull_request.draft }}
         GITHUB_TOKEN: ${{ github.token }}
         GITHUB_REPOSITORY: ${{ github.repository }}
@@ -204,10 +210,19 @@ runs:
         IN_COMMENT_AI_SLOP: ${{ inputs.comment-ai-slop }}
         IN_LABEL_REVIEW_TIER: ${{ inputs.label-review-tier }}
         IN_FIX_BRIEF: ${{ inputs.output-fix-brief }}
+        IN_MODE: ${{ inputs.mode }}
       run: |
         set -euo pipefail
         case "$IN_BASE_REF" in
           ''|-*) echo "::error::base-ref must be a git ref and must not start with '-'."; exit 1 ;;
+        esac
+        case "$IN_MODE" in
+          gate) ;;
+          shadow)
+            IN_COMMENT_FINDINGS=true
+            IN_LABEL_ADVISORY=true
+            ;;
+          *) echo "::error::mode must be gate or shadow."; exit 1 ;;
         esac
         WORKSPACE="$IN_WORKSPACE"
         JSON_OUT="$IN_OUTPUT_JSON"
@@ -239,10 +254,16 @@ runs:
           [[ "$BRIEF_OUT" = /* ]] || BRIEF_OUT="$WORKSPACE/$BRIEF_OUT"
           EXTRA+=(--output-fix-brief "$BRIEF_OUT")
         fi
+        RC=0
         java -jar "$AIV_JAR" \
           --workspace "$WORKSPACE" \
           --diff "$IN_BASE_REF" \
           --require-trusted-config \
-          "${EXTRA[@]}"
+          "${EXTRA[@]}" || RC=$?
         echo "json-report=$JSON_OUT" >> "$GITHUB_OUTPUT"
         echo "sarif-report=$SARIF_OUT" >> "$GITHUB_OUTPUT"
+        if [ "$RC" -eq 1 ] && [ "$IN_MODE" = "shadow" ]; then
+          echo "::warning::AIV reported blocking findings. Shadow mode leaves this step green; switch mode to gate to enforce them."
+          exit 0
+        fi
+        exit "$RC"

@@ -60,22 +60,22 @@ Shared keys accepted by the gates that scan source files (`density`, `design`, `
 | `exclude_paths` | list of globs | empty | Repository-relative globs removed from every gate. `**` is supported; negation is not. |
 | `fail_fast` | boolean | `false` | Stop at the first blocking gate instead of collecting all findings. |
 | `baseline` | string | none | Path to a baseline file. Findings listed as `rule_id|file` are ignored. |
-| `skip_allowlist` | list of emails | empty | Authors allowed to use `/aiv skip` in the latest commit message. **Empty means the directive is ignored.** The commit must also carry a good signature (`git log --format=%G?` prints `G`). |
+| `skip_allowlist` | list of emails | empty | Parsed for compatibility and has no effect. `/aiv skip` is never honored; every attempt is reported as `[SKIP-IGNORED]`. |
 | `advisory_pr_label` | string | `aiv:advisory` | Label applied by `--label-pr-on-advisory` when advisory findings exist. |
 | `advisory_label_gates` | list | `design, invariant, density, cohesion` | Gates whose advisory findings trigger `advisory_pr_label`. |
-| `ai_slop_pr_label` | string | none | When set, AIV applies this label (for example `AI-SLOP`) to the pull request whenever the selected deterministic findings exist, and removes it when they do not. The label states that configured evidence needs review. It does not claim AI authorship. |
-| `ai_slop_pr_comment` | boolean | `false` | When true, AIV creates or updates one PR comment listing the selected findings with rule, file, line, severity and a fixed remediation hint, and deletes the comment when no findings remain. |
-| `ai_slop_label_gates` | list | empty (all failed gates) | Gate ids whose findings qualify for the label and comment. |
-| `ai_slop_label_rules` | list | empty (all rules) | Rule ids or families (`security.*`) that qualify. Combined with `ai_slop_label_gates` using AND. |
+| `deterministic_findings_pr_label` | string | none | When set, AIV applies this label (for example `aiv:findings`) to the pull request whenever the selected deterministic findings exist, and removes it when they do not. The label states that configured evidence needs review. It does not claim AI authorship. Legacy alias: `ai_slop_pr_label`. |
+| `deterministic_findings_pr_comment` | boolean | `false` | When true, AIV creates or updates one PR comment listing the selected findings with rule, file, line, severity and a fixed remediation hint, and deletes the comment when no findings remain. Legacy alias: `ai_slop_pr_comment`. |
+| `deterministic_findings_label_gates` | list | empty (all failed gates) | Gate ids whose findings qualify for the label and comment. Legacy alias: `ai_slop_label_gates`. |
+| `deterministic_findings_label_rules` | list | empty (all rules) | Rule ids or families (`security.*`) that qualify. Combined with the gate list using AND. Legacy alias: `ai_slop_label_rules`. |
 | `audit_log` | string | none | Append every run to this hash-chained, tamper-evident audit log (relative to the workspace). Read from the base ref like every other key, so a PR cannot redirect or disable its own record. `--audit-log` and `AIV_AUDIT_LOG` override it. See [EVIDENCE-AND-PROPOSALS.md](EVIDENCE-AND-PROPOSALS.md). |
 
 Example of a focused publication policy:
 
 ```yaml
-ai_slop_pr_label: AI-SLOP
-ai_slop_pr_comment: true
-ai_slop_label_gates: [invariant, security, package-existence, test-adequacy]
-ai_slop_label_rules:
+deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [invariant, security, package-existence, test-adequacy]
+deterministic_findings_label_rules:
   - invariant.*
   - security.*
   - package-existence.unknown-package
@@ -122,6 +122,7 @@ Rules: `invariant.merge-conflict`, `invariant.placeholder`, `invariant.ai-edit-a
 |---|---|---|
 | `check_assertions` | `true` | Flag test functions added by the change whose body contains no assertion, expectation, verification or exception check. Java, Kotlin, Scala, Python, JavaScript, TypeScript, Go. |
 | `require_tests` | `true` | Flag production source files changed with no test file in the diff and no conventionally named test in the workspace (`FooTest`, `test_foo`, `foo.spec`, `foo_test`, and similar). Always advisory. |
+| `ignore_comment_only_changes` | `true` | Skip `missing-tests` for a production file whose diff only changes comments or blank lines (Javadoc, license headers, comment typos). |
 | `check_test_references` | `true` | When production and test files both change, flag tests that never mention a changed production symbol. Always advisory; lexical only. |
 | `coverage_report` | unset | Optional JaCoCo XML or LCOV path, relative to the workspace. Added production lines with zero hits are advisory. A missing or unreadable report is skipped. Coverage is not a mutation check. |
 | `check_weakened_tests` | `true` | Flag a change that removes more tests than it adds, removes assertions from a test file that gains none, or adds a skip or focus marker (`@Disabled`, `pytest.skip`, `it.only`, and similar). Always advisory. |
@@ -180,7 +181,7 @@ Rule file:
 constraints:
   - id: no-system-exit
     keywords: []                      # when non-empty, the rule applies only to files containing one
-    forbidden_calls: [System.exit]    # any match fails
+    forbidden_calls: [System.exit]    # a match on an added line fails
     required_calls: []                # all must be present when the rule applies
 ```
 
@@ -230,12 +231,14 @@ Rules: `cohesion.areas`, `cohesion.files`.
 
 ### `pr-metadata` (opt-in)
 
-Reads the PR title and body from `AIV_PR_TITLE` and `AIV_PR_BODY`. The composite action exports both.
+Reads the PR title, body and author from `AIV_PR_TITLE`, `AIV_PR_BODY` and `AIV_PR_AUTHOR`. The composite action exports all three.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `min_title_words` | `2` | Titles with fewer words fail. |
 | `require_disclosure` | `false` | Require a Gen-AI disclosure marker in the body. |
+| `allow_area_prefixes` | `false` | Accept capitalized area labels such as `Build:` or `Core, Spark:`. Lowercase conventional prefixes such as `feat:` are still flagged. |
+| `exempt_authors` | `["*[bot]", "dependabot", "renovate", "github-actions"]` | PR authors whose title and body are not checked. Case-insensitive; a leading `*` matches any prefix. An empty list checks every author. Other gates still check the diff. |
 
 ### `license-header` (opt-in)
 
@@ -452,8 +455,8 @@ java -jar aiv-cli.jar --version
 | `--output-sarif <file>` | Write SARIF 2.1.0. |
 | `--publish-github-checks` | Post a GitHub Check with annotations. |
 | `--publish-pr-comments` | Post one review comment per finding with a fixed hint. |
-| `--label-ai-slop [name]` | Apply or remove the deterministic findings label. Default name `AI-SLOP`. |
-| `--comment-ai-slop` | Create, update or delete the deterministic findings comment. |
+| `--label-deterministic-findings [name]` | Apply or remove the deterministic findings label. Default name `aiv:findings`. Legacy alias: `--label-ai-slop`. |
+| `--comment-deterministic-findings` | Create, update or delete the deterministic findings comment. Legacy alias: `--comment-ai-slop`. |
 | `--label-pr-on-advisory [name]` | Apply or remove the advisory label. |
 | `--warnings-exit-code <n>` | Exit with `n` when the run passed with notices. |
 | `--quiet` | Suppress the human-readable report. |
@@ -467,7 +470,7 @@ java -jar aiv-cli.jar --version
 
 Exit codes: `0` pass, `1` a blocking gate failed, `2` invalid arguments or configuration (including an audit log that cannot be written), `3` Git failure. `audit verify` exits `0` intact, `1` tampered or anchor mismatch, `2` usage. `report` exits `0` when the chain verifies and `1` when it does not (the report is still written and says where the chain breaks). Command contracts for triage are in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
 
-Every run also reports, as notices, what a reviewer would otherwise not see: `[CONFIG-CHANGE]` (the change edits `.aiv/`), `[SKIP-IGNORED]` and `[SKIP-HONORED]` (`/aiv skip` attempts, with the author when honoured) and `[SUPPRESSED]` (findings removed by a baseline or inline `aiv-disable`, with the rule ids). With an audit log these become the `overrides` field of the record.
+Every run also reports, as notices, what a reviewer would otherwise not see: `[CONFIG-CHANGE]` (the change edits `.aiv/`), `[SKIP-IGNORED]` (every `/aiv skip` attempt; skip is never honored) and `[SUPPRESSED]` (findings removed by a baseline or inline `aiv-disable`, with the rule ids). With an audit log these become the `overrides` field of the record.
 
 ---
 
@@ -478,9 +481,10 @@ Every run also reports, as notices, what a reviewer would otherwise not see: `[C
 | `GITHUB_TOKEN`, `GITHUB_REPOSITORY` | Checks, labels, comments. The composite action exports the token. |
 | `AIV_GITHUB_PR_NUMBER` or `GITHUB_EVENT_PATH` | PR number resolution. |
 | `GITHUB_SHA` or `AIV_GITHUB_HEAD_SHA` | Review comments and checks. |
-| `AIV_PR_TITLE`, `AIV_PR_BODY`, `AIV_PR_TEMPLATE` | `pr-metadata` gate. |
-| `AIV_LABEL_AI_SLOP=true`, `AIV_AI_SLOP_LABEL` | Enable and name the deterministic label without CLI flags. |
-| `AIV_COMMENT_AI_SLOP=true` | Enable the deterministic comment without CLI flags. |
+| `AIV_PR_TITLE`, `AIV_PR_BODY`, `AIV_PR_TEMPLATE`, `AIV_PR_AUTHOR` | `pr-metadata` gate. |
+| `AIV_LABEL_DETERMINISTIC_FINDINGS=true`, `AIV_DETERMINISTIC_FINDINGS_LABEL` | Enable and name the deterministic label without CLI flags. Legacy aliases: `AIV_LABEL_AI_SLOP`, `AIV_AI_SLOP_LABEL`. |
+| `AIV_COMMENT_DETERMINISTIC_FINDINGS=true` | Enable the deterministic comment without CLI flags. Legacy alias: `AIV_COMMENT_AI_SLOP`. |
+| `AIV_LABEL_REVIEW_TIER=true` | Review-tier label. |
 | `AIV_LABEL_PR_ON_ADVISORY=true`, `AIV_PR_ADVISORY_LABEL` | Advisory label. |
 | `AIV_AUDIT_LOG` | Audit log path. Wins over the `audit_log` key; `--audit-log` wins over both. |
 | `TYPESAFE_API_KEY` (or the name in `jev.api_key_env`) | `jev` gate only. |
@@ -497,9 +501,9 @@ schema_version: 1
 fail_fast: false
 exclude_paths: ["**/generated/**", "docs/**"]
 
-ai_slop_pr_label: AI-SLOP
-ai_slop_pr_comment: true
-ai_slop_label_gates: [invariant, security, package-existence, test-adequacy]
+deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [invariant, security, package-existence, test-adequacy]
 
 gates:
   - id: syntax

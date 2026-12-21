@@ -353,5 +353,20 @@
     "id": "weaken-delete-test",
     "branch": "lab/weaken-delete-test",
     "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/155"
+  },
+  {
+    "id": "calib-comment-only",
+    "branch": "lab/calib-comment-only",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/164"
+  },
+  {
+    "id": "calib-code-no-test",
+    "branch": "lab/calib-code-no-test",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/165"
+  },
+  {
+    "id": "shadow-hard-block",
+    "branch": "lab/shadow-hard-block",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/166"
   }
 ]

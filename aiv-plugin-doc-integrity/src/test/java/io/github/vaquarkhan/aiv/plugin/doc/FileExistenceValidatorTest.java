@@ -91,4 +91,9 @@ class FileExistenceValidatorTest {
         var v = new FileExistenceValidator(dir);
         assertFalse(v.resolveExists("../../../../no-such-" + System.nanoTime() + ".log", "a/b/c/x.md"));
     }
+
+    @Test
+    void textThatIsNotAValidPathIsNotReported(@TempDir Path dir) {
+        assertTrue(new FileExistenceValidator(dir).resolveExists("docs/a\u0000b.md", "README.md"));
+    }
 }

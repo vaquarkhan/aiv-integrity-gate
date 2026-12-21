@@ -10,7 +10,7 @@ A gate that is **on** runs when `.aiv/config.yaml` does not mention it. A gate t
 | `invariant` | on | Conflict markers, placeholders, pasted edit instructions, and provenance trailers in source. | [invariant](HELLO-WORLD.md#8-gate-2-invariant) |
 | `dependency` | on | Java and Python imports match the local manifest, standard library, or first-party package. | [dependency](HELLO-WORLD.md#9-gate-3-dependency) |
 | `package-existence` | on | A newly declared package is found, absent, or unverified at a registry. | [package-existence](HELLO-WORLD.md#10-gate-4-package-existence) |
-| `test-adequacy` | on | An added test with no assertion blocks. Missing tests, tests that never mention the changed production symbols, and uncovered added lines from an optional coverage report are advisory. | [test-adequacy](HELLO-WORLD.md#11-gate-5-test-adequacy) |
+| `test-adequacy` | on | An added test with no assertion blocks. Missing tests, tests that never mention the changed production symbols, weakened tests (deleted, disabled, or assertion removed), and uncovered added lines from an optional coverage report are advisory. A comment-only production change needs no test. | [test-adequacy](HELLO-WORLD.md#11-gate-5-test-adequacy) |
 | `security` | off | High-confidence credentials and private-key headers on changed lines. | [security](HELLO-WORLD.md#12-gate-6-security) |
 | `design` | on | Repository rules for forbidden and required calls. | [design](HELLO-WORLD.md#13-gate-7-design) |
 | `rules` | off | Shipped or project YAML rules. The Airflow pack is `packs: [airflow]`. An empty `rules_files` glob is skipped. | [rules](HELLO-WORLD.md#14-gate-8-rules) |
@@ -19,13 +19,13 @@ A gate that is **on** runs when `.aiv/config.yaml` does not mention it. A gate t
 | `duplication` | on | Copied blocks across the change. Advisory in the shipped presets. | [duplication](HELLO-WORLD.md#17-gate-11-duplication) |
 | `external` | off | A trusted local tool, with SARIF folded into the same receipt. | [external](HELLO-WORLD.md#18-gate-12-external) |
 | `doc-integrity` | off | Local links, paths, and commands named by the docs rules. | [doc-integrity](HELLO-WORLD.md#19-gate-13-doc-integrity) |
-| `pr-metadata` | off | Pull request title, body, and disclosure fields the project requires. | [pr-metadata](HELLO-WORLD.md#20-gate-14-pr-metadata) |
+| `pr-metadata` | off | Pull request title, body, and disclosure fields the project requires. Bot authors are exempt by default. | [pr-metadata](HELLO-WORLD.md#20-gate-14-pr-metadata) |
 | `license-header` | off | Required header text on new source files. | [license-header](HELLO-WORLD.md#21-gate-15-license-header) |
 | `jev` | off | Optional model questions. The result is always advisory. | [jev](HELLO-WORLD.md#22-gate-16-jev) |
 | `review-routing` | off | Deterministic review tier from paths, lines, and files. Never fails CI. | [review-routing](HELLO-WORLD.md#23-gate-17-review-routing) |
 | `change-policy` | off | Declarative PR-shape policies. The `oss-maintainer` pack stays advisory except mega-diff. | [change-policy](HELLO-WORLD.md#24-gate-18-change-policy) |
 | `deadcode` | off | Commented-out code blocks added by the change. | [deadcode](HELLO-WORLD.md#25-gate-19-deadcode) |
-| `build-smell` | off | Hardcoded paths and unpinned container base images in build files. | [build-smell](HELLO-WORLD.md#26-gate-20-build-smell) |
+| `build-smell` | off | Hardcoded paths and unpinned container base images in build files, and CI changes that hide failing tests (`ci-weakened`). | [build-smell](HELLO-WORLD.md#26-gate-20-build-smell) |
 | `tangled-change` | off | One change touches more file categories than `max_categories`. | [tangled-change](HELLO-WORLD.md#27-gate-21-tangled-change) |
 | `review-effort` | off | Size band from changed lines and files. Never blocks. | [review-effort](HELLO-WORLD.md#28-gate-22-review-effort) |
 | `change-category` | off | One category from the title or the files. `review_categories` marks worth review or deprioritised. | [change-category](HELLO-WORLD.md#29-gate-23-change-category) |

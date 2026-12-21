@@ -6,6 +6,7 @@
 package io.github.vaquarkhan.aiv.plugin.doc;
 
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.ArrayList;
@@ -73,10 +74,15 @@ public final class MarkdownLinkChecker {
                 continue;
             }
 
-            Path resolved = docDir.resolve(pathPart.replace("\\", "/")).normalize();
             Path workspaceAbs = workspace.toAbsolutePath().normalize();
-            if (!resolved.startsWith(workspaceAbs)) {
-                resolved = workspaceAbs.resolve(pathPart.replace("\\", "/")).normalize();
+            Path resolved;
+            try {
+                resolved = docDir.resolve(pathPart.replace("\\", "/")).normalize();
+                if (!resolved.startsWith(workspaceAbs)) {
+                    resolved = workspaceAbs.resolve(pathPart.replace("\\", "/")).normalize();
+                }
+            } catch (InvalidPathException e) {
+                continue;
             }
             if (!resolved.startsWith(workspaceAbs)) {
                 violations.add(String.format("Markdown link in %s escapes workspace: %s", docPath, pathPart));

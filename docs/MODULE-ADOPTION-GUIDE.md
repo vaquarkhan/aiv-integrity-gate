@@ -55,7 +55,7 @@ Start with:
 | `review-routing` | maintainer wants a review-cost tier from paths, lines, and files | optional advisory | none | review routing |
 | `change-policy` | pull-request shape can be checked from deterministic facts | optional; advisory until calibrated | PR metadata for some policies | high-volume queues |
 | `deadcode` | commented-out code left in the change | optional advisory | none | review queue |
-| `build-smell` | unpinned images or hardcoded paths in build files | optional advisory | none | review queue |
+| `build-smell` | unpinned images or hardcoded paths in build files; CI changes that hide failing tests | optional advisory | none | review queue |
 | `tangled-change` | one change spans too many file categories | optional advisory | none | review queue |
 | `review-effort` | size band for ordering review work | optional advisory | none | review queue |
 | `change-category` | category label from title or files | optional advisory | `AIV_PR_TITLE` for the title path | review queue |
@@ -133,7 +133,7 @@ Add `--workflow` (releases after 3.0.1) to any of these to also write a starter 
 | `aiv-plugin-invariant-template` | `invariant` | recommended | merge/paste/placeholder artifacts |
 | `aiv-plugin-dependency` | `dependency` | optional by language | undeclared Java/Python import |
 | `aiv-plugin-package-existence` | `package-existence` | optional | hallucinated/misspelled declaration |
-| `aiv-plugin-test-adequacy` | `test-adequacy` | recommended | assertion-free tests, missing-test advice |
+| `aiv-plugin-test-adequacy` | `test-adequacy` | recommended | assertion-free tests; advice on missing, unreferenced, and weakened tests |
 | `aiv-plugin-security` | `security` | recommended tripwire | added-line credential forms |
 | `aiv-plugin-design` | `design`, `cohesion` | design optional; cohesion advisory | architecture constraints and diff spread |
 | `aiv-plugin-density` | `density` | advisory | structure/entropy review signal |
@@ -147,7 +147,7 @@ Add `--workflow` (releases after 3.0.1) to any of these to also write a starter 
 | `aiv-plugin-review-routing` | `review-routing` | optional advisory | deterministic review tier from paths, lines, and files |
 | `aiv-plugin-change-policy` | `change-policy` | optional | declarative pull-request shape policies |
 | `aiv-plugin-deadcode` | `deadcode` | optional advisory | commented-out code blocks |
-| `aiv-plugin-buildsmell` | `build-smell` | optional advisory | build-file paths and unpinned images |
+| `aiv-plugin-buildsmell` | `build-smell` | optional advisory | build-file paths, unpinned images, weakened CI |
 | `aiv-plugin-tangled` | `tangled-change` | optional advisory | category span of one change |
 | `aiv-plugin-revieweffort` | `review-effort` | optional advisory | review size band |
 | `aiv-plugin-change-category` | `change-category` | optional advisory | category label and worth-review mark |

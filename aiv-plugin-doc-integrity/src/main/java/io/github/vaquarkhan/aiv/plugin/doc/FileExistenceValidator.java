@@ -6,6 +6,7 @@
 package io.github.vaquarkhan.aiv.plugin.doc;
 
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -87,9 +88,13 @@ public final class FileExistenceValidator {
             if (baseDir == null) baseDir = workspace;
         }
         Path workspaceAbs = workspace.toAbsolutePath().normalize();
-        Path primary = baseDir.resolve(normalized).normalize();
-        Path fromRoot = DocPathUtils.resolveFromWorkspaceRoot(workspace, normalized);
-        Path resolved = primary.startsWith(workspaceAbs) ? primary : fromRoot;
-        return Files.exists(resolved);
+        try {
+            Path primary = baseDir.resolve(normalized).normalize();
+            Path fromRoot = DocPathUtils.resolveFromWorkspaceRoot(workspace, normalized);
+            Path resolved = primary.startsWith(workspaceAbs) ? primary : fromRoot;
+            return Files.exists(resolved);
+        } catch (InvalidPathException e) {
+            return true;
+        }
     }
 }

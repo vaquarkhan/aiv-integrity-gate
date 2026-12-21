@@ -70,7 +70,7 @@
   <text x="48" y="482" font-size="16" font-weight="700" fill="#115e59">Before anyone trusts the result</text>
   <text x="48" y="512" font-size="14" fill="#0f172a">Policy is read from the protected branch.</text>
   <text x="48" y="536" font-size="14" fill="#0f172a">Each gate is on, off, fail, or warn.</text>
-  <text x="48" y="560" font-size="14" fill="#0f172a">A skip needs an allowlist and signature G.</text>
+  <text x="48" y="560" font-size="14" fill="#0f172a">/aiv skip is never honored.</text>
   <text x="48" y="584" font-size="14" fill="#0f172a">A missing tool or key is reported, not hidden.</text>
   <text x="48" y="620" font-size="13" fill="#115e59">The pull request cannot rewrite its own rules.</text>
 

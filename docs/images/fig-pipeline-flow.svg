@@ -17,8 +17,8 @@
 
   <rect x="28" y="376" width="230" height="118" rx="8" fill="#FDECEC" stroke="#B42318" stroke-width="1.6"/>
   <text x="143" y="416" text-anchor="middle" font-size="16" font-weight="700" fill="#B42318">/aiv skip?</text>
-  <text x="143" y="440" text-anchor="middle" font-size="13" fill="#0F2B46">ignored unless allowlist</text>
-  <text x="143" y="460" text-anchor="middle" font-size="13" fill="#0F2B46">and signature G</text>
+  <text x="143" y="440" text-anchor="middle" font-size="13" fill="#0F2B46">never honored</text>
+  <text x="143" y="460" text-anchor="middle" font-size="13" fill="#0F2B46">reported as [SKIP-IGNORED]</text>
 
   <path d="M258 155 C300 155, 300 250, 332 250" fill="none" stroke="#0F2B46" stroke-width="1.8"/>
   <path d="M258 295 H332" fill="none" stroke="#0F2B46" stroke-width="1.8"/>

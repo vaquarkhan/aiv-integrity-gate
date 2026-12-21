@@ -30,7 +30,7 @@ int exit = orchestrator.run(workspace, "origin/main", "HEAD", false);
 
 1. Resolve the diff and config once.
 2. Evaluate signed-author and skip policy warnings.
-3. Honor `/aiv skip` only for an allow-listed author and a good commit signature.
+3. Report every `/aiv skip` directive as `[SKIP-IGNORED]`; skip is never honored.
 4. Remove globally excluded paths while retaining policy-change visibility.
 5. Build `AIVContext` with source and immutable policy roots.
 6. Discover `QualityGate` implementations with `ServiceLoader`.
@@ -92,8 +92,7 @@ A file-level directive must name a rule/family; bare or wildcard-wide suppressio
 | Notice | Meaning |
 |--------|---------|
 | `[CONFIG-CHANGE]` | the diff touches `.aiv/` |
-| `[SKIP-HONORED]` | signed allow-listed override accepted |
-| `[SKIP-IGNORED]` | override attempt rejected |
+| `[SKIP-IGNORED]` | `/aiv skip` attempt; skip is never honored |
 | `[SUPPRESSED]` | baseline or inline directive removed findings |
 | `[DOCTOR]` | informational run |
 

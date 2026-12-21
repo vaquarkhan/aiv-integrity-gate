@@ -1,6 +1,7 @@
 ---
 title: AIV Integrity Gate
 description: Deterministic evidence for agent-generated change.
+permalink: /START.html
 ---
 
 <div class="aiv-hero">
@@ -78,7 +79,9 @@ Open [the gate page](gates/index.html) for the full list and a copy-paste config
 Read the numbers after the product. Both Apache Iceberg and Apache Airflow have 23-gate benchmark runs with `aiv-cli 3.0.1` plus the calibration fixes:
 
 - **Stored-patch corpus (Airflow + others):** **2,098** files (**1,219** Apache Airflow), **71** blocked, **1,801** passed, **181** unscored, **45** errors. Before the fixes, `aiv-cli 3.0.0` blocked 96.
-- **Apache Iceberg (1-year PR history):** **3,767** PRs (**3,105** human scored), **17** blocked, **3,541** passed, **171** unscored, **38** errors. See the [Iceberg 1-year report](iceberg-proof/index.html) and [`demos/iceberg/proof-1yr/`](https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg/proof-1yr). **1,219** of those files are Apache Airflow patches. The separate **15,575** count is an Airflow metadata census with no patch bytes, so AIV did not score those rows.
+- **Apache Iceberg (1-year PR history):** **3,767** PRs (**3,113** human scored), **17** blocked, **3,549** passed, **171** unscored, **30** errors. See the [Iceberg 1-year report](iceberg-proof/index.html) and [`demos/iceberg/proof-1yr/`](https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/demos/iceberg/proof-1yr).
+
+The separate **15,575** Airflow count is a metadata census with no patch bytes, so AIV did not score those rows.
 
 <div class="aiv-kpis">
   <a class="aiv-kpi hot" href="benchmark/index.html"><span class="num">2,098</span><span class="lbl">stored patch files executed</span></a>

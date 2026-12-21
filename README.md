@@ -186,12 +186,18 @@ Hard checks block only on objective, reproducible defects on the diff. Everythin
 |-------|----------------|------|
 | **syntax** | changed files parse (Java/Python/YAML/JSON in process; JS/TS/Go via the local toolchain) | hard |
 | **invariant** | no merge markers, elision lines, assistant chatter, or placeholder tests on added lines | hard |
-| **test-adequacy** | added tests assert something; production change with no test is flagged | hard / advisory |
+| **test-adequacy** | added tests assert something (hard); production change with no test, tests that never mention the changed code, and weakened tests are flagged (advisory) | hard / advisory |
 | **package-existence** | declared dependencies exist on PyPI, npm, or Maven Central | hard |
 | **dependency** | imports are backed by the project manifest | hard |
 | **security** | no hard-coded credentials on added lines | hard |
 | **duplication** | added blocks that already exist in the workspace | advisory |
+| **design** | repository rules for forbidden and required calls | hard |
 | **density / cohesion** | logic density and multi-area sprawl signals | advisory |
+| **deadcode** | commented-out code blocks added by the change | advisory, opt-in |
+| **build-smell** | hardcoded paths, unpinned base images, CI changes that hide failing tests | advisory, opt-in |
+| **tangled-change** | one change mixes more file categories than the policy allows | advisory, opt-in |
+| **change-policy** | declarative PR-shape policies (for example the `oss-maintainer` pack) | configurable, opt-in |
+| **review-routing / review-effort / change-category** | review tier, size band, and change category; never block | advisory, opt-in |
 | **rules** | YAML rule packs for any framework (ships an `airflow` pack; add your own in `.aiv/rules/`) | configurable |
 | **external** | folds ruff, semgrep, gitleaks, or any SARIF producer into the same verdict | configurable |
 | **doc-integrity / pr-metadata / license-header** | docs links and paths, PR hygiene, source headers | opt-in |
@@ -233,7 +239,7 @@ Details: [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md).
 | [`aiv-plugin-dependency`](aiv-plugin-dependency/README.md) | `dependency`: imports must be declared |
 | [`aiv-plugin-package-existence`](aiv-plugin-package-existence/README.md) | `package-existence`: dependencies must exist in their registry |
 | [`aiv-plugin-security`](aiv-plugin-security/README.md) | `security`: secret patterns and entropy on added lines |
-| [`aiv-plugin-test-adequacy`](aiv-plugin-test-adequacy/README.md) | `test-adequacy`: assertion-free tests, missing tests |
+| [`aiv-plugin-test-adequacy`](aiv-plugin-test-adequacy/README.md) | `test-adequacy`: assertion-free, missing, unreferenced, weakened tests |
 | [`aiv-plugin-design`](aiv-plugin-design/README.md) | `design` project rules and `cohesion` |
 | [`aiv-plugin-duplication`](aiv-plugin-duplication/README.md) | `duplication`: added blocks already in the workspace |
 | [`aiv-plugin-density`](aiv-plugin-density/README.md) | `density`: logic density and entropy |
@@ -242,6 +248,13 @@ Details: [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md).
 | [`aiv-plugin-license-header`](aiv-plugin-license-header/README.md) | `license-header`: headers on added source files |
 | [`aiv-plugin-external`](aiv-plugin-external/README.md) | `external`: fold any SARIF producer into the verdict |
 | [`aiv-plugin-rules`](aiv-plugin-rules/README.md) | `rules`: generic YAML rule engine with rule packs |
+| [`aiv-plugin-review-routing`](aiv-plugin-review-routing/README.md) | `review-routing`: review tier from paths, lines, and files |
+| [`aiv-plugin-change-policy`](aiv-plugin-change-policy/README.md) | `change-policy`: declarative PR-shape policies |
+| [`aiv-plugin-deadcode`](aiv-plugin-deadcode/README.md) | `deadcode`: added commented-out code |
+| [`aiv-plugin-buildsmell`](aiv-plugin-buildsmell/README.md) | `build-smell`: build-file and CI smells |
+| [`aiv-plugin-tangled`](aiv-plugin-tangled/README.md) | `tangled-change`: too many file categories in one change |
+| [`aiv-plugin-revieweffort`](aiv-plugin-revieweffort/README.md) | `review-effort`: size band from lines and files |
+| [`aiv-plugin-change-category`](aiv-plugin-change-category/README.md) | `change-category`: one category per change |
 | [`integrations/jev-bedrock-adapter/`](integrations/jev-bedrock-adapter/README.md) | JEV System One adapter for Amazon Bedrock, including production GitHub OIDC Terraform |
 | [`aiv-plugin-jev`](aiv-plugin-jev/README.md) | `jev`: optional decision-model questions, advisory only |
 | [`aiv-audit`](aiv-audit/README.md) | SHA-256 hash-chained, tamper-evident log |
@@ -285,7 +298,7 @@ Start at the [documentation site](https://vaquarkhan.github.io/aiv-integrity-gat
 | [docs/MCP.md](docs/MCP.md) | `aiv verify` and MCP wiring |
 | [docs/AIDLC.md](docs/AIDLC.md) | AI-DLC sensor integration |
 | [docs/DEVELOPER-CONFIGURATION.md](docs/DEVELOPER-CONFIGURATION.md) | `.aiv/config.yaml` and CLI flags |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 27-project module, runtime, trust, evidence, and deployment architecture |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 32-project module, runtime, trust, evidence, and deployment architecture |
 | [Article](docs/blog/AIV-VERIFIABLE-CHANGE.md) | Long-form verification-gap and architecture narrative |
 | [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md) | Build and contribute |
 | [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md) | Audit log, report, proposal checks |

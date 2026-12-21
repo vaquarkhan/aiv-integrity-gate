@@ -108,4 +108,9 @@ class CrossReferenceCheckerTest {
         var c = new CrossReferenceChecker(dir);
         assertNull(c.validate("README.md", "Read the README in \"docs\"."));
     }
+
+    @Test
+    void textThatIsNotAValidPathIsNotReported(@TempDir Path dir) {
+        assertTrue(new CrossReferenceChecker(dir).resolveExists("docs/a\u0000b.md", "docs/x.md"));
+    }
 }

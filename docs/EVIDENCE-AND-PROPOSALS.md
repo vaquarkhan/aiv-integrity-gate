@@ -33,7 +33,7 @@ Timestamp, CLI version, base and head refs and their commit SHAs, commit author,
 |---|---|
 | `config_change` | The change edits `.aiv/` (notice `[CONFIG-CHANGE]`). |
 | `skip_ignored` | `/aiv skip` was present and refused (notice `[SKIP-IGNORED]`). |
-| `skip_honored` | `/aiv skip` was honoured for an allowlisted, signed author (notice `[SKIP-HONORED]`, with the email). |
+| `skip_honored` | Only in audit records written by releases before 2.0.0 (notice `[SKIP-HONORED]`). Current releases never honor `/aiv skip`. |
 | `suppressed` | A baseline or inline `aiv-disable` removed findings (notice `[SUPPRESSED]`, with the rule ids). |
 
 These answer the question a maintainer asks after an incident: who switched what off, and when.

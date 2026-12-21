@@ -516,7 +516,7 @@ async function loadBenchmark(kind) {
   const isIceberg = kind === "iceberg";
   const file = isIceberg ? "./iceberg-1yr.json" : "./stored-patch-23.json";
   const detail = isIceberg
-    ? "Apache Iceberg 1-year 23-gate benchmark (aiv-cli 3.0.1 + calibration fixes): 3,558 scored PRs, 17 blocked, 3,541 passed."
+    ? "Apache Iceberg 1-year 23-gate benchmark (aiv-cli 3.0.1 + calibration fixes): 3,566 scored PRs, 17 blocked, 3,549 passed."
     : "Stored-patch 23-gate benchmark (Apache Airflow + others, aiv-cli 3.0.1 + calibration fixes): 1,872 scored files, 71 blocked, 1,801 passed.";
   try {
     const res = await fetch(file, { cache: "no-store" });

@@ -61,6 +61,8 @@ def labels_html(labels: list[str]) -> str:
 def verdict_html(row: dict) -> str:
     if "blocking" not in row:
         return '<span class="infra">not run</span>'
+    if row["blocking"] and row.get("check") == "SUCCESS":
+        return '<span class="block">blocked in the report</span>, <span class="pass">check green</span> (shadow mode)'
     return '<span class="block">blocked</span>' if row["blocking"] else '<span class="pass">passed</span>'
 
 
@@ -144,7 +146,13 @@ def expected_text(r: dict) -> str:
     quiet = [x for x in r["expected"].get("absent", []) if "." in x]
     if quiet:
         text += ", no " + ", ".join(f"<code>{esc(x)}</code>" for x in quiet)
+    if is_calibration(r) and r["id"].startswith("shadow-"):
+        text += "; the check stays green"
     return text
+
+
+def is_calibration(r: dict) -> bool:
+    return r["id"].startswith(("calib-", "shadow-"))
 
 
 def regression_section(rows: list[dict], anchor: str, title: str, intro: str) -> str:
@@ -169,6 +177,8 @@ def regression_section(rows: list[dict], anchor: str, title: str, intro: str) ->
 
 def main():
     all_rows = json.loads((HERE / "ci-results.json").read_text(encoding="utf-8"))
+    calibration_rows = [r for r in all_rows if is_calibration(r)]
+    all_rows = [r for r in all_rows if not is_calibration(r)]
     rows = [r for r in all_rows if r["gate"] not in SLOP_GATES + ("regression", "weakening")]
     slop_rows = [r for r in all_rows if r["gate"] in SLOP_GATES]
     regression_rows = [r for r in all_rows if r["gate"] == "regression"]
@@ -267,6 +277,13 @@ def main():
                     "<code>test-adequacy</code>, so those PRs get no <code>aiv:advisory</code> label. "
                     "<code>build-smell.ci-weakened</code> does label. #163 is labeled because ruff flagged import "
                     "order (<code>I001</code>) in the scenario file, not because of the new rule.")}
+{regression_section(calibration_rows, "calibration", "Calibration round: unreleased 3.0.2 defaults",
+                    "Fixes from the Apache Iceberg 1-year review. A production file whose diff only changes "
+                    "comments needs no test; the same file with a code change and no test is still flagged. "
+                    "Branches named <code>lab/shadow-*</code> run the Action with <code>mode: shadow</code>: "
+                    "findings are commented and labeled, and the check stays green even when a hard gate "
+                    "blocks. The bot-author exemption for <code>pr-metadata</code> is checked locally only, "
+                    "because these PRs are opened by a person.")}
 {regression_section(regression_rows, "regression", "Regression checks for recent fixes",
                     "The bench workflow builds AIV from unreleased source, so these PRs exercise fixes before they "
                     "are released. Each one reproduces a false positive or false negative found while scoring real "

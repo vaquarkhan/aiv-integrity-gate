@@ -2509,5 +2509,127 @@
       "test-adequacy.weakened-test"
     ],
     "problems": []
+  },
+  {
+    "id": "calib-comment-only",
+    "gate": "test-adequacy",
+    "kind": "clean",
+    "source": "the Apache Iceberg 1-year review",
+    "title": "Clarify partition key comment",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/164",
+    "number": 164,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [],
+      "absent": [
+        "test-adequacy.missing-tests"
+      ]
+    },
+    "note": "a comment-only production change does not need a test (ignore_comment_only_changes)",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier"
+    ],
+    "problems": []
+  },
+  {
+    "id": "calib-code-no-test",
+    "gate": "test-adequacy",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year review",
+    "title": "Use zero-padded partition month",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/165",
+    "number": 165,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite"
+    ],
+    "expected": {
+      "verdict": "pass",
+      "rules": [
+        "test-adequacy.missing-tests"
+      ],
+      "absent": []
+    },
+    "note": "control: the same file with a code change and no test is still flagged (advisory)",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.missing-tests"
+    ],
+    "problems": []
+  },
+  {
+    "id": "shadow-hard-block",
+    "gate": "invariant",
+    "kind": "trigger",
+    "source": "the Apache Iceberg 1-year review",
+    "title": "Add daily partition key helper",
+    "url": "https://github.com/vaquarkhan/aiv-airflow-bench/pull/166",
+    "number": 166,
+    "check": "SUCCESS",
+    "labels": [
+      "aiv:review-lite",
+      "aiv:slop-signals"
+    ],
+    "expected": {
+      "verdict": "block",
+      "rules": [
+        "invariant.ai-edit-artifact"
+      ],
+      "absent": []
+    },
+    "note": "shadow mode: the invariant gate blocks in the report, the check stays green",
+    "copilot": {
+      "reviewed": false,
+      "states": [],
+      "summary": "",
+      "comments": []
+    },
+    "blocking": [
+      "invariant"
+    ],
+    "advisory": [
+      "test-adequacy",
+      "review-effort",
+      "change-category"
+    ],
+    "rules": [
+      "change-category.source-change",
+      "invariant.ai-edit-artifact",
+      "review-effort.fast-track",
+      "review-routing.tier",
+      "test-adequacy.missing-tests"
+    ],
+    "problems": []
   }
 ]
