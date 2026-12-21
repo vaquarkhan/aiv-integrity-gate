@@ -35,7 +35,7 @@ PROOF_JSON = HERE / "results" / "proof.json"
 PER_PR_CSV = HERE / "results" / "per_pr_verdicts.csv"
 PRE_FIX_ROWS = HERE / "results" / "rows.jsonl.pre-fix.bak"
 CALIBRATION_JSON = HERE / "results" / "calibration.json"
-CLI_LABEL = "aiv-cli 3.0.1 + calibration fixes from this run (unreleased)"
+CLI_LABEL = "aiv-cli 3.0.1 + calibration fixes from this run (shipped in 3.0.2)"
 CALIBRATION_FIXES = [
     ("syntax", "YAML with application tags (mkdocs <code>!ENV</code>, <code>!!python/name:</code>) reported as unparseable",
      "Compose YAML without constructing objects; any tag is accepted", "17398"),

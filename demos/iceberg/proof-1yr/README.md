@@ -47,7 +47,7 @@ add tests with no visible assertion in the test body (for example a no-throw smo
 
 ## Readiness labels: replay with the 3.0.2 defaults
 
-The Summary tab has a replay table. With the unreleased 3.0.2 defaults:
+The Summary tab has a replay table. With the 3.0.2 defaults:
 
 - bot PRs skip `pr-metadata`, so `aiv:needs-intent` on bots drops from 453 of 453 to 18 (those 18 come from repository change-policy rules);
 - a production file whose diff only changes comments no longer needs a test.
@@ -57,7 +57,7 @@ in the repository. The replay looks up tests in the repository tree at each PR's
 375 of the 1,794 PRs flagged for `missing-tests` would not be. Most remaining `aiv:needs-intent` on human PRs comes from the
 repository change-policy rule that asks for a verification note.
 
-The run used `aiv-cli` 3.0.1 plus these fixes, built from this repository. The fixes are not in a Maven Central release yet.
+The run used `aiv-cli` 3.0.1 plus these fixes, built from this repository. The fixes ship in 3.0.2 on Maven Central.
 
 ## Reproduce
 

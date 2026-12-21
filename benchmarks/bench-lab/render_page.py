@@ -277,7 +277,7 @@ def main():
                     "<code>test-adequacy</code>, so those PRs get no <code>aiv:advisory</code> label. "
                     "<code>build-smell.ci-weakened</code> does label. #163 is labeled because ruff flagged import "
                     "order (<code>I001</code>) in the scenario file, not because of the new rule.")}
-{regression_section(calibration_rows, "calibration", "Calibration round: unreleased 3.0.2 defaults",
+{regression_section(calibration_rows, "calibration", "Calibration round: 3.0.2 defaults",
                     "Fixes from the Apache Iceberg 1-year review. A production file whose diff only changes "
                     "comments needs no test; the same file with a code change and no test is still flagged. "
                     "Branches named <code>lab/shadow-*</code> run the Action with <code>mode: shadow</code>: "
@@ -285,7 +285,7 @@ def main():
                     "blocks. The bot-author exemption for <code>pr-metadata</code> is checked locally only, "
                     "because these PRs are opened by a person.")}
 {regression_section(regression_rows, "regression", "Regression checks for recent fixes",
-                    "The bench workflow builds AIV from unreleased source, so these PRs exercise fixes before they "
+                    "The bench workflow built AIV from source before the 3.0.2 release, so these PRs exercised fixes before they "
                     "are released. Each one reproduces a false positive or false negative found while scoring real "
                     "Apache Iceberg and Airflow pull requests.")}
 <h2>Notes</h2>

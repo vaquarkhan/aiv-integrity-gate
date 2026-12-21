@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generated_at": "2026-12-20T07:03:58Z",
   "tag": "VERIFIED",
-  "cli": "aiv-cli 3.0.1 + calibration fixes (unreleased)",
+  "cli": "aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2)",
   "cli_note": "Files the calibration fixes cannot change keep their aiv-cli 3.0.0 result.",
   "before_fixes_3_0_0": {
     "blocked": 96,

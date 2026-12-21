@@ -22,10 +22,14 @@ jobs:
       - name: Download AIV CLI (Maven Central)
         run: |
           curl -fsSL -o aiv-cli.jar \
-            "https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.1/aiv-cli-3.0.1.jar"
+            "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.2/aiv-cli-3.0.2.jar"
 
       - name: Run AIV
         id: aiv
+        env:
+          AIV_PR_TITLE: ${{ github.event.pull_request.title }}
+          AIV_PR_BODY: ${{ github.event.pull_request.body }}
+          AIV_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -o pipefail
           java -jar aiv-cli.jar \

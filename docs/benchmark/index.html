@@ -48,7 +48,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 <main>
 
 <h1>23-gate benchmarks: Iceberg and Airflow</h1>
-<p class="lede">Every run below executes all 23 deterministic gates with aiv-cli 3.0.1 + calibration fixes (unreleased). Both Apache Iceberg (1-year PR history) and the Apache Airflow / multi-project stored-patch corpus are published with full per-PR receipts.</p>
+<p class="lede">Every run below executes all 23 deterministic gates with aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2). Both Apache Iceberg (1-year PR history) and the Apache Airflow / multi-project stored-patch corpus are published with full per-PR receipts.</p>
 <table>
 <thead><tr><th>Benchmark</th><th class="num">Scored</th><th class="num">Blocked</th><th class="num">Passed</th><th class="num">Unscored</th><th class="num">Errors</th><th>Report and data</th></tr></thead>
 <tbody>
@@ -84,7 +84,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 <p>To see the labels, checks and findings comments on real pull requests, open the <a href="../bench-lab/index.html">bench lab</a>: one trigger PR and one clean PR per gate on a public repository.</p>
 
 <h2>Stored-patch 23-gate run (2,098 files)</h2>
-<p class="lede">aiv-cli 3.0.1 + calibration fixes (unreleased) scored every stored patch file: 2,098 files, 2,080 unique pull requests. 1,219 of the files are Apache Airflow. 879 are from other projects.</p>
+<p class="lede">aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2) scored every stored patch file: 2,098 files, 2,080 unique pull requests. 1,219 of the files are Apache Airflow. 879 are from other projects.</p>
 <div class="kpis">
 <div class="kpi"><div class="num">2,098</div><div class="lbl">files AIV executed</div></div>
 <div class="kpi orange"><div class="num">71</div><div class="lbl">blocked by a hard finding</div></div>
@@ -105,7 +105,7 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 <thead><tr><th></th><th class="num">Blocked</th><th class="num">Passed</th><th class="num">Unscored</th><th class="num">Errors</th></tr></thead>
 <tbody>
 <tr><td>aiv-cli 3.0.0</td><td class="num">96</td><td class="num">1,776</td><td class="num">181</td><td class="num">45</td></tr>
-<tr><td>aiv-cli 3.0.1 + calibration fixes (unreleased)</td><td class="num">71</td><td class="num">1,801</td><td class="num">181</td><td class="num">45</td></tr>
+<tr><td>aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2)</td><td class="num">71</td><td class="num">1,801</td><td class="num">181</td><td class="num">45</td></tr>
 </tbody>
 </table>
 <p class="muted">28 files changed verdict or blocking rules. Click a PR to check it.</p>
@@ -215,6 +215,6 @@ svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1
 </table>
 
 </main>
-<footer class="site">Measured with aiv-cli 3.0.1 + calibration fixes (unreleased); files the fixes cannot change keep their aiv-cli 3.0.0 result. Rows: benchmarks/industry-e2e/results-full-23-fixed/rows.jsonl (3.0.0 rows: results-full-23). Policy enables all 23 gates. Hard findings are syntax, invariant, dependency, assertion-free tests, and security. The other gates are advisory. jev was enabled and skipped because TYPESAFE_API_KEY was not set. The 15,575-row index was not executed, because those records have no patch.</footer>
+<footer class="site">Measured with aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2); files the fixes cannot change keep their aiv-cli 3.0.0 result. Rows: benchmarks/industry-e2e/results-full-23-fixed/rows.jsonl (3.0.0 rows: results-full-23). Policy enables all 23 gates. Hard findings are syntax, invariant, dependency, assertion-free tests, and security. The other gates are advisory. jev was enabled and skipped because TYPESAFE_API_KEY was not set. The 15,575-row index was not executed, because those records have no patch.</footer>
 </body>
 </html>

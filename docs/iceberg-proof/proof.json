@@ -1,5 +1,5 @@
 {
-  "cli": "aiv-cli 3.0.1 + calibration fixes from this run (unreleased)",
+  "cli": "aiv-cli 3.0.1 + calibration fixes from this run (shipped in 3.0.2)",
   "calibration": {
     "before": {
       "blocked": 85,

@@ -20,7 +20,7 @@ OUT = ROOT / "docs" / "benchmark"
 RECEIPT = ROOT / "docs" / "data" / "full-stored-patch-latest.json"
 BEFORE_RECEIPT = ROOT / "docs" / "data" / "full-stored-patch-3.0.0.json"
 PRIOR_RECEIPT = ROOT / "docs" / "data" / "full-stored-patch-2026-10-24.json"
-CLI = "aiv-cli 3.0.1 + calibration fixes (unreleased)"
+CLI = "aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2)"
 EXPECTED = 2098
 
 LABELS = {
