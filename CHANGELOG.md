@@ -4,6 +4,10 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### User-facing
+
+- **`dependency`:** relative Python imports (`from . import x`, `from .. import Self`, `from .pkg import y`) are treated as first-party code. Before this, `from .. import Self` stopped the run with exit code 2 (`Index 0 out of bounds`), and `from .pkg import y` was checked as an empty module name.
+
 ### Docs
 
 - **Apache Airflow 6-month report:** every `apache/airflow` PR created 2026-06-19 to 2026-12-19 (9,375 processed), scored with all 23 gates. Published at `docs/airflow-proof/` and `demos/airflow/proof-6mo/`, and linked from the benchmark, demos and start pages. The README there lists what has not been reviewed: no calibration pass yet, 271 PRs with a changed file over 2 MiB, 63 timeouts, and 2 crashes in the `dependency` gate.

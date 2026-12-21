@@ -135,7 +135,10 @@ public final class DependencyGate implements QualityGate {
             lineNum++;
             Matcher m = PY_IMPORT.matcher(line);
             if (!m.find()) continue;
-            String mod = m.group(1).split("\\.")[0];
+            String target = m.group(1);
+            // A relative import ("from . import x", "from ..pkg import y") always names first-party code.
+            if (target.startsWith(".")) continue;
+            String mod = target.split("\\.")[0];
             if (mod.equals("__future__") || mod.startsWith("_")) continue;
             if (PYTHON_STDLIB.contains(mod) || firstParty.contains(mod)) continue;
             String modNorm = mod.replace("_", "-");
