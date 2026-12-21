@@ -1,0 +1,87 @@
+# Publishes ghcr.io/<owner>/aiv-cli:<version> for an existing GitHub Release.
+# The image is built from the JAR already attached to that release, after checking it against
+# the attached .sha256, so the image and the release asset are the same bytes.
+# Use it when "Release (GitHub)" created the release but the image push did not complete.
+#
+# The repository needs Write access to the aiv-cli package (Package settings > Manage Actions access).
+#
+name: Publish image (GHCR)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Existing release version (no v prefix), e.g. 3.0.2'
+        required: true
+        type: string
+      tag_latest:
+        description: 'Also move the latest tag to this version'
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: publish-image-${{ github.event.inputs.release_version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: refs/tags/v${{ github.event.inputs.release_version }}
+
+      - name: Download and check the released JAR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ github.event.inputs.release_version }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
+            echo "::error::release_version must be a semantic version without a v prefix"
+            exit 1
+          }
+          JAR="aiv-cli-${RELEASE_VERSION}.jar"
+          mkdir -p docker-context
+          gh release download "v${RELEASE_VERSION}" --repo "${{ github.repository }}" \
+            --pattern "$JAR" --pattern "$JAR.sha256" --dir docker-context
+          (cd docker-context && sha256sum -c "$JAR.sha256")
+          mv "docker-context/$JAR" docker-context/aiv-cli.jar
+
+      - name: Build, smoke-test and push the container image
+        id: image
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ github.event.inputs.release_version }}
+          TAG_LATEST: ${{ github.event.inputs.tag_latest }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/aiv-cli"
+          docker build -f docker/Dockerfile.release -t "$IMAGE:$RELEASE_VERSION" docker-context
+          docker run --rm "$IMAGE:$RELEASE_VERSION" --version | grep -qx "aiv-cli $RELEASE_VERSION"
+          docker run --rm "$IMAGE:$RELEASE_VERSION" verify --capabilities
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$RELEASE_VERSION"
+          if [ "$TAG_LATEST" = "true" ]; then
+            docker tag "$IMAGE:$RELEASE_VERSION" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          fi
+          DIGEST="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$RELEASE_VERSION")"
+          echo "name=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "digest=${DIGEST#*@}" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance for the container image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true

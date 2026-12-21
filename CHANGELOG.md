@@ -4,6 +4,11 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### Maintainer-facing
+
+- **Release:** new manual workflow `publish-image.yml` publishes `ghcr.io/vaquarkhan/aiv-cli:<version>` for an existing release from the JAR attached to it (checked against the attached `.sha256`). The 3.0.2 release run created the GitHub Release and JAR attestation, but GHCR denied the image push.
+- **Maven Central:** `central-publishing-maven-plugin` 0.6.0 to 0.12.0. 0.6.0 uploaded and published 3.0.2, then failed the run because it could not read the `warnings` field in the Central Portal status reply.
+
 ## 3.0.2
 
 ### User-facing

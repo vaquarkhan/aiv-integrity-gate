@@ -38,6 +38,8 @@ docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:<version> --diff
 
 The attestation proves which workflow and commit built the artifact. It does not prove who reviewed the code. The Maven Central JAR is built by a separate workflow; compare it with the `.sha256` on the GitHub Release before treating the two as the same bytes.
 
+If a release exists but its image was not pushed, run `.github/workflows/publish-image.yml` (Actions, "Publish image (GHCR)") with the release version. It downloads the JAR attached to that release, checks it against the attached `.sha256`, then builds, smoke-tests, pushes and attests the image. The repository needs Write access to the `aiv-cli` package under Package settings, Manage Actions access.
+
 ### Build tag v3.0.2
 
 ```bash
