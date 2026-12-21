@@ -1,10 +1,10 @@
 # Run the AIV Iceberg demo on Windows PowerShell.
 #   .\run-demo.ps1              # uses the jar built at aiv-cli/target
-#   .\run-demo.ps1 -Jar C:\path\to\aiv-cli-3.0.2.jar
+#   .\run-demo.ps1 -Jar C:\path\to\aiv-cli-3.0.3.jar
 param([string]$Jar = $env:AIV_JAR)
 
 if (-not $Jar) {
-  $Jar = Resolve-Path (Join-Path $PSScriptRoot "..\..\aiv-cli\target\aiv-cli-3.0.2.jar") -ErrorAction SilentlyContinue
+  $Jar = Resolve-Path (Join-Path $PSScriptRoot "..\..\aiv-cli\target\aiv-cli-3.0.3.jar") -ErrorAction SilentlyContinue
 }
 if (-not $Jar -or -not (Test-Path $Jar)) {
   Write-Error "AIV jar not found. Build it first: mvn -pl aiv-cli -am package -DskipTests, or pass -Jar <path>."

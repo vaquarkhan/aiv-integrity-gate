@@ -85,7 +85,7 @@ Build the current source jar so this walkthrough includes schema-v2 verify, immu
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.2.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.3.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
@@ -228,10 +228,10 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with: { fetch-depth: 0 }
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.2
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.3
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: 3.0.2
+          aiv-version: 3.0.3
           label-deterministic-findings: 'true'
           comment-deterministic-findings: 'true'
 ```
@@ -244,7 +244,7 @@ When selected findings exist, the PR receives the `aiv:findings` label and one c
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.2
+    rev: v3.0.3
     hooks:
       - id: aiv-gate
 ```

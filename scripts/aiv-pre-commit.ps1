@@ -10,7 +10,7 @@ if ($env:AIV_WORKSPACE) {
     Set-Location (Get-Location)
 }
 
-$Version = if ($env:AIV_VERSION) { $env:AIV_VERSION } else { "3.0.2" }
+$Version = if ($env:AIV_VERSION) { $env:AIV_VERSION } else { "3.0.3" }
 $Jar = $env:AIV_CLI_JAR
 if (-not $Jar) {
     if (Test-Path ".\aiv-cli.jar") {

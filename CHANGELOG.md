@@ -4,7 +4,11 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+## 3.0.3
+
 ### User-facing
+
+- **Maven Central:** this release is `io.github.vaquarkhan:aiv-cli:3.0.3`. The Action tag is `v3.0.3` with `aiv-version: 3.0.3`, and the container image is `ghcr.io/vaquarkhan/aiv-cli:3.0.3`.
 
 - **`dependency`:** relative Python imports (`from . import x`, `from .. import Self`, `from .pkg import y`) are treated as first-party code. Before this, `from .. import Self` stopped the run with exit code 2 (`Index 0 out of bounds`), and `from .pkg import y` was checked as an empty module name.
 
@@ -14,7 +18,7 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ### Maintainer-facing
 
-- **Release:** new manual workflow `publish-image.yml` publishes `ghcr.io/vaquarkhan/aiv-cli:<version>` for an existing release from the JAR attached to it (checked against the attached `.sha256`). The 3.0.2 release run created the GitHub Release and JAR attestation, but GHCR denied the image push.
+- **Release:** new manual workflow `publish-image.yml` publishes `ghcr.io/vaquarkhan/aiv-cli:<version>` for an existing release from the JAR attached to it (checked against the attached `.sha256`). The 3.0.2 release run created the GitHub Release and JAR attestation, but GHCR denied the image push; `ghcr.io/vaquarkhan/aiv-cli:3.0.2` was then published with this workflow.
 - **Maven Central:** `central-publishing-maven-plugin` 0.6.0 to 0.12.0. 0.6.0 uploaded and published 3.0.2, then failed the run because it could not read the `warnings` field in the Central Portal status reply.
 - **Benchmark scripts:** `benchmarks/iceberg-1yr` scripts take `AIV_BENCH_*` environment variables for other repositories, rescore only error rows with `AIV_BENCH_RESCORE=error`, keep the last `ERROR` line as the error reason, split the per-PR CSV into parts under 2 MiB, and pack the report's row data so the HTML stays under 2 MiB.
 
