@@ -34,7 +34,7 @@ final class AssertionScanner {
             "(?i)(assert|expect|verify|should|raises|throws|\\bfail\\s*\\(|(?-i:\\.Snapshot\\w*\\s*\\()|rejects|resolves"
                     + "|\\bto[A-Z]\\w*\\s*\\(|\\bcheck\\w*\\s*\\(|\\bok\\s*\\(|\\bequal\\w*\\s*\\(|\\bstrictEqual"
                     + "|\\bdeepEqual|\\bmatch\\w*\\s*\\(|\\bapprove\\w*\\s*\\(|\\bpanic\\s*\\(|\\bt\\.(error|fatal)\\w*\\s*\\("
-                    + "|validate\\w*\\s*\\()");
+                    + "|validate\\w*\\s*\\(|does_not_raise|doesNotThrow|must not (?:raise|throw)|no exception|\\.wait\\s*\\()");
 
     private static final Pattern JAVA_TEST_ANNOTATION = Pattern.compile(
             "^\\s*@(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\\b");

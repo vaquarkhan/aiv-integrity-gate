@@ -4,6 +4,11 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### User-facing
+
+- **Blocking policy (defaults & presets):** `test-adequacy` and `design` are now advisory (`severity: warn`) by default in zero-config runs and in the `agent-paste-strict` and `java-ci` presets. Only objective, near-zero-FP gates (`syntax`, `invariant`, `dependency`, `package-existence`, `security`) block by default.
+- **`test-adequacy`:** `assertion-free-test` now recognizes explicit "does-not-raise" test idioms (`does_not_raise`, `doesNotThrow`, `# must not raise` / `must not throw`, `no exception`, and waiter `.wait(` calls).
+
 ## 3.0.3
 
 ### User-facing

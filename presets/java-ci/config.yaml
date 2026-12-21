@@ -8,8 +8,9 @@ gates:
   - { id: dependency, enabled: true }
   - id: design
     enabled: true
+    severity: warn
     config: { rules_path: .aiv/design-rules.yaml }
-  - { id: test-adequacy, enabled: true }
+  - { id: test-adequacy, enabled: true, severity: warn }
   - { id: package-existence, enabled: false }
   - { id: security, enabled: false }
   - { id: density, enabled: true, severity: warn }
