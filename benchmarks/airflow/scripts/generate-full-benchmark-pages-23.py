@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -243,6 +244,41 @@ def gate_stats(rows: list[dict]) -> list[dict]:
     return stats
 
 
+def explain_change(a: dict, b: dict) -> str:
+    before_rules = set(a.get("blocking_rules") or [])
+    if b.get("verdict") == "BLOCK":
+        return (
+            "Still blocks after the fixes: the added test has no explicit assertion "
+            "(a waiter or idempotency 'must not raise' smoke test). "
+            "This is a policy disagreement, not a misread: the maintainer accepted a test that cannot fail. "
+            "Open PR #33 proposes making this rule advisory by default."
+        )
+    if "invariant.placeholder" in before_rules:
+        return (
+            "The flagged file only had lines deleted in this PR (0 added lines), so the placeholder text "
+            "was already in the repository. Since 3.0.2, a file with no added lines is not scanned for placeholders."
+        )
+    extra = (" The missing-tests finding also cleared in the rescore."
+             if "test-adequacy.missing-tests" in before_rules else "")
+    message = next((g.get("message") or "" for g in a.get("gates") or [] if g.get("id") == "test-adequacy"), "")
+    flagged = re.search(r"verification: '([^']*)'", message)
+    signature = flagged.group(1) if flagged else ""
+    if "test_template_fields" in signature:
+        return (
+            "The flagged test_template_fields test calls validate_template_fields(...), Airflow's shared "
+            "checker. 3.0.0 did not count that call as verification; 3.0.2 counts validate*() calls." + extra
+        )
+    if signature.startswith(("void ", "public ", "protected ")):
+        return (
+            "The test calls a helper in the same file that asserts. 3.0.0 only looked inside the test body; "
+            "3.0.2 follows same-file helper calls." + extra
+        )
+    return (
+        f"3.0.0 read a line of a multi-line annotation ('{signature}') as the test signature, so it looked "
+        "at the wrong body. 3.0.2 skips annotation continuation lines." + extra
+    )
+
+
 def main() -> None:
     rows = load_jsonl(FULL)
     if len(rows) != EXPECTED:
@@ -259,10 +295,12 @@ def main() -> None:
         if r["id"] in before and (before[r["id"]].get("verdict"), sorted(before[r["id"]].get("blocking_rules") or []))
         != (r.get("verdict"), sorted(r.get("blocking_rules") or []))
     ]
+
     changed_rows = "".join(
         f"<tr><td>{esc(a.get('bench'))}</td><td><a href=\"{esc(a.get('url') or '')}\">{esc(a.get('pr'))}</a></td>"
         f"<td>{esc(a.get('verdict'))}: {esc(', '.join(rule_label(x) for x in dict.fromkeys(a.get('blocking_rules') or [])))}</td>"
-        f"<td>{esc(b.get('verdict'))}{(': ' + esc(', '.join(rule_label(x) for x in dict.fromkeys(b.get('blocking_rules') or [])))) if b.get('blocking_rules') else ''}</td></tr>"
+        f"<td>{esc(b.get('verdict'))}{(': ' + esc(', '.join(rule_label(x) for x in dict.fromkeys(b.get('blocking_rules') or [])))) if b.get('blocking_rules') else ''}</td>"
+        f"<td>{esc(explain_change(a, b))}</td></tr>"
         for a, b in changed
     )
     for r in rows:
@@ -404,7 +442,7 @@ def main() -> None:
 </table>
 <p class="muted">{len(changed)} files changed verdict or blocking rules. Click a PR to check it.</p>
 <table>
-<thead><tr><th>Folder</th><th>PR</th><th>aiv-cli 3.0.0</th><th>After fixes</th></tr></thead>
+<thead><tr><th>Folder</th><th>PR</th><th>aiv-cli 3.0.0</th><th>After fixes</th><th>Why it blocked and why it changed</th></tr></thead>
 <tbody>{changed_rows}</tbody>
 </table>
 <h2>Airflow stored patches</h2>
