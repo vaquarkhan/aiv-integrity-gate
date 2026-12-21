@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import html
+import io
 import json
 import os
 import re
@@ -35,7 +36,9 @@ PROOF_JSON = HERE / "results" / "proof.json"
 PER_PR_CSV = HERE / "results" / "per_pr_verdicts.csv"
 PRE_FIX_ROWS = HERE / "results" / "rows.jsonl.pre-fix.bak"
 CALIBRATION_JSON = HERE / "results" / "calibration.json"
-CLI_LABEL = "aiv-cli 3.0.1 + calibration fixes from this run (shipped in 3.0.2)"
+CLI_LABEL = os.environ.get("AIV_BENCH_CLI_LABEL") or "aiv-cli 3.0.1 + calibration fixes from this run (shipped in 3.0.2)"
+# AIV refuses changed files over 2 MiB, so a larger CSV is published as numbered parts.
+CSV_PART_LIMIT = 1_900_000
 CALIBRATION_FIXES = [
     ("syntax", "YAML with application tags (mkdocs <code>!ENV</code>, <code>!!python/name:</code>) reported as unparseable",
      "Compose YAML without constructing objects; any tag is accepted", "17398"),
@@ -363,12 +366,68 @@ REASON_TEXT = {
     "no_text_patch": "GitHub returned no text patch (binary files or a diff too large for the API)",
     "timeout": "The run exceeded the harness limit of 120 seconds per PR on a shared machine",
     "cli_rc_2": "aiv-cli stopped with exit code 2: doc-integrity read a Markdown link that is not a valid Windows path "
-                "(fixed in 3.0.2; these PRs score after the fix)",
+                "(fixed in 3.0.2)",
+    "cli_rc_3": "aiv-cli stopped with exit code 3 (a Git error while reading the rebuilt change)",
+    "file_over_2mib": "A changed file is larger than the 2 MiB that aiv-cli reads per file (for example a regenerated "
+                      "uv.lock). aiv-cli stops with exit code 3 instead of skipping the file",
+    "relative_import_crash": "aiv-cli stopped with exit code 2: the dependency gate crashed on a relative Python "
+                             "import such as `from .. import Self` (fix in "
+                             "https://github.com/vaquarkhan/aiv-integrity-gate/pull/30)",
 }
 
 
 def reason_key(reason: str) -> str:
+    if "File exceeds 2097152 bytes" in (reason or ""):
+        return "file_over_2mib"
+    if "Index 0 out of bounds" in (reason or ""):
+        return "relative_import_crash"
     return re.sub(r"\(.*$", "", (reason or "unknown").split(":", 1)[0])
+
+
+def write_csv_parts(text: str) -> list[str]:
+    """Write per_pr_verdicts.csv, or numbered parts with the same header when it is over CSV_PART_LIMIT."""
+    out_dir = PER_PR_CSV.parent
+    for old in out_dir.glob(PER_PR_CSV.stem + "-*.csv"):
+        old.unlink()
+    if len(text.encode("utf-8")) <= CSV_PART_LIMIT:
+        PER_PR_CSV.write_text(text, encoding="utf-8", newline="")
+        return [PER_PR_CSV.name]
+    PER_PR_CSV.unlink(missing_ok=True)
+    header, *lines = text.splitlines(keepends=True)
+    parts: list[list[str]] = [[]]
+    size = len(header.encode("utf-8"))
+    for line in lines:
+        n = len(line.encode("utf-8"))
+        if parts[-1] and size + n > CSV_PART_LIMIT:
+            parts.append([])
+            size = len(header.encode("utf-8"))
+        parts[-1].append(line)
+        size += n
+    names = []
+    for i, chunk in enumerate(parts, 1):
+        name = f"{PER_PR_CSV.stem}-{i}.csv"
+        (out_dir / name).write_text(header + "".join(chunk), encoding="utf-8", newline="")
+        names.append(name)
+    return names
+
+
+def pack_client_rows(client_rows: list[dict]) -> tuple[str, str]:
+    """Each repeated string (status, bucket, label, rule, finding, author) is stored once and referenced by index."""
+    table: dict[str, int] = {}
+
+    def ix(s: str) -> int:
+        return table.setdefault(s or "", len(table))
+
+    packed = [[
+        r["n"], ix(r["o"]), ix(r["s"]), ix(r["a"]), 1 if r["bot"] else 0, ix(r["b"]),
+        [ix(x) for x in r["l"]], [ix(x) for x in r["br"]], [ix(x) for x in r["ar"]], [ix(x) for x in r["f"]],
+        ix(r["v"]), r["t"],
+    ] for r in client_rows]
+
+    def js(v) -> str:
+        return json.dumps(v, separators=(",", ":")).replace("</", "<\\/")
+
+    return js(list(table)), js(packed)
 
 
 def exempt_author(author: str) -> bool:
@@ -482,8 +541,8 @@ def main() -> int:
     wf_samples = defaultdict(list)
     client_rows = []
 
-    with PER_PR_CSV.open("w", encoding="utf-8", newline="") as cf:
-        w = csv.writer(cf)
+    with io.StringIO(newline="") as csv_buf:
+        w = csv.writer(csv_buf)
         w.writerow([
             "pr_number", "html_url", "outcome", "status", "author", "author_association", "is_bot",
             "waterfall_bucket", "aiv_labels", "blocking_rules", "advisory_rules", "title",
@@ -535,6 +594,10 @@ def main() -> int:
                 "v": validation,
                 "t": (r.get("title") or "")[:120],
             })
+        csv_names = write_csv_parts(csv_buf.getvalue())
+    csv_links = ", ".join(f'<a href="{n}">{n}</a>' for n in csv_names)
+    data_links = f'<a href="proof.json">proof.json</a>, {csv_links}' + (
+        ', <a href="calibration.json">calibration.json</a>' if CALIBRATION_JSON.is_file() else "")
 
     hard_rules = Counter()
     hard_by_outcome = defaultdict(Counter)
@@ -619,7 +682,7 @@ def main() -> int:
         f"- **Tool:** `{CLI_LABEL}` (23-gate policy `benchmarks/industry-e2e/policy-23`, deterministic offline, zero LLM calls)",
         f"- **Corpus:** `{REPO}` PRs created `{window_from}` to `{window_to}` ({len(index_list):,} in window, {len(rows):,} processed: {len(human_rows):,} human, {len(bot_rows):,} automated bot)",
         f"- **Interactive report (click any PR to check it on GitHub):** {PAGES_URL}",
-        "- **Full per-PR CSV:** `per_pr_verdicts.csv` (next to this file)",
+        "- **Full per-PR CSV:** " + ", ".join(f"`{n}`" for n in csv_names) + " (next to this file)",
         "",
         "## 1. Executive Summary (Human PRs, Bots Isolated)",
         "",
@@ -819,7 +882,7 @@ def main() -> int:
     <table><thead><tr><th>Area</th><th>False positive</th><th>Fix</th><th>Example PR</th></tr></thead><tbody>{fix_rows}</tbody></table>
     <p class="muted">PRs whose verdict changed ({len(changed)}; hover for before and after): {changed_links}</p>"""
 
-    data_json = json.dumps(client_rows, separators=(",", ":"))
+    strings_json, packed_json = pack_client_rows(client_rows)
     REPORT_HTML.write_text(
         f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{REPORT_TITLE}</title>
 <style>
@@ -856,7 +919,7 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
 </style></head><body>
 <header>
   <h1>{REPORT_TITLE}</h1>
-  <div class="sub">{CLI_LABEL} · 23-gate deterministic offline run (zero LLM calls) · <b>{len(rows):,} of {len(index_list):,} PRs in the window processed</b> ({len(human_rows):,} human, {len(bot_rows):,} bot) · built {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} · <span id="live"></span> · Click any #PR to verify on GitHub · Data: <a href="proof.json">proof.json</a>, <a href="per_pr_verdicts.csv">per_pr_verdicts.csv</a>, <a href="calibration.json">calibration.json</a></div>
+  <div class="sub">{CLI_LABEL} · 23-gate deterministic offline run (zero LLM calls) · <b>{len(rows):,} of {len(index_list):,} PRs in the window processed</b> ({len(human_rows):,} human, {len(bot_rows):,} bot) · built {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} · <span id="live"></span> · Click any #PR to verify on GitHub · Data: {data_links}</div>
   <div class="bar" style="height:6px;background:#21262d;border-radius:3px;margin-top:8px"><div style="height:100%;width:{(100.0 * len(rows) / len(index_list)) if index_list else 0:.1f}%;background:#3fb950;border-radius:3px"></div></div>
 </header>
 <nav class="tabs" id="tabs">
@@ -918,7 +981,7 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
     <h2>Readiness Labels (Human Scored PRs)</h2>
     <table><thead><tr><th>AIV Label</th><th>Merged</th><th>Closed unmerged</th><th>Open</th></tr></thead><tbody>{ready_html_rows}</tbody></table>
     <h2>Why Some PRs Were Not Scored</h2>
-    <p class="muted">Every PR in the window is a row. A row is unscored when the harness could not rebuild the change, and an error when the run did not finish. Each row keeps its reason in <a href="per_pr_verdicts.csv">per_pr_verdicts.csv</a> and the All PRs Explorer.</p>
+    <p class="muted">Every PR in the window is a row. A row is unscored when the harness could not rebuild the change, and an error when the run did not finish. Each row keeps its reason in {csv_links} and the All PRs Explorer.</p>
     <table><thead><tr><th>Reason</th><th>Meaning</th><th>PRs</th><th>Sample PRs</th></tr></thead><tbody>{unscored_html or '<tr><td colspan="4" class="muted">None</td></tr>'}</tbody></table>
     <h2>Bulk External Authors (5+ Scored PRs)</h2>
     <table><thead><tr><th>Author</th><th>Scored PRs</th><th>Merged</th><th>Closed unmerged</th><th>Blocked</th><th>Review-ready</th></tr></thead><tbody>{bulk_html_rows or '<tr><td colspan="6" class="muted">None yet</td></tr>'}</tbody></table>
@@ -944,7 +1007,11 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
   <section class="panel" id="p-all"><div class="controls"><input id="q-all" placeholder="Search PR #, title, author, label, rule..."><select id="o-all"><option value="">All outcomes</option><option value="merged">merged</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option></select><select id="s-all"><option value="">All statuses</option><option value="blocked">blocked</option><option value="passed">passed</option><option value="unscored">unscored</option><option value="error">error</option></select></div><div id="t-all"></div></section>
 </main>
 <script>
-const DATA = {data_json};
+const S = {strings_json};
+const PR_URL = {json.dumps(f"https://github.com/{REPO}/pull/")};
+const DATA = {packed_json}.map(x => ({{n: x[0], u: PR_URL + x[0], o: S[x[1]], s: S[x[2]], a: S[x[3]], bot: x[4] === 1,
+  b: S[x[5]], l: x[6].map(i => S[i]), br: x[7].map(i => S[i]), ar: x[8].map(i => S[i]), f: x[9].map(i => S[i]),
+  v: S[x[10]], t: x[11]}}));
 const esc = s => String(s||'').replace(/[&<>"]/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
 const pill = l => '<span class="pill '+(l==='aiv:needs-fix'?'fix':l==='aiv:review-ready'?'ready':l.startsWith('aiv:needs-')?'warn':'')+'">'+esc(l)+'</span>';
 
@@ -1022,7 +1089,7 @@ for (const k of ['blocked','tests','intent','smells','ready','all']) {{
 </script></body></html>""",
         encoding="utf-8",
     )
-    print(f"Wrote {REPORT_MD}, {REPORT_HTML}, {PROOF_JSON}, and {PER_PR_CSV}")
+    print(f"Wrote {REPORT_MD}, {REPORT_HTML}, {PROOF_JSON}, and {', '.join(csv_names)}")
     return 0
 
 
