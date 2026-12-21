@@ -319,7 +319,6 @@ Start at the [documentation site](https://vaquarkhan.github.io/aiv-integrity-gat
 | [Article](docs/blog/AIV-VERIFIABLE-CHANGE.md) | Long-form verification-gap and architecture narrative |
 | [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md) | Build and contribute |
 | [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md) | Audit log, report, proposal checks |
-| [Detailed sales deck](docs/deck/AIV-Integrity-Gate-Sales-Deck.pptx) | Presenter-led problem, gates, trust, integration, and pilot pitch |
 | [Adversarial product review](docs/ADVERSARIAL-PRODUCT-REVIEW.md) | Hardening ledger and Critical 0 / High 0 certification |
 
 ## Roadmap
