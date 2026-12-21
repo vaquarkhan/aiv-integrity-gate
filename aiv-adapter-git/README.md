@@ -19,7 +19,7 @@ It depends only on `aiv-api` plus SLF4J. It does not evaluate gates or publish r
 5. Capture raw unified diff, aggregate/per-file LOC, author email, good-signature status, and skip directive.
 6. Return warnings for binary, oversized, or bounded-output cases.
 
-Git subprocesses use a configurable timeout (default 120 seconds), temporary output files, a 64 MiB capture cap, and process-tree termination. Files above 2 MiB are skipped with a visible warning. Temporary files are cleaned with Windows-safe retries/fallback.
+Git subprocesses use a configurable timeout (default 120 seconds), temporary output files, a 64 MiB capture cap, and process-tree termination. A changed file above 2 MiB at the pinned head stops the run with a Git error (exit code 3) instead of being scanned partly or skipped, including a file that `exclude_paths` matches. Binary content is skipped with a visible warning. Temporary files are cleaned with Windows-safe retries/fallback.
 
 ```java
 Diff diff = new GitDiffProvider().getDiff(workspace, "origin/main", "HEAD");

@@ -17,6 +17,7 @@ Committed copy: [`demos/iceberg/proof-1yr/`](../../demos/iceberg/proof-1yr/)
 | `debug_pr.py` | Re-runs one PR and prints the exact findings with the source lines around them: `python debug_pr.py 18604 syntax.parse`. |
 | `dashboard.py` | Local live view while scoring (`http://127.0.0.1:8765/`). |
 | `results/rows.jsonl` | One line per PR: outcome, AIV status, blocking and advisory rules. |
+| `results/rows-rescored.jsonl` | PRs rescored after a fix; each line replaces the same PR in `rows.jsonl` when the report is built. `rows.jsonl` is over the 2 MiB file limit of AIV's own check, so it is not edited in place. |
 | `results/calibration.json` | Before/after verdicts for every PR changed by the calibration fixes. |
 
 ## Reproduce

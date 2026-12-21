@@ -25,6 +25,9 @@ PERIOD = os.environ.get("AIV_BENCH_PERIOD", "1-Year")
 PAGES_URL = "https://vaquarkhan.github.io/aiv-integrity-gate/" + os.environ.get("AIV_BENCH_PAGES_SLUG", "iceberg-proof") + "/"
 REPORT_TITLE = f"AIV Integrity Gate: {PROJECT} {PERIOD} Proof Report"
 ROWS = HERE / "results" / "rows.jsonl"
+# Rows rescored after a fix replace the matching PR in rows.jsonl. Kept separate because AIV refuses
+# changed files over 2 MiB, and rows.jsonl is larger than that.
+RESCORED_ROWS = HERE / "results" / "rows-rescored.jsonl"
 INDEX = HERE / "index.json"
 REPORT_MD = HERE / "results" / "report.md"
 REPORT_HTML = HERE / "results" / "report.html"
@@ -306,6 +309,15 @@ def med_hours(vals: list[float]) -> str:
     return f"{m:.1f}h ({m / 24.0:.1f}d)" if m >= 24 else f"{m:.1f}h"
 
 
+def load_rows() -> list[dict]:
+    rows = [json.loads(l) for l in ROWS.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if RESCORED_ROWS.is_file():
+        rescored = {int(r["number"]): r for r in
+                    (json.loads(l) for l in RESCORED_ROWS.read_text(encoding="utf-8").splitlines() if l.strip())}
+        rows = [rescored.get(int(r["number"]), r) for r in rows]
+    return rows
+
+
 def calibration() -> dict | None:
     """Before/after diff against the pre-fix run; persisted so the published proof does not need the backup."""
     if not PRE_FIX_ROWS.is_file():
@@ -318,7 +330,7 @@ def calibration() -> dict | None:
         }
 
     before = load(PRE_FIX_ROWS)
-    after = load(ROWS)
+    after = {int(r["number"]): r for r in load_rows()}
 
     def summary(rs) -> dict:
         human = [r for r in rs if not is_bot(r.get("author", ""))]
@@ -445,7 +457,7 @@ def replay_html(replay: dict | None) -> str:
 
 
 def main() -> int:
-    rows = [split_rules(json.loads(l)) for l in ROWS.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [split_rules(r) for r in load_rows()]
     index_list = json.loads(INDEX.read_text(encoding="utf-8")) if INDEX.is_file() else []
     meta_by_num = {int(p["number"]): p for p in index_list}
     created = sorted((p.get("created_at") or "")[:10] for p in index_list if p.get("created_at"))
