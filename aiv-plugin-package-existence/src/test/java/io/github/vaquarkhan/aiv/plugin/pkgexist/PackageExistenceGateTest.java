@@ -276,7 +276,8 @@ class PackageExistenceGateTest {
         server.start();
         try {
             String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
-            HttpRegistryClient c = new HttpRegistryClient(base, base, base, Duration.ofSeconds(5));
+            // The bound only stops a hang; a saturated CPU can delay the local server past a few seconds.
+            HttpRegistryClient c = new HttpRegistryClient(base, base, base, Duration.ofSeconds(60));
             assertEquals(Optional.of(true), c.exists("pypi", "requests"));
             assertEquals(Optional.of(false), c.exists("npm", "ghost-ui"));
             HttpRegistryClient nullTimeout = new HttpRegistryClient(base, base, base, (Duration) null);

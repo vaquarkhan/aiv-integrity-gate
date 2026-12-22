@@ -195,11 +195,12 @@ class JevGateTest {
         try {
             String base = "http://127.0.0.1:" + server.getAddress().getPort();
             GateResult r = new JevGate(JevGate::httpPost, Map.of("TYPESAFE_API_KEY", "secret")::get)
-                    .evaluate(ctx(Map.of("base_url", base, "timeout_seconds", 5), "diff text", Map.of()));
+                    .evaluate(ctx(Map.of("base_url", base, "timeout_seconds", 60), "diff text", Map.of()));
             assertFalse(r.isPassed());
             assertFalse(r.blocksCi());
             assertEquals("Bearer secret", auth.get());
-            JevGate.Response raw = JevGate.httpPost(base + "/v1/systemone", Map.of(), "{}", Duration.ofSeconds(5));
+            // Generous bounds: they only stop a hang, and a saturated CPU can delay the local server.
+            JevGate.Response raw = JevGate.httpPost(base + "/v1/systemone", Map.of(), "{}", Duration.ofSeconds(60));
             assertEquals(200, raw.status());
             assertTrue(raw.body().contains("\"echo\":2"));
         } finally {

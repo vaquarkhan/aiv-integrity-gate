@@ -171,7 +171,9 @@ class MarkupAndSourcesTest {
         });
         server.start();
         try {
-            Sources.Response r = Sources.defaultHttp(Duration.ofSeconds(5)).get("http://127.0.0.1:" + server.getAddress().getPort() + "/x");
+            // The bound only stops a hang; a loopback request normally answers in milliseconds, but a
+            // saturated CPU can delay the server's handler thread past a few seconds.
+            Sources.Response r = Sources.defaultHttp(Duration.ofSeconds(60)).get("http://127.0.0.1:" + server.getAddress().getPort() + "/x");
             assertEquals(200, r.status());
             assertEquals("{\"ok\":true}", r.body());
         } finally {
