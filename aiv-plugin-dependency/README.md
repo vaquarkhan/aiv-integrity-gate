@@ -12,7 +12,7 @@ Default-on hard gate. It is a local manifest consistency check and makes no regi
 2. Extract import roots from source text.
 3. Read Maven and Python dependency metadata from the source workspace.
 4. Add Java standard roots and Python standard-library names.
-5. Discover first-party Python names with a bounded walk: every `name.py` and every package directory (`__init__.py`) at any depth, plus the directories that hold the change's own `.py` files. Hidden directories, `venv`, `site-packages`, `dist-packages`, `node_modules` and `__pycache__` are skipped so installed packages never count as first-party.
+5. Discover first-party Python names with a bounded walk: every `name.py` and every package directory (`__init__.py`) at any depth, plus the directories that hold the change's own `.py` files. Hidden directories, `venv`, `site-packages`, `dist-packages`, `node_modules` and `__pycache__` are skipped so installed packages never count as first-party. The walk is bounded at 12 levels and 200,000 paths and runs only when the change touches a `.py` file.
 6. Apply configured approved roots.
 7. Return unresolved-import findings.
 

@@ -200,6 +200,10 @@ class DependencyGateTest {
         assertTrue(gate.loadPythonFirstPartyPackages(dir, 1).isEmpty());
         assertTrue(gate.loadPythonFirstPartyPackages(dir, -1).isEmpty());
 
+        Path deep = Files.createDirectories(dir.resolve("a/b/c/d/e/f/g/h/i"));
+        Files.writeString(deep.resolve("deep_helper.py"), "");
+        assertTrue(gate.loadPythonFirstPartyPackages(dir).contains("deep_helper"));
+
         Path flat = Files.createDirectories(dir.resolve("flat-ws"));
         Files.writeString(flat.resolve("only.py"), "");
         assertTrue(gate.loadPythonFirstPartyPackages(flat, 1).isEmpty());
@@ -222,14 +226,14 @@ class DependencyGateTest {
     @Test
     void installedPackageTreesAreNotFirstParty(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("requirements.txt"), "flask\n");
-        for (String tree : List.of(".venv/lib/python3.12/site-packages/requests", "venv/lib/yaml",
+        for (String tree : List.of(".venv/lib/python3.12/site-packages/requests", ".git/hooks/boto3", "venv/lib/yaml",
                 "lib/site-packages/numpy", "lib/dist-packages/pandas", "web/node_modules/attr", "app/__pycache__/torch")) {
             Path pkg = Files.createDirectories(dir.resolve(tree));
             Files.writeString(pkg.resolve("__init__.py"), "");
         }
         var gate = new DependencyGate();
         Set<String> modules = gate.loadPythonFirstPartyPackages(dir);
-        for (String name : List.of("requests", "yaml", "numpy", "pandas", "attr", "torch")) {
+        for (String name : List.of("requests", "boto3", "yaml", "numpy", "pandas", "attr", "torch")) {
             assertFalse(modules.contains(name), name);
         }
         var result = gate.evaluate(context(dir, List.of(new ChangedFile("app.py", ChangedFile.ChangeType.ADDED,

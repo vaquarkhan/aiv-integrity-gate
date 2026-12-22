@@ -94,7 +94,9 @@ public final class DependencyGate implements QualityGate {
             "sre_compile", "sre_constants", "sre_parse", "imghdr", "lib2to3", "distutils", "smtpd",
             "idlelib", "this");
 
-    private static final int FIRST_PARTY_SCAN_MAX_DIRS = 20000;
+    /** Apache Airflow alone tracks about 20,000 paths, and 3,000 of them sit more than eight levels deep. */
+    private static final int FIRST_PARTY_SCAN_MAX_DIRS = 200_000;
+    private static final int FIRST_PARTY_SCAN_MAX_DEPTH = 12;
     private static final Set<String> SCAN_SKIP_DIRS = Set.of(
             "node_modules", "site-packages", "dist-packages", "venv", "__pycache__");
 
@@ -109,9 +111,13 @@ public final class DependencyGate implements QualityGate {
         Set<String> javaAllowedPrefixes = loadJavaDependencyPrefixes(workspace);
         Set<String> pyAllowed = loadPythonDependencies(workspace);
         Set<String> whitelist = getWhitelist(context);
-        Set<String> pyFirstParty = loadPythonFirstPartyPackages(workspace);
-        pyFirstParty.addAll(srcLayoutPackages(workspace));
-        pyFirstParty.addAll(changedPythonPackages(context.getDiff().getChangedFiles()));
+        List<ChangedFile> changed = context.getDiff().getChangedFiles();
+        Set<String> pyFirstParty = new HashSet<>();
+        if (changed.stream().anyMatch(f -> f.getPath().endsWith(".py"))) {
+            pyFirstParty.addAll(loadPythonFirstPartyPackages(workspace));
+            pyFirstParty.addAll(srcLayoutPackages(workspace));
+            pyFirstParty.addAll(changedPythonPackages(changed));
+        }
         Map<String, Set<String>> added = parseAddedLines(context.getDiff().getRawDiff());
         Map<Path, Set<String>> manifests = new HashMap<>();
 
@@ -514,7 +520,7 @@ public final class DependencyGate implements QualityGate {
             if (maxDirs < 0) {
                 throw new java.io.IOException("forced first-party scan failure");
             }
-            Files.walkFileTree(workspace, Set.of(), 8, new SimpleFileVisitor<>() {
+            Files.walkFileTree(workspace, Set.of(), FIRST_PARTY_SCAN_MAX_DEPTH, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
                     if (budget[0]-- <= 0) {
