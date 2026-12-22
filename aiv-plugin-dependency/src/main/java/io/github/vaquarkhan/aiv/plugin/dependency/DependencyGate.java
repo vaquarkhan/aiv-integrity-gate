@@ -212,8 +212,25 @@ public final class DependencyGate implements QualityGate {
         for (String pkg : allowed) {
             String pkgWords = "-" + pkg.toLowerCase(Locale.ROOT).replace('_', '-').replace('.', '-') + "-";
             // "pyjwt" provides "jwt", "pyyaml" provides "yaml".
-            if (pkgWords.contains(words) || pkgWords.startsWith("-py") && pkgWords.substring(3).startsWith(words.substring(1))) {
+            if (pkgWords.contains(words) || pkgWords.startsWith("-py") && pkgWords.substring(3).startsWith(words.substring(1))
+                    || joinedWords(pkg, mod)) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    /** Two or more consecutive words of the distribution written as one: "opensearchpy" from "opensearch-py". */
+    static boolean joinedWords(String pkg, String mod) {
+        String target = mod.toLowerCase(Locale.ROOT).replace("_", "");
+        String[] words = pkg.toLowerCase(Locale.ROOT).split("[-_.]+");
+        for (int i = 0; i < words.length; i++) {
+            StringBuilder run = new StringBuilder(words[i]);
+            for (int j = i + 1; j < words.length && run.length() < target.length(); j++) {
+                run.append(words[j]);
+                if (run.toString().equals(target)) {
+                    return true;
+                }
             }
         }
         return false;

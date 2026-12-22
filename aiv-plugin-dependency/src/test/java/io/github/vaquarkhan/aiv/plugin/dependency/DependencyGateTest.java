@@ -207,6 +207,19 @@ class DependencyGateTest {
     }
 
     @Test
+    void importNameMayJoinDistributionWords(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("pyproject.toml"), "[project]\ndependencies = [\"opensearch-py>=2\"]\n");
+        var gate = new DependencyGate();
+        assertTrue(gate.evaluate(context(dir, List.of(new ChangedFile("a.py", ChangedFile.ChangeType.ADDED,
+                "import opensearchpy\n")))).isPassed());
+        assertFalse(gate.evaluate(context(dir, List.of(new ChangedFile("b.py", ChangedFile.ChangeType.ADDED,
+                "import opensearchx\n")))).isPassed());
+        assertTrue(DependencyGate.joinedWords("google-api-core", "api_core"));
+        assertFalse(DependencyGate.joinedWords("opensearch-py", "opensearch"));
+        assertFalse(DependencyGate.joinedWords("a-b-c", "abcd"));
+    }
+
+    @Test
     void installedPackageTreesAreNotFirstParty(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("requirements.txt"), "flask\n");
         for (String tree : List.of(".venv/lib/python3.12/site-packages/requests", "venv/lib/yaml",
