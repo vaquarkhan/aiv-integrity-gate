@@ -31,8 +31,9 @@ class GitDiffProviderTimeoutTest {
             System.setProperty(GIT_EXECUTABLE_PROP, slowGit.toAbsolutePath().toString());
 
             var provider = new GitDiffProvider();
-            assertThrows(IllegalStateException.class, () ->
+            IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
                     provider.getDiff(workspace.toAbsolutePath(), "HEAD", "HEAD"));
+            assertEquals("git rev-parse timed out resolving ref: HEAD", ex.getMessage());
         } finally {
             if (previousTimeout == null) {
                 System.clearProperty(TIMEOUT_PROP);
