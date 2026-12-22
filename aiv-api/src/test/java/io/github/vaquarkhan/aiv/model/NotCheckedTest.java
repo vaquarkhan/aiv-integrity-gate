@@ -100,7 +100,8 @@ class NotCheckedTest {
     @Test
     void privateConstructorForCoverage() throws Exception {
         var c = NotChecked.class.getDeclaredConstructor();
+        assertTrue(java.lang.reflect.Modifier.isPrivate(c.getModifiers()));
         c.setAccessible(true);
-        c.newInstance();
+        assertNotNull(c.newInstance());
     }
 }
