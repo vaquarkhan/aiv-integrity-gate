@@ -174,8 +174,52 @@ public final class SyntaxGate implements QualityGate {
             JsonLite.parse(content);
             return ValidationResult.ok();
         } catch (IllegalArgumentException parseError) {
+            String relaxed = stripJsonComments(content);
+            if (!relaxed.equals(content)) {
+                try {
+                    JsonLite.parse(relaxed);
+                    return ValidationResult.skipped(
+                            "JSON with comments or trailing commas (JSONC) is valid only for tools that accept it");
+                } catch (IllegalArgumentException stillInvalid) {
+                    // fall through: invalid even as JSONC
+                }
+            }
             return ValidationResult.fail(1, parseError.getMessage());
         }
+    }
+
+    /**
+     * Removes {@code //} and block comments outside strings, and commas that directly precede a
+     * closing bracket, turning JSONC (devcontainer.json, editor and formatter configs) into JSON.
+     */
+    static String stripJsonComments(String s) {
+        StringBuilder out = new StringBuilder(s.length());
+        boolean inString = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (inString) {
+                out.append(c);
+                if (c == '\\' && i + 1 < s.length()) {
+                    out.append(s.charAt(++i));
+                } else if (c == '"') {
+                    inString = false;
+                }
+            } else if (c == '"') {
+                inString = true;
+                out.append(c);
+            } else if (c == '/' && i + 1 < s.length() && s.charAt(i + 1) == '/') {
+                while (i < s.length() && s.charAt(i) != '\n') {
+                    i++;
+                }
+                out.append('\n');
+            } else if (c == '/' && i + 1 < s.length() && s.charAt(i + 1) == '*') {
+                int end = s.indexOf("*/", i + 2);
+                i = end < 0 ? s.length() : end + 1;
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString().replaceAll(",(\\s*[}\\]])", "$1");
     }
 
     static ValidationResult validateYamlLike(String content) {

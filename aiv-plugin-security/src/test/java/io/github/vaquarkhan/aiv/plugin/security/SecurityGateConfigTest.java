@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Repository-specific configuration of the security gate. */
 class SecurityGateConfigTest {
 
-    private static final String AWS = "key = \"AKIAABCDEFGHIJKLMNOP\"\n";
+    private static final String AWS = "key = \"AKIA" + "Q7XW2M9PL4RT8VZK\"\n";
 
     private static AIVContext ctx(Map<String, Object> cfg, String path, String content) {
         var config = new AIVConfig(List.of(new AIVConfig.GateConfig("security", true, cfg)), Map.of());

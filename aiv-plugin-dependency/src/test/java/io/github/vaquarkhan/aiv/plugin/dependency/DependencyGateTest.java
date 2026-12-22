@@ -253,6 +253,155 @@ class DependencyGateTest {
         assertTrue(gate.evaluate(ctx).isPassed());
     }
 
+    @Test
+    void monorepoUsesNearestManifestAndOnlyAddedImportLines(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("pyproject.toml"), "[project]\ndependencies = [\"apache-airflow-core\"]\n");
+        Path breeze = Files.createDirectories(dir.resolve("dev/breeze/src/airflow_breeze"));
+        Files.writeString(dir.resolve("dev/breeze/pyproject.toml"), """
+            [project]
+            name = "apache-airflow-breeze"
+            dependencies = [
+                "click>=8.1",
+                "rich[jupyter]>=13",
+            ]
+            """);
+        String content = "import click\nimport yaml\nimport rich\n";
+        Files.writeString(breeze.resolve("cmd.py"), content);
+        String path = "dev/breeze/src/airflow_breeze/cmd.py";
+        var gate = new DependencyGate();
+        var addsRich = context(dir, List.of(new ChangedFile(path, ChangedFile.ChangeType.MODIFIED, content)),
+                "--- a/" + path + "\n+++ b/" + path + "\n@@ -1,2 +1,3 @@\n import click\n import yaml\n+import rich\n");
+        assertTrue(gate.evaluate(addsRich).isPassed());
+        var addsYaml = context(dir, List.of(new ChangedFile(path, ChangedFile.ChangeType.MODIFIED, content)),
+                "--- a/" + path + "\n+++ b/" + path + "\n@@ -1,2 +1,3 @@\n import click\n+import yaml\n import rich\n");
+        var result = gate.evaluate(addsYaml);
+        assertFalse(result.isPassed());
+        assertTrue(result.getMessage().contains("'yaml'"));
+    }
+
+    @Test
+    void modifiedFileWithoutAddedLinesIsNotScanned(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("requirements.txt"), "requests\n");
+        var gate = new DependencyGate();
+        var ctx = context(dir, List.of(new ChangedFile("old.py", ChangedFile.ChangeType.MODIFIED, "import yaml\n")),
+                "--- a/other.py\n+++ b/other.py\n@@ -1 +1 @@\n+x = 1\n--- a/gone.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n");
+        assertTrue(gate.evaluate(ctx).isPassed());
+    }
+
+    @Test
+    void siblingModulesAndPackagesAreFirstParty(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("requirements.txt"), "requests\n");
+        Path prek = Files.createDirectories(dir.resolve("scripts/ci/prek"));
+        Files.writeString(prek.resolve("common_prek_utils.py"), "X = 1\n");
+        Files.createDirectories(prek.resolve("helpers"));
+        var gate = new DependencyGate();
+        var ctx = context(dir, List.of(new ChangedFile("scripts/ci/prek/check.py", ChangedFile.ChangeType.ADDED,
+                "import common_prek_utils\nfrom helpers import x\n")));
+        assertTrue(gate.evaluate(ctx).isPassed());
+        assertTrue(DependencyGate.siblingModules(null, "a.py").isEmpty());
+        assertEquals(Set.of("missing", "dir"), DependencyGate.siblingModules(dir, "missing/dir/a.py"));
+        var ownPackage = context(dir, List.of(new ChangedFile("airflow-core/src/airflow/models/xcom.py",
+                ChangedFile.ChangeType.ADDED, "import airflow\nfrom airflow.models import base\nimport numpy\n")));
+        var res = gate.evaluate(ownPackage);
+        assertEquals(1, res.getFindings().size(), res.getMessage());
+        assertTrue(res.getMessage().contains("numpy"), res.getMessage());
+        assertEquals(Set.of(), gate.nearestPythonDependencies(null, "a.py", Set.of(), new java.util.HashMap<>()));
+        assertEquals(Set.of("r"), gate.nearestPythonDependencies(dir, "../outside/a.py", Set.of("r"), new java.util.HashMap<>()));
+    }
+
+    @Test
+    void distributionWordsTestRunnerSrcLayoutAndProseImports(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("requirements.txt"), "apache-airflow>=3\npydantic-ai-slim\nPyJWT\n");
+        Files.createDirectories(dir.resolve("devel-common/src/tests_common"));
+        Files.createDirectories(dir.resolve("providers/http/src/http_pkg"));
+        Files.createDirectories(dir.resolve("node_modules/x/src/hidden_pkg"));
+        Files.createDirectories(dir.resolve(".git/x/src/git_pkg"));
+        Files.createDirectories(dir.resolve("src/top_pkg"));
+        var gate = new DependencyGate();
+        String test = "import pytest\nimport pytest_asyncio\nimport airflow\nfrom pydantic_ai import Agent\n"
+                + "import tests_common, http_pkg\nfrom top_pkg import x\n"
+                + "\"\"\"Docs: import the scheduler first, then\nfrom the parser import nothing.\"\"\"\n";
+        assertTrue(gate.evaluate(context(dir, List.of(new ChangedFile("pkg/tests/test_a.py",
+                ChangedFile.ChangeType.ADDED, test)))).isPassed());
+        var src = gate.evaluate(context(dir, List.of(new ChangedFile("pkg/a.py", ChangedFile.ChangeType.ADDED,
+                "import pytest\n"))));
+        assertFalse(src.isPassed());
+        var hidden = gate.evaluate(context(dir, List.of(new ChangedFile("pkg/b.py", ChangedFile.ChangeType.ADDED,
+                "import hidden_pkg  # noqa\nimport git_pkg\n"))));
+        assertTrue(hidden.getMessage().contains("hidden_pkg"), hidden.getMessage());
+        Files.createDirectories(dir.resolve("sdk/core"));
+        Files.writeString(dir.resolve("sdk/requirements.txt"), "uuid6\n");
+        Files.writeString(dir.resolve("sdk/core/pyproject.toml"), "[project]\ndependencies = [\"httpx\"]\n");
+        assertTrue(gate.evaluate(context(dir, List.of(new ChangedFile("sdk/core/c.py", ChangedFile.ChangeType.ADDED,
+                "import httpx\nimport uuid6\nimport jwt\nimport airflow\n")))).isPassed());
+        assertEquals(Set.of(), DependencyGate.srcLayoutPackages(null));
+        assertEquals(Set.of("tests_common", "http_pkg", "top_pkg"), DependencyGate.srcLayoutPackages(dir));
+    }
+
+    @Test
+    void lockfilePackagesStdlibAndStringContentsAreNotUndeclared(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("pyproject.toml"), "[project]\ndependencies = [\"apache-airflow\"]\n");
+        Files.writeString(dir.resolve("uv.lock"), "version = 1\n\n[[package]]\nname = \"pydantic\"\nversion = \"2\"\n");
+        var gate = new DependencyGate();
+        String content = "import posixpath\nimport pydantic\nDAG_FILE = \"\"\"\nimport mydule\nfrom other import x\n\"\"\"\n"
+                + "def f():\n    '''Docs.'''\n    return 1\nimport made_up_pkg\n";
+        var res = gate.evaluate(context(dir, List.of(new ChangedFile("providers/x/a.py",
+                ChangedFile.ChangeType.ADDED, content))));
+        assertEquals(1, res.getFindings().size(), res.getMessage());
+        assertTrue(res.getMessage().contains("made_up_pkg"), res.getMessage());
+        assertEquals(10, res.getFindings().get(0).getStartLine());
+    }
+
+    @Test
+    void javaImportsAreScopedToAddedLines(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("pom.xml"),
+                "<project><groupId>org.example</groupId><dependencies></dependencies></project>");
+        String content = "import com.fake.Old;\nimport com.fake.New;\nclass Main {}";
+        var gate = new DependencyGate();
+        var addsNothingImported = context(dir, List.of(new ChangedFile("Main.java", ChangedFile.ChangeType.MODIFIED,
+                content)), "--- a/Main.java\n+++ b/Main.java\n@@ -1,3 +1,3 @@\n-class X {}\n+class Main {}\n");
+        assertTrue(gate.evaluate(addsNothingImported).isPassed());
+        var addsNew = context(dir, List.of(new ChangedFile("Main.java", ChangedFile.ChangeType.MODIFIED, content)),
+                "--- a/Main.java\n+++ b/Main.java\n@@ -1,2 +1,2 @@\n import com.fake.Old;\n+import com.fake.New;\n");
+        var result = gate.evaluate(addsNew);
+        assertFalse(result.isPassed());
+        assertTrue(result.getMessage().contains("com.fake.New"));
+        assertFalse(result.getMessage().contains("com.fake.Old"));
+    }
+
+    @Test
+    void pyprojectDependenciesReadsAllDependencyTables() {
+        Set<String> deps = DependencyGate.pyprojectDependencies("""
+            # Licensed to the Apache Software Foundation
+
+            [build-system]
+            requires = ["hatchling"]
+            [project]
+            name = "demo"
+            dependencies = ["flask>=1.0", 'pendulum ; python_version>"3.9"']
+            [project.optional-dependencies]
+            k8s = [
+                "kubernetes[adal]>=29",  # comment ]
+            ]
+            [dependency-groups]
+            dev = ["pytest"]
+            [tool.poetry.dependencies]
+            python = "^3.10"
+            "sqlalchemy" = "^2.0"
+            [tool.poetry.group.test.dependencies]
+            mock = "*"
+            [tool.ruff]
+            line-length = 110
+            """);
+        assertEquals(Set.of("flask", "pendulum", "kubernetes", "pytest", "python", "sqlalchemy", "mock"), deps);
+    }
+
+    private AIVContext context(Path workspace, List<ChangedFile> files, String rawDiff) {
+        var diff = new Diff("main", "HEAD", files, rawDiff);
+        var config = new AIVConfig(List.of(new AIVConfig.GateConfig("dependency", true, Map.of())), Map.of());
+        return new AIVContext(workspace, diff, config);
+    }
+
     private AIVContext context(List<ChangedFile> files) {
         return context(Path.of("."), files);
     }

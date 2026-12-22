@@ -20,6 +20,9 @@ import java.util.regex.Pattern;
 public final class NodeSyntaxValidator implements SourceValidator {
 
     private static final Pattern LINE = Pattern.compile("(?:Error|error).*?:(\\d+)|:(\\d+)");
+    /** Top-level ES module syntax. Node before 22.7 reads a .js file as CommonJS and rejects it. */
+    private static final Pattern ESM_SYNTAX = Pattern.compile(
+            "(?m)^\\s*(?:import\\s+[\\w{*\"']|export\\s+(?:default\\b|[{*]|const\\b|let\\b|var\\b|function\\b|class\\b|async\\b))");
 
     private final CommandExecutor executor;
     private final String nodeCommand;
@@ -44,7 +47,9 @@ public final class NodeSyntaxValidator implements SourceValidator {
 
     @Override
     public ValidationResult validate(String source) {
-        String suffix = jsx ? (typescript ? ".tsx" : ".jsx") : (typescript ? ".ts" : ".js");
+        boolean module = ESM_SYNTAX.matcher(source).find();
+        String suffix = jsx ? (typescript ? ".tsx" : ".jsx")
+                : typescript ? (module ? ".mts" : ".ts") : (module ? ".mjs" : ".js");
         Path tmp = null;
         try {
             tmp = Files.createTempFile("aiv-syntax-", suffix);
@@ -111,11 +116,22 @@ public final class NodeSyntaxValidator implements SourceValidator {
         return found;
     }
 
+    /** The SyntaxError line when Node printed one, else the last line that is not Node's version banner. */
     static String lastLine(String stderr) {
         if (stderr == null || stderr.isBlank()) {
             return "syntax error";
         }
         String[] lines = stderr.strip().split("\n");
-        return lines[lines.length - 1].trim();
+        String last = null;
+        for (String raw : lines) {
+            String line = raw.trim();
+            if (line.contains("SyntaxError")) {
+                return line;
+            }
+            if (!line.isEmpty() && !line.startsWith("Node.js v")) {
+                last = line;
+            }
+        }
+        return last != null ? last : lines[lines.length - 1].trim();
     }
 }

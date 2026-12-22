@@ -8,6 +8,8 @@ package io.github.vaquarkhan.aiv.plugin.syntax;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -76,5 +78,26 @@ class NodeSyntaxValidatorTest {
         assertTrue(NodeSyntaxValidator.parseLine(null) == null);
         assertTrue(NodeSyntaxValidator.lastLine(null).contains("syntax"));
         assertTrue(NodeSyntaxValidator.lastLine("a\nb").equals("b"));
+        assertEquals("SyntaxError: Unexpected token ')'",
+                NodeSyntaxValidator.lastLine("/tmp/a.js:3\n  x(\n\nSyntaxError: Unexpected token ')'\n\nNode.js v20.11.1"));
+        assertEquals("at foo", NodeSyntaxValidator.lastLine("at foo\n\nNode.js v20.11.1"));
+        assertEquals("Node.js v20.11.1", NodeSyntaxValidator.lastLine("Node.js v20.11.1"));
+    }
+
+    @Test
+    void esModuleSyntaxIsCheckedAsAModule() {
+        List<String> files = new ArrayList<>();
+        CommandExecutor exec = (cmd, stdin) -> {
+            files.add(cmd.get(cmd.size() - 1));
+            return new CommandExecutor.ExecResult(0, "", true);
+        };
+        new NodeSyntaxValidator(exec, "node", false, false).validate("import { a } from \"b\";\nexport const c = a;");
+        new NodeSyntaxValidator(exec, "node", false, false).validate("const a = require(\"b\");\nmodule.exports = a;");
+        new NodeSyntaxValidator(exec, "node", true, false).validate("export default function f(): void {}");
+        new NodeSyntaxValidator(exec, "node", true, false).validate("const x: number = 1;");
+        assertTrue(files.get(0).endsWith(".mjs"), files.get(0));
+        assertTrue(files.get(1).endsWith(".js"), files.get(1));
+        assertTrue(files.get(2).endsWith(".mts"), files.get(2));
+        assertTrue(files.get(3).endsWith(".ts"), files.get(3));
     }
 }

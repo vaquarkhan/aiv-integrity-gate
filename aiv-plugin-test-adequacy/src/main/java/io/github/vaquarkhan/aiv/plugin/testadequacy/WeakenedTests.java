@@ -42,6 +42,13 @@ final class WeakenedTests {
                     + "|^\\s*f(it|describe)\\s*\\("
                     + "|\\bt\\.Skip(Now|f)?\\s*\\(");
 
+    private static final Pattern RUNTIME_SKIP = Pattern.compile(
+            "\\bpytest\\.skip\\s*\\(|\\bself\\.skipTest\\s*\\(|\\bt\\.Skip(Now|f)?\\s*\\(");
+    private static final Pattern GUARD = Pattern.compile("^(?:if|elif|else|except)\\b.*:$|^(?:\\}\\s*else\\s*)?if\\b.*\\{$");
+    /** First argument is neither a title string nor empty: a condition or a predicate callback. */
+    private static final Pattern CONDITIONAL_TEST_SKIP = Pattern.compile(
+            "\\b(?:it|test|describe)\\.skip\\s*\\(\\s*[^\\s)'\"`]");
+
     private static final Pattern ASSERTION = Pattern.compile(
             "\\bassert\\w*\\s*[(\\s]|\\bexpect\\s*\\(|\\bverify\\s*\\(|\\bassertThat\\w*\\s*\\("
                     + "|\\bpytest\\.raises\\s*\\(|\\bself\\.assert\\w+\\s*\\(|\\bt\\.(Error|Fatal)\\w*\\s*\\(");
@@ -106,6 +113,7 @@ final class WeakenedTests {
         String oldPath = null;
         String newPath = null;
         int nextNew = 0;
+        String previous = "";
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             if (line.startsWith("--- ") && i + 1 < lines.length && lines[i + 1].startsWith("+++ ")) {
@@ -116,14 +124,17 @@ final class WeakenedTests {
             }
             if (line.startsWith("@@")) {
                 nextNew = hunkNewStart(line);
+                previous = "";
                 continue;
             }
             if (line.startsWith("-") && oldPath != null) {
                 churn(map, oldPath).removed(line.substring(1));
             } else if (line.startsWith("+") && newPath != null) {
-                churn(map, newPath).added(line.substring(1), nextNew);
+                churn(map, newPath).added(line.substring(1), nextNew, previous);
+                previous = line.substring(1);
                 nextNew++;
             } else if (line.startsWith(" ")) {
+                previous = line.substring(1);
                 nextNew++;
             }
         }
@@ -145,6 +156,18 @@ final class WeakenedTests {
     static int hunkNewStart(String header) {
         java.util.regex.Matcher m = Pattern.compile("\\+(\\d+)").matcher(header);
         return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+
+    /**
+     * A skip that applies only in some environments: a runtime skip call directly under an
+     * {@code if}/{@code else}/{@code except}, or Playwright's {@code test.skip(condition, reason)}.
+     * The test still runs, and can fail, everywhere else.
+     */
+    static boolean conditionalSkip(String text, String previous) {
+        if (CONDITIONAL_TEST_SKIP.matcher(text).find()) {
+            return true;
+        }
+        return RUNTIME_SKIP.matcher(text).find() && GUARD.matcher(previous.trim()).find();
     }
 
     /** Blank lines and lines that open, continue or close a comment. */
@@ -174,7 +197,7 @@ final class WeakenedTests {
             }
         }
 
-        void added(String text, int lineNo) {
+        void added(String text, int lineNo, String previous) {
             if (!isCommentOrBlank(text)) {
                 codeLines++;
             }
@@ -184,7 +207,7 @@ final class WeakenedTests {
             if (ASSERTION.matcher(text).find()) {
                 addedAsserts++;
             }
-            if (skipLine == 0 && SKIP_MARKER.matcher(text).find()) {
+            if (skipLine == 0 && SKIP_MARKER.matcher(text).find() && !conditionalSkip(text, previous)) {
                 skipLine = Math.max(lineNo, 1);
                 skipText = text.trim();
             }

@@ -89,13 +89,25 @@ class SyntaxGateTest {
     }
 
     @Test
-    void strictJsonRejectsYamlOnlySyntaxCommentsTagsAndTrailingComma() {
+    void strictJsonRejectsYamlOnlySyntaxAndTags() {
         SyntaxGate gate = new SyntaxGate(src -> ValidationResult.ok());
-        for (String invalid : List.of("{foo: bar}", "{\"a\":1 // comment\n}",
-                "!!map {a: b}", "{\"a\":1,}")) {
+        for (String invalid : List.of("{foo: bar}", "!!map {a: b}", "{\"a\":1 // comment\n,}x")) {
             assertFalse(gate.evaluate(ctx(file("bad.json", invalid))).isPassed(), invalid);
         }
         assertTrue(SyntaxGate.validateJson("{\"a\":[1,true,null]}").valid());
+    }
+
+    @Test
+    void jsoncCommentsAndTrailingCommasAreUnverifiedNotBroken() {
+        SyntaxGate gate = new SyntaxGate(src -> ValidationResult.ok());
+        String devcontainer = "{\n  \"name\": \"a // not a comment\",\n  // line comment\n"
+                + "  \"ports\": [1, 2,],\n  /* block */ \"esc\": \"q\\\"//\"\n}";
+        GateResult r = gate.evaluate(ctx(file(".devcontainer/devcontainer.json", devcontainer)));
+        assertTrue(r.isPassed());
+        assertEquals("syntax.unverified", r.getFindings().get(0).getRuleId());
+        assertTrue(SyntaxGate.validateJson("{\"a\":1,}").skipped());
+        assertTrue(SyntaxGate.validateJson("{\"a\":1 /* open").valid() == false);
+        assertEquals("{\"a\":1 \n}", SyntaxGate.stripJsonComments("{\"a\":1 // c\n}"));
     }
 
     @Test

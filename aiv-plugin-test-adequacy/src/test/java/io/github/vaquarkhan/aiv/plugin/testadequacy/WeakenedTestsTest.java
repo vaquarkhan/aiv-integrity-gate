@@ -111,6 +111,23 @@ class WeakenedTestsTest {
     }
 
     @Test
+    void conditionalSkipsAreNotReported() {
+        String py = "tests/test_cli.py";
+        assertTrue(scan(diff(py, py, "     if airflow_version < min_version:",
+                "+        pytest.skip(f\"needs Airflow >= {min_version}\")")).isEmpty());
+        assertTrue(scan(diff(py, py, "+    if fn is None:", "+        pytest.skip(\"missing\")")).isEmpty());
+        assertTrue(scan(diff(py, py, "+    except ImportError:", "+        self.skipTest(\"no lib\")")).isEmpty());
+        assertTrue(scan(diff("x_test.go", "x_test.go", "+\tif testing.Short() {", "+\t\tt.Skip(\"short\")")).isEmpty());
+        String spec = "tests/e2e/asset.spec.ts";
+        assertTrue(scan(diff(spec, spec,
+                "+    test.skip(browserName !== \"chromium\", \"shared fixture\");")).isEmpty());
+        assertTrue(scan(diff(spec, spec, "+  test.skip(({ browserName }) => browserName === 'webkit');")).isEmpty());
+        assertEquals(1, scan(diff(spec, spec, "+    test.skip();")).size());
+        assertEquals(1, scan(diff(spec, spec, "+test.skip(\"later\", async () => {")).size());
+        assertEquals(1, scan(diff(py, py, "+    x = 1", "@@ -20,2 +20,2 @@", "+    pytest.skip(\"always\")")).size());
+    }
+
+    @Test
     void productionFilesAreIgnored() {
         assertTrue(scan(diff("src/main/java/x/Foo.java", "src/main/java/x/Foo.java",
                 "-  @Test", "-    assertEquals(1, 2);", "+  @Disabled")).isEmpty());
