@@ -7,9 +7,12 @@ package io.github.vaquarkhan.aiv.adapter.github;
 
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.NotChecked;
 import io.github.vaquarkhan.aiv.port.ReportPublisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.List;
 
 /**
  * Publishes AIV results to {@link System#out} for reliable CI capture; logs a one-line summary at INFO.
@@ -19,6 +22,7 @@ import org.slf4j.LoggerFactory;
 public final class StdoutReportPublisher implements ReportPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(StdoutReportPublisher.class);
+    static final int MAX_NOT_CHECKED = 20;
 
     private final boolean quiet;
 
@@ -45,6 +49,17 @@ public final class StdoutReportPublisher implements ReportPublisher {
         boolean doctor = result.getNotices().stream().anyMatch(n -> n != null && n.startsWith("[DOCTOR]"));
         sb.append(doctor ? "=== AIV Report (DOCTOR) ===\n" : "=== AIV Report ===\n");
         sb.append("Overall: ").append(result.isPassed() ? "PASS" : "FAIL").append("\n");
+        List<NotChecked.Item> notChecked = NotChecked.of(result);
+        if (!notChecked.isEmpty()) {
+            sb.append("Not checked: ").append(NotChecked.summary(notChecked)).append("\n");
+            int shown = Math.min(notChecked.size(), MAX_NOT_CHECKED);
+            for (int i = 0; i < shown; i++) {
+                sb.append("  - ").append(NotChecked.describe(notChecked.get(i))).append("\n");
+            }
+            if (notChecked.size() > shown) {
+                sb.append("  - ... ").append(notChecked.size() - shown).append(" more in the JSON report\n");
+            }
+        }
         for (String n : result.getNotices()) {
             sb.append("WARN: ").append(n).append("\n");
         }

@@ -451,12 +451,12 @@ java -jar aiv-cli.jar --version
 | `--baseline <file>` | Baseline suppressions. |
 | `--include-doc-checks` | Force the doc-integrity gate on. |
 | `--fix` | Rewrite conflict markers and elision lines before evaluating. |
-| `--output-json <file>` | Write the JSON report (`schema_version: 3`). |
-| `--output-sarif <file>` | Write SARIF 2.1.0. |
+| `--output-json <file>` | Write the JSON report (`schema_version: 3`). `fully_checked` and `not_checked` list files a gate left unverified and checks it skipped. |
+| `--output-sarif <file>` | Write SARIF 2.1.0. Run properties `fullyChecked`, `notCheckedCount` and `notCheckedSummary` carry the same. |
 | `--publish-github-checks` | Post a GitHub Check with annotations. |
 | `--publish-pr-comments` | Post one review comment per finding with a fixed hint. |
 | `--label-deterministic-findings [name]` | Apply or remove the deterministic findings label. Default name `aiv:findings`. Legacy alias: `--label-ai-slop`. |
-| `--comment-deterministic-findings` | Create, update or delete the deterministic findings comment. Legacy alias: `--comment-ai-slop`. |
+| `--comment-deterministic-findings` | Create, update or delete the deterministic findings comment: a short summary first (verdict, counts per gate, what was not checked, next step), the findings table collapsed below. Legacy alias: `--comment-ai-slop`. |
 | `--label-pr-on-advisory [name]` | Apply or remove the advisory label. |
 | `--warnings-exit-code <n>` | Exit with `n` when the run passed with notices. |
 | `--quiet` | Suppress the human-readable report. |

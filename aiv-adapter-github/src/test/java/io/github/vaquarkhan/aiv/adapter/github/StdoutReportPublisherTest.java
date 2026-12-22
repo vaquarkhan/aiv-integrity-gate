@@ -123,6 +123,46 @@ class StdoutReportPublisherTest {
     }
 
     @Test
+    void publishListsNotCheckedPartsAndCapsTheList() {
+        var findings = new java.util.ArrayList<io.github.vaquarkhan.aiv.model.Finding>();
+        for (int i = 0; i < StdoutReportPublisher.MAX_NOT_CHECKED + 2; i++) {
+            findings.add(io.github.vaquarkhan.aiv.model.Finding.atLine("syntax.unverified", "f" + i + ".ts", 1, "not verifiable"));
+        }
+        var result = new AIVResult(true, List.of(new GateResult("syntax", true, "x", false, findings)));
+        var capture = new ByteArrayOutputStream();
+        PrintStream prev = System.out;
+        try {
+            System.setOut(new PrintStream(capture, true, StandardCharsets.UTF_8));
+            new StdoutReportPublisher().publish(result);
+        } finally {
+            System.setOut(prev);
+        }
+        String text = capture.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+        assertTrue(text.contains("Overall: PASS\nNot checked: 22 files unverified (syntax)\n"), text);
+        assertTrue(text.contains("  - syntax f0.ts: not verifiable\n"), text);
+        assertFalse(text.contains("f20.ts"), text);
+        assertTrue(text.contains("  - ... 2 more in the JSON report\n"), text);
+        assertFalse(text.matches("(?s).*\\n\\s*\\w+:\\s*FAIL\\s*-.*"), "must not look like a failed gate line");
+    }
+
+    @Test
+    void publishOmitsNotCheckedWhenEverythingWasChecked() {
+        var capture = new ByteArrayOutputStream();
+        PrintStream prev = System.out;
+        try {
+            System.setOut(new PrintStream(capture, true, StandardCharsets.UTF_8));
+            new StdoutReportPublisher().publish(new AIVResult(true, List.of(
+                    new GateResult("jev", true, "SKIPPED jev: key not set", false, List.of()))));
+            new StdoutReportPublisher().publish(new AIVResult(true, List.of(GateResult.pass("density"))));
+        } finally {
+            System.setOut(prev);
+        }
+        String text = capture.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+        assertTrue(text.contains("Not checked: 1 check skipped (jev)\n  - jev: key not set\n"), text);
+        assertEquals(1, text.split("Not checked:", -1).length - 1, text);
+    }
+
+    @Test
     void publishPrintsDoctorHeaderWhenDoctorNoticePresent() {
         var publisher = new StdoutReportPublisher();
         var result = new AIVResult(true, List.of(GateResult.pass("density")),

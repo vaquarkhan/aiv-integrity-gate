@@ -67,6 +67,19 @@ class SarifReportWriterTest {
         String sarif = Files.readString(out);
         assertTrue(sarif.contains("syntax.unverified"));
         assertTrue(sarif.contains("\"level\": \"note\""));
+        assertTrue(sarif.contains("\"fullyChecked\": false"), sarif);
+        assertTrue(sarif.contains("\"notCheckedCount\": 1"), sarif);
+        assertTrue(sarif.contains("\"notCheckedSummary\": \"1 file unverified (syntax)\""), sarif);
+    }
+
+    @Test
+    void cleanRunIsFullyCheckedInRunProperties(@TempDir Path dir) throws Exception {
+        Path out = dir.resolve("clean.sarif");
+        SarifReportWriter.write(new AIVResult(true, List.of(GateResult.pass("density"))), out, "1.0");
+        String sarif = Files.readString(out);
+        assertTrue(sarif.contains("\"fullyChecked\": true"), sarif);
+        assertTrue(sarif.contains("\"notCheckedCount\": 0"), sarif);
+        assertTrue(sarif.contains("\"notCheckedSummary\": \"\""), sarif);
     }
 
     @Test

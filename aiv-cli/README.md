@@ -111,6 +111,8 @@ Use `--policy-ref origin/main --require-trusted-policy` for fail-closed agent ca
 
 JSON report schema v3 preserves hard/advisory flags and a unique `result_key`. SARIF maps blockers to `error`, advisory failures to `warning`, and pass-with-unverified evidence to `note`. `aiv triage readiness` reads that JSON report.
 
+A pass does not mean every file was checked. `fully_checked` is `false` when a gate left files unverified or skipped a check, and `not_checked` lists each one (`gate`, `rule_id`, `file` or `null`, `reason`). SARIF carries the same as `runs[].properties.fullyChecked`, `notCheckedCount` and `notCheckedSummary`. The terminal report, the GitHub Check title and the fix brief name them too.
+
 ## GitHub publication
 
 Publication configuration is taken from the same resolved trusted config as the verdict. The PR cannot change which rules are labeled/commented. Environment inputs include `GITHUB_TOKEN`, `GITHUB_REPOSITORY`, `GITHUB_SHA`, PR number, title, and body.

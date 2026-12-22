@@ -8,6 +8,7 @@ package io.github.vaquarkhan.aiv.adapter.github;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.NotChecked;
 
 import java.io.IOException;
 import java.net.URI;
@@ -28,6 +29,7 @@ import java.util.function.Function;
 public final class GithubChecksPublisher {
 
     private static final int MAX_ANNOTATIONS = 50;
+    static final int MAX_NOT_CHECKED = 20;
 
     /**
      * When set (e.g. in tests), POST target for check-runs; otherwise derived from {@code GITHUB_REPOSITORY}.
@@ -68,7 +70,7 @@ public final class GithubChecksPublisher {
                 + "\"status\":\"completed\","
                 + "\"conclusion\":\"" + conclusion + "\","
                 + "\"output\":{"
-                + "\"title\":\"AIV " + (result.isPassed() ? "passed" : "failed") + "\","
+                + "\"title\":\"" + escapeJson(buildTitle(result)) + "\","
                 + "\"summary\":\"" + escapeJson(summary) + "\","
                 + "\"annotations\":" + annotationsJson
                 + "}"
@@ -103,9 +105,29 @@ public final class GithubChecksPublisher {
         return URI.create("https://api.github.com/repos/" + owner + "/" + name + "/check-runs");
     }
 
-    private static String buildSummary(AIVResult result, String cliVersion) {
+    /** {@code AIV passed}, or {@code AIV passed; 2 files unverified (syntax)} when part of the change was not checked. */
+    static String buildTitle(AIVResult result) {
+        String title = "AIV " + (result.isPassed() ? "passed" : "failed");
+        String notChecked = NotChecked.summary(NotChecked.of(result));
+        return notChecked.isEmpty() ? title : title + "; " + notChecked;
+    }
+
+    static String buildSummary(AIVResult result, String cliVersion) {
         StringBuilder sb = new StringBuilder();
         sb.append("aiv-cli ").append(cliVersion).append("\n\n");
+        List<NotChecked.Item> notChecked = NotChecked.of(result);
+        if (!notChecked.isEmpty()) {
+            sb.append("**Not checked:** ").append(NotChecked.summary(notChecked))
+                    .append(". A pass does not cover these.\n\n");
+            int shown = Math.min(notChecked.size(), MAX_NOT_CHECKED);
+            for (int i = 0; i < shown; i++) {
+                sb.append("- ").append(NotChecked.describe(notChecked.get(i))).append("\n");
+            }
+            if (notChecked.size() > shown) {
+                sb.append("- ... ").append(notChecked.size() - shown).append(" more in the JSON report\n");
+            }
+            sb.append("\n");
+        }
         for (GateResult g : result.getGateResults()) {
             sb.append("**").append(g.getGateId()).append("** - ")
                     .append(g.isPassed() ? "PASS" : (g.blocksCi() ? "FAIL" : "ADVISORY")).append("\n");

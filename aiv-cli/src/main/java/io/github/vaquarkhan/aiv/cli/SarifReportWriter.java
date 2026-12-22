@@ -8,6 +8,7 @@ package io.github.vaquarkhan.aiv.cli;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.NotChecked;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -31,7 +32,12 @@ public final class SarifReportWriter {
         sb.append("  \"version\": \"2.1.0\",\n");
         sb.append("  \"runs\": [\n    {\n");
         sb.append("      \"properties\": {\n");
-        sb.append("        \"doctorMode\": ").append(JsonReportWriter.isDoctorRun(result)).append("\n");
+        List<NotChecked.Item> notChecked = NotChecked.of(result);
+        sb.append("        \"doctorMode\": ").append(JsonReportWriter.isDoctorRun(result)).append(",\n");
+        sb.append("        \"fullyChecked\": ").append(notChecked.isEmpty()).append(",\n");
+        sb.append("        \"notCheckedCount\": ").append(notChecked.size()).append(",\n");
+        sb.append("        \"notCheckedSummary\": \"").append(JsonReportWriter.escape(NotChecked.summary(notChecked)))
+                .append("\"\n");
         sb.append("      },\n");
         sb.append("      \"tool\": {\n        \"driver\": {\n");
         sb.append("          \"name\": \"aiv-cli\",\n");
