@@ -68,14 +68,16 @@ public final class NodeSyntaxValidator implements SourceValidator {
             if (result.exitCode() == 0) {
                 return ValidationResult.ok();
             }
-            // Unknown flag / experimental not supported → treat as skip for TS/JSX only
+            // node --experimental-strip-types is a type ERASER, not a TypeScript parser: it rejects
+            // valid but non-erasable TypeScript (enums, parameter properties, some cast and type-guard
+            // forms) with ordinary syntax-error text. It therefore cannot tell "invalid syntax" apart
+            // from "valid TS I cannot erase", so a non-zero exit on TS/JSX is reported as unverified,
+            // never as a hard parse failure. Plain JS uses node --check (a real parser) and still fails.
             String err = result.stderr() == null ? "" : result.stderr();
-            if ((typescript || jsx) && (err.contains("bad option") || err.contains("unknown option")
-                    || err.contains("Experimental") || err.contains("not supported"))) {
-                return ValidationResult.skipped("node does not support the required syntax check: " + lastLine(err));
-            }
-            if (jsx && err.toLowerCase().contains("unexpected token")) {
-                return ValidationResult.skipped("JSX requires a transform before syntax validation");
+            if (typescript || jsx) {
+                return ValidationResult.skipped(
+                        "TypeScript/JSX not verifiable with node strip-types (type eraser, not a parser): "
+                                + lastLine(err));
             }
             return ValidationResult.fail(parseLine(err), lastLine(err));
         } catch (Exception e) {
