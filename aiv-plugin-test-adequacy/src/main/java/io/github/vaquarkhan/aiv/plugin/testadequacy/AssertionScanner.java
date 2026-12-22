@@ -34,7 +34,18 @@ final class AssertionScanner {
             "(?i)(assert|expect|verify|should|raises|throws|\\bfail\\s*\\(|(?-i:\\.Snapshot\\w*\\s*\\()|rejects|resolves"
                     + "|\\bto[A-Z]\\w*\\s*\\(|\\bcheck\\w*\\s*\\(|\\bok\\s*\\(|\\bequal\\w*\\s*\\(|\\bstrictEqual"
                     + "|\\bdeepEqual|\\bmatch\\w*\\s*\\(|\\bapprove\\w*\\s*\\(|\\bpanic\\s*\\(|\\bt\\.(error|fatal)\\w*\\s*\\("
-                    + "|validate\\w*\\s*\\(|does_not_raise|doesNotThrow|must not (?:raise|throw)|no exception|\\.wait\\s*\\()");
+                    + "|validate\\w*\\s*\\(|does_not_raise|doesNotThrow|must not (?:raise|throw)|no exception|\\.wait\\s*\\("
+                    + "|\\bwarns\\s*\\(|\\bcheck\\s*=\\s*True\\b|(?:simplefilter|filterwarnings)\\s*\\(\\s*[\"']error|\\brequire\\.\\w+\\s*\\()");
+    private static final Pattern PY_DEF = Pattern.compile("^\\s*(async\\s+)?def\\s");
+    private static final Pattern TRIPLE_QUOTE = Pattern.compile("\"\"\"|'''");
+    private static final Pattern PY_DEF_NAME = Pattern.compile("^(\\s*)(?:async\\s+)?def\\s+(\\w+)\\s*\\(");
+    private static final Pattern PY_SIGNATURE_END = Pattern.compile("^\\s*\\)\\s*(?:->.*)?:\\s*$");
+    private static final Pattern PY_FIXTURE = Pattern.compile("^@(?:pytest\\.)?fixture\\b");
+    /** A test whose name states that the call must not raise: the test fails by raising. */
+    private static final Pattern NO_RAISE_NAME = Pattern.compile(
+            "(?i)def\\s+test\\w*?(?:_passes(?:_|\\b)|_succeeds|_does_?not_|_do_not_|_not_(?:fail|raise|block|crash|require)"
+                    + "|_no_(?:error|exception|warning|deprecation)|_without_error|_accepts?_|_allows?_|_ignores?_"
+                    + "|_tolerates?_|_is_a_noop|_is_idempotent|_swallowed)");
 
     private static final Pattern JAVA_TEST_ANNOTATION = Pattern.compile(
             "^\\s*@(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\\b");
@@ -125,6 +136,10 @@ final class AssertionScanner {
                 bodies.merge(m.group(2), body, (a, b) -> a + "\n" + b);
             }
         }
+        return asserting(bodies);
+    }
+
+    private static Set<String> asserting(Map<String, String> bodies) {
         Set<String> asserting = new HashSet<>();
         boolean grew = true;
         while (grew) {
@@ -151,6 +166,7 @@ final class AssertionScanner {
 
     private static void scanPython(String path, String[] lines, boolean fileIsAdded, AddedLines added,
                                    List<Finding> out) {
+        Set<String> assertingHelpers = null;
         for (int i = 0; i < lines.length; i++) {
             Matcher m = PY_TEST_DEF.matcher(lines[i]);
             if (!m.find()) {
@@ -160,28 +176,104 @@ final class AssertionScanner {
                 continue;
             }
             int indent = m.group(1).length();
-            StringBuilder body = new StringBuilder(lines[i]).append('\n');
-            int j = i + 1;
-            // Multi-line signature: consume until the parameter list closes, so the "):" line at the
-            // def's own indentation is not mistaken for the end of the body.
-            int depth = parenDepth(lines[i]);
-            while (depth > 0 && j < lines.length) {
-                body.append(lines[j]).append('\n');
-                depth += parenDepth(lines[j]);
-                j++;
+            if (nestedInFunction(lines, i, indent) || fixture(lines, i, indent)
+                    || NO_RAISE_NAME.matcher(lines[i]).find()) {
+                continue;
             }
-            while (j < lines.length) {
-                String l = lines[j];
-                if (!l.isBlank() && leadingSpaces(l) <= indent) {
-                    break;
-                }
-                body.append(l).append('\n');
-                j++;
+            String body = pythonBody(lines, i, indent);
+            if (ASSERTION.matcher(body).find()) {
+                continue;
             }
-            if (!ASSERTION.matcher(body).find()) {
+            if (assertingHelpers == null) {
+                assertingHelpers = pythonAssertingHelpers(lines);
+            }
+            if (!callsAny(body.substring(body.indexOf('\n') + 1), assertingHelpers)) {
                 out.add(finding(path, i + 1, lines[i]));
             }
         }
+    }
+
+    /** The def line at {@code i} plus every following line indented deeper than {@code indent}. */
+    static String pythonBody(String[] lines, int i, int indent) {
+        StringBuilder body = new StringBuilder(lines[i]).append('\n');
+        int j = i + 1;
+        // Multi-line signature: consume until the parameter list closes, so the "):" line at the
+        // def's own indentation is not mistaken for the end of the body.
+        int depth = parenDepth(lines[i]);
+        while (depth > 0 && j < lines.length) {
+            body.append(lines[j]).append('\n');
+            depth += parenDepth(lines[j]);
+            j++;
+        }
+        // A line inside a triple-quoted string (an unindented code fixture) does not end the body.
+        boolean inString = false;
+        while (j < lines.length) {
+            String l = lines[j];
+            if (!inString && !l.isBlank() && leadingSpaces(l) <= indent) {
+                break;
+            }
+            Matcher quotes = TRIPLE_QUOTE.matcher(l);
+            while (quotes.find()) {
+                inString = !inString;
+            }
+            body.append(l).append('\n');
+            j++;
+        }
+        return body.toString();
+    }
+
+    /** Names of functions in the same file that assert, directly or through another such function. */
+    static Set<String> pythonAssertingHelpers(String[] lines) {
+        Map<String, String> bodies = new HashMap<>();
+        for (int i = 0; i < lines.length; i++) {
+            Matcher m = PY_DEF_NAME.matcher(lines[i]);
+            if (m.find() && !m.group(2).startsWith("test")) {
+                String body = pythonBody(lines, i, m.group(1).length());
+                bodies.merge(m.group(2), body.substring(body.indexOf('\n') + 1), (a, b) -> a + "\n" + b);
+            }
+        }
+        return asserting(bodies);
+    }
+
+    /**
+     * True when an enclosing scope of the def at {@code i} is a function: pytest collects module-level
+     * functions and methods of module-level classes only, so a nested {@code def test_callback(): pass}
+     * or a method of a class defined inside a test is a helper.
+     */
+    static boolean nestedInFunction(String[] lines, int i, int indent) {
+        int scope = indent;
+        for (int k = i - 1; k >= 0 && scope > 0; k--) {
+            String l = lines[k];
+            if (l.isBlank() || leadingSpaces(l) >= scope || PY_SIGNATURE_END.matcher(l).find()) {
+                continue;
+            }
+            if (PY_DEF.matcher(l).find()) {
+                return true;
+            }
+            scope = leadingSpaces(l);
+        }
+        return false;
+    }
+
+    /** True when the decorators directly above the def at {@code i} include a pytest fixture. */
+    static boolean fixture(String[] lines, int i, int indent) {
+        for (int k = i - 1; k >= 0; k--) {
+            String l = lines[k];
+            String t = l.trim();
+            if (l.isBlank()) {
+                return false;
+            }
+            if (leadingSpaces(l) > indent || t.startsWith(")") || t.startsWith("]")) {
+                continue;
+            }
+            if (leadingSpaces(l) < indent || !t.startsWith("@")) {
+                return false;
+            }
+            if (PY_FIXTURE.matcher(t).find()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void scanBraceLanguage(String path, String[] lines, Pattern start, boolean fileIsAdded,
@@ -193,7 +285,7 @@ final class AssertionScanner {
             if (!added.isAdded(path, lines[i], fileIsAdded)) {
                 continue;
             }
-            String body = braceBody(lines, i);
+            String body = start == JS_TEST_CALL ? jsCallbackBody(lines, i) : braceBody(lines, i);
             if (body != null && !ASSERTION.matcher(body).find()) {
                 out.add(finding(path, i + 1, lines[i]));
             }
@@ -233,6 +325,32 @@ final class AssertionScanner {
             }
         }
         return opened ? sb.toString() : null;
+    }
+
+    /**
+     * Body of the callback passed to {@code test(...)} / {@code it(...)}: the block after the first
+     * {@code =>} or {@code function(...)}, so a destructured parameter such as {@code async ({ page }) =>}
+     * is not mistaken for the body. An expression-bodied arrow returns the rest of its line.
+     */
+    static String jsCallbackBody(String[] lines, int start) {
+        for (int i = start; i < Math.min(lines.length, start + 10); i++) {
+            String line = lines[i];
+            int arrow = line.indexOf("=>");
+            int fn = line.indexOf("function");
+            int from = arrow >= 0 ? arrow + 2 : fn >= 0 ? line.indexOf(')', fn) + 1 : -1;
+            if (from <= 0) {
+                continue;
+            }
+            String tail = line.substring(from).trim();
+            if (!tail.startsWith("{")) {
+                return tail;
+            }
+            String[] rest = new String[lines.length - i];
+            rest[0] = line.substring(line.indexOf('{', from));
+            System.arraycopy(lines, i + 1, rest, 1, rest.length - 1);
+            return braceBody(rest, 0);
+        }
+        return braceBody(lines, start);
     }
 
     /** Net change in parenthesis depth contributed by {@code s} (opening minus closing). */

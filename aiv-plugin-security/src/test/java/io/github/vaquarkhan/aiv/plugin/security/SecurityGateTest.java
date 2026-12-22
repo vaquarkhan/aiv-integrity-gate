@@ -68,14 +68,9 @@ class SecurityGateTest {
     @Test
     void failsOnGithubPatAddedLine() {
         var gate = new SecurityGate();
-        String content = "token=ghp_123456789012345678901234567890123456\n";
-        String raw = """
-                diff --git a/t.env b/t.env
-                --- a/t.env
-                +++ b/t.env
-                @@ -0,0 +1 @@
-                +token=ghp_123456789012345678901234567890123456
-                """;
+        String token = "ghp_" + "9f3Kx7Qm2Lp8" + "Vt4Rw6Yz1Nb5" + "Hc0Jd3Ga7Ue2";
+        String content = "token=" + token + "\n";
+        String raw = "diff --git a/t.env b/t.env\n--- a/t.env\n+++ b/t.env\n@@ -0,0 +1 @@\n+token=" + token + "\n";
         var ctx = ctx(List.of(new ChangedFile("t.env", ChangedFile.ChangeType.MODIFIED, content)), raw);
         assertFalse(gate.evaluate(ctx).isPassed());
     }
@@ -89,6 +84,35 @@ class SecurityGateTest {
     }
 
     @Test
+    void documentedAndFixtureValuesAreNotSecrets() {
+        var gate = new SecurityGate();
+        String content = String.join("\n",
+                "aws = \"AKIA" + "IOSFODNN7" + "EXAMPLE\"",
+                "slack = \"xox" + "b-1234567890-abcdefghij\"",
+                "app.secret_key = \"test-secret-key\"",
+                "client(api_key=\"api_key_in_extra\", base_url=None)",
+                "user.access_token = \"new_access_token\"",
+                "\"private_key\": \"-----BEGIN RSA PRIVATE KEY-----\\n...\\n-----END RSA PRIVATE KEY-----\\n\"",
+                "key: -----BEGIN OPENSSH PRIVATE KEY----- <your key here>",
+                "String json = \"{\\\"k\\\": \\\"-----BEGIN EC PRIVATE KEY-----\\\\\\\\n...\\\"}\";",
+                "");
+        var ctx = ctx(List.of(new ChangedFile("tests/test_fixture.py", ChangedFile.ChangeType.ADDED, content)), "");
+        var r = gate.evaluate(ctx);
+        assertTrue(r.isPassed(), r.getMessage());
+        String real = "aws = \"AKIA" + "Q7XW2M9PL4RT8VZK\"\napi_key = \"Zr8-kq2Lw9xV4mPb\"\n";
+        var leak = gate.evaluate(ctx(List.of(new ChangedFile("tests/conf.py", ChangedFile.ChangeType.ADDED, real)), ""));
+        assertEquals(2, leak.getFindings().size(), leak.getMessage());
+    }
+
+    @Test
+    void sequentialRunDetection() {
+        assertTrue(SecurityGate.hasSequentialRun("x-123456-y", 6));
+        assertTrue(SecurityGate.hasSequentialRun("ABCDEF", 6));
+        assertFalse(SecurityGate.hasSequentialRun("12345-6789", 6));
+        assertFalse(SecurityGate.hasSequentialRun("Q7XW2M9PL4", 6));
+    }
+
+    @Test
     void skipsBlankContent() {
         var gate = new SecurityGate();
         var ctx = ctx(List.of(new ChangedFile("empty.env", ChangedFile.ChangeType.ADDED, "  \n")), "");
@@ -98,15 +122,10 @@ class SecurityGateTest {
     @Test
     void failsOnSlackAndAssignedSecret() {
         var gate = new SecurityGate();
-        String content = "t=xoxb-1234567890-abcdefghij\napi_key = \"supersecretvalue99\"\n";
-        String raw = """
-                diff --git a/s.env b/s.env
-                --- /dev/null
-                +++ b/s.env
-                @@ -0,0 +1,2 @@
-                +t=xoxb-1234567890-abcdefghij
-                +api_key = "supersecretvalue99"
-                """;
+        String slack = "xox" + "b-" + "9182736450-qwrtzuiopq";
+        String content = "t=" + slack + "\napi_key = \"supersecretvalue99\"\n";
+        String raw = "diff --git a/s.env b/s.env\n--- /dev/null\n+++ b/s.env\n@@ -0,0 +1,2 @@\n+t=" + slack
+                + "\n+api_key = \"supersecretvalue99\"\n";
         var ctx = ctx(List.of(new ChangedFile("s.env", ChangedFile.ChangeType.ADDED, content)), raw);
         var r = gate.evaluate(ctx);
         assertFalse(r.isPassed());

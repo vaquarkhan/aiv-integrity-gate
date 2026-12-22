@@ -738,4 +738,182 @@ class TestAdequacyGateTest {
                 added("tests/test_smoke.py", py)));
         assertTrue(res.isPassed(), "does-not-raise idioms should not be flagged as assertion-free");
     }
+
+    @Test
+    void nestedTestNamedHelpersAreNotTests() {
+        String py = """
+                class TestScheduler:
+                    def test_enqueue(self, dag_maker):
+                        def test_callback():
+                            pass
+
+                        @task
+                        async def test_function(session):
+                            pass
+                        assert enqueue(test_callback) == 1
+
+                def test_module_level():
+                    pass
+                """;
+        var res = new TestAdequacyGate().evaluate(ctx(Path.of("."), Map.of("require_tests", false), "",
+                added("tests/test_scheduler.py", py)));
+        assertEquals(1, res.getFindings().size(), res.getMessage());
+        assertTrue(res.getMessage().contains("test_module_level"), res.getMessage());
+    }
+
+    @Test
+    void helpersInsideMultiLineSignaturesAndLocalClassesAreNotTests() {
+        String py = """
+                class TestScheduler:
+                    def test_recover(
+                        self, dag_maker
+                    ) -> None:
+                        def test_callback():
+                            pass
+
+                        class FakeHook(Hook):
+                            @provide_bucket_name
+                            async def test_function(self, bucket_name=None):
+                                return bucket_name
+                        assert recover(test_callback)
+
+                if PY312:
+                    def test_guarded():
+                        pass
+                """;
+        var res = new TestAdequacyGate().evaluate(ctx(Path.of("."), Map.of("require_tests", false), "",
+                added("tests/test_scheduler.py", py)));
+        assertEquals(1, res.getFindings().size(), res.getMessage());
+        assertTrue(res.getMessage().contains("test_guarded"), res.getMessage());
+    }
+
+    @Test
+    void fixturesNoRaiseNamesWarningFiltersAndAssertingHelpersAreVerification() {
+        String py = """
+                @pytest.fixture(
+                    scope="module",
+                )
+                def test_asset_events(session):
+                    return make(session)
+
+                @other
+                def test_plain_decorated():
+                    run()
+
+                def _check_flagged(source):
+                    assert flagged(source)
+
+                def _run_flagged(source):
+                    _check_flagged(source)
+
+                class TestMatrix:
+                    @pytest.mark.parametrize(
+                        "doc",
+                        [1, 2],
+                    )
+                    def test_valid_doc_passes(self, doc):
+                        parse(doc)
+
+                    def test_handler_ignores_os_errors(self):
+                        handler()
+
+                    def test_explicit_flag_is_quiet(self):
+                        with warnings.catch_warnings():
+                            warnings.simplefilter("error", DeprecationWarning)
+                            build()
+
+                    def test_nested_with_is_flagged(self):
+                        _run_flagged("with DAG(): pass")
+
+                    def test_smoke(self):
+                        build()
+                """;
+        var res = new TestAdequacyGate().evaluate(ctx(Path.of("."), Map.of("require_tests", false), "",
+                added("tests/test_matrix.py", py)));
+        assertEquals(2, res.getFindings().size(), res.getMessage());
+        assertTrue(res.getMessage().contains("test_plain_decorated"), res.getMessage());
+        assertTrue(res.getMessage().contains("test_smoke"), res.getMessage());
+    }
+
+    @Test
+    void unindentedCodeFixtureDoesNotEndTheTestBody() {
+        String py = """
+                class TestChecker:
+                    def test_nested_with_is_flagged(self):
+                        code = \"""
+                from airflow import DAG
+                with DAG("d"):
+                    pass
+                \"""
+                        assert len(check(code)) == 1
+
+                    def test_empty(self):
+                        code = \"""x = 1\"""
+                        run(code)
+                """;
+        String go = """
+                func TestDecodeRequiresOptions(t *testing.T) {
+                	_, err := decode(raw)
+                	require.ErrorContains(t, err, "options")
+                }
+                """;
+        var res = new TestAdequacyGate().evaluate(ctx(Path.of("."), Map.of("require_tests", false), "",
+                added("tests/test_checker.py", py), added("pkg/decode_test.go", go)));
+        assertEquals(1, res.getFindings().size(), res.getMessage());
+        assertTrue(res.getMessage().contains("test_empty"), res.getMessage());
+    }
+
+    @Test
+    void fixtureDecoratorScanStopsAtTheFileStart() {
+        String[] lines = {"@other", "def test_x():", "    pass"};
+        assertFalse(AssertionScanner.fixture(lines, 1, 0));
+        String[] listArgs = {"@pytest.fixture", "@pytest.mark.parametrize(\"x\", [", "    1,", "])", "def test_y(x):"};
+        assertTrue(AssertionScanner.fixture(listArgs, 4, 0));
+    }
+
+    @Test
+    void warnsAndCheckedSubprocessCountAsVerification() {
+        String py = """
+                def test_deprecation():
+                    with pytest.warns(RemovedInAirflow4Warning, match="RFC 3339"):
+                        serialize(dag)
+
+                def test_import_in_subprocess():
+                    subprocess.run([sys.executable, "-c", script], check=True)
+                """;
+        var res = new TestAdequacyGate().evaluate(ctx(Path.of("."), Map.of("require_tests", false), "",
+                added("tests/test_misc.py", py)));
+        assertTrue(res.isPassed(), res.getMessage());
+    }
+
+    @Test
+    void playwrightBodyIsTheCallbackNotTheDestructuredFixtures() {
+        String spec = """
+                test("dialog fits the viewport", async ({ page, variablePage }) => {
+                  await variablePage.importButton.click();
+                  await expect(page.getByRole("dialog")).toBeVisible();
+                });
+
+                test("multi-line fixtures", async ({
+                  page,
+                }) => {
+                  await expect(page).toHaveTitle("Airflow");
+                });
+
+                it("expression body", () => expect(add(1, 1)).toBe(2));
+
+                it("classic", function () {
+                  assert.equal(add(1, 1), 2);
+                });
+
+                test("does nothing", async ({ page }) => {
+                  await page.goto("/");
+                });
+                """;
+        var res = new TestAdequacyGate().evaluate(ctx(Path.of("."), Map.of("require_tests", false), "",
+                added("ui/tests/e2e/variable.spec.ts", spec)));
+        assertEquals(1, res.getFindings().size(), res.getMessage());
+        assertTrue(res.getMessage().contains("does nothing"), res.getMessage());
+        assertEquals("{ x }", AssertionScanner.jsCallbackBody(new String[] {"test(\"t\")", "{ x }"}, 0));
+    }
 }

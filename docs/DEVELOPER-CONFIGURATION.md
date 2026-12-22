@@ -109,7 +109,7 @@ Markers that should never reach mainline. All checks except merge conflicts run 
 
 | Key | Default | Meaning |
 |---|---|---|
-| `placeholder_words` | `[TBD, FIXME, XXX]` | Words treated as placeholders. Replaces the default list. |
+| `placeholder_words` | `[TBD, FIXME, XXX]` | Words treated as placeholders when they appear inside a comment. Replaces the default list. |
 | `disabled_rules` | empty | Rule suffixes to skip: `merge-conflict`, `placeholder`, `ai-edit-artifact`, `ai-provenance`, `placeholder-test`. |
 | `extra_artifact_patterns` | empty | Case-insensitive regexes checked on added lines of code files. Findings use rule `invariant.custom-artifact`. |
 | `file_extensions` / `languages` | built-in code list | Which files count as code for artifact checks. |

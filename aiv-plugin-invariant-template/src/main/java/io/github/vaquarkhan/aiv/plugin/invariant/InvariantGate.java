@@ -31,7 +31,15 @@ public final class InvariantGate implements QualityGate {
     private static final Pattern MERGE_CONFLICT_MARKER = Pattern.compile("(?m)^(<<<<<<<|=======|>>>>>>>)\\s");
     private static final Pattern MERGE_CONFLICT_BLOCK = Pattern.compile(
             "(?ms)^<<<<<<<[^\\n]*\\n.*?^=======[^\\n]*\\n.*?^>>>>>>>[^\\n]*(?:$|\\n)");
-    private static final Pattern PLACEHOLDER_MARKER = Pattern.compile("(?i)\\b(TBD|FIXME|XXX)\\b");
+    /** A comment opener earlier on the same line; markers in data, strings and prose are not debt notes. */
+    private static final String COMMENT_THEN = "(?:#|//|/\\*|<!--|^[ \\t]*\\*)[^\\n]*?(?<![\"'`\\w])";
+    /** A quoted marker ("TBD", `FIXME`) names the marker instead of leaving one. */
+    private static final String UNQUOTED_END = "(?![\"'`\\w])";
+    /**
+     * Upper-case marker inside a comment. Lower-case "xxx" masks account ids and passwords in examples,
+     * "TBD" fills table cells such as an end-of-life date, and Playwright's test.fixme is an API.
+     */
+    private static final Pattern PLACEHOLDER_MARKER = Pattern.compile("(?m)" + COMMENT_THEN + "(TBD|FIXME|XXX)" + UNQUOTED_END);
 
     /**
      * High-precision "AI edit-artifact" tells: elision placeholders and assistant chatter that a human
@@ -143,7 +151,8 @@ public final class InvariantGate implements QualityGate {
         static Settings from(Map<String, Object> cfg) {
             List<String> words = stringList(cfg.get("placeholder_words"));
             Pattern placeholder = words.isEmpty() ? PLACEHOLDER_MARKER
-                    : Pattern.compile("(?i)\\b(" + words.stream().map(Pattern::quote).collect(Collectors.joining("|")) + ")\\b");
+                    : Pattern.compile("(?im)" + COMMENT_THEN + "("
+                            + words.stream().map(Pattern::quote).collect(Collectors.joining("|")) + ")" + UNQUOTED_END);
             Set<String> disabled = new HashSet<>();
             for (String d : stringList(cfg.get("disabled_rules"))) {
                 disabled.add(d.toLowerCase(Locale.ROOT).replace("invariant.", ""));

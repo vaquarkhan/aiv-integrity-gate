@@ -45,7 +45,21 @@ public final class SecurityGate implements QualityGate {
     private static final Pattern ANTHROPIC_KEY = Pattern.compile("\\bsk-ant-[A-Za-z0-9_\\-]{20,}\\b");
     private static final Pattern SENDGRID_KEY = Pattern.compile("\\bSG\\.[A-Za-z0-9_\\-]{16,}\\.[A-Za-z0-9_\\-]{16,}\\b");
     private static final Pattern GENERIC_ASSIGNED_SECRET = Pattern.compile(
-            "(?i)\\b(api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token)\\s*[=:]\\s*['\"][^'\"]{12,}['\"]");
+            "(?i)\\b(api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token)\\s*[=:]\\s*['\"]([^'\"]{12,})['\"]");
+    /**
+     * A value that names itself ("test-secret-key", "api_key_in_extra", "access_token"): lower-case
+     * words only, one of which says what it stands for. Credentials are not spelled as words.
+     */
+    private static final Pattern SELF_DESCRIBING_VALUE = Pattern.compile(
+            "(?=.*(key|token|secret|password|test|fake|dummy|sample|example|mock|sensitive|placeholder))"
+                    + "[a-z]+(?:[-_ ][a-z]+)*");
+    /**
+     * A documented private-key shape whose body is elided: "\n...\n", "...", or "<your key>". The
+     * newline may be written as an escape inside a string literal, doubled when the string holds JSON.
+     */
+    private static final Pattern PRIVATE_KEY_PLACEHOLDER = Pattern.compile("(?:\\\\+n|\\s)*(?:\\.\\.\\.|…|<)");
+    /** Consecutive ascending characters ("123456", "abcdef") that a generated credential does not contain. */
+    static final int SEQUENTIAL_RUN = 6;
     /** Keyword-bound high-entropy values (password / secret / token assignments). */
     private static final Pattern ENTROPY_ASSIGNMENT = Pattern.compile(
             "(?i)\\b(password|passwd|pwd|secret|client_secret|private_token)\\s*[=:]\\s*['\"]([^'\"]{20,})['\"]");
@@ -170,49 +184,54 @@ public final class SecurityGate implements QualityGate {
                             + "' on added line in " + path, s, failures, findings);
                 }
             }
-            if (AWS_ACCESS_KEY.matcher(line).find()) {
+            if (realToken(AWS_ACCESS_KEY, line)) {
                 hit(path, i + 1, "security.aws-key", "AWS access key id on added line in " + path,
                         s, failures, findings);
             }
-            if (GITHUB_PAT.matcher(line).find() || GITHUB_FINE_PAT.matcher(line).find()) {
+            if (realToken(GITHUB_PAT, line) || realToken(GITHUB_FINE_PAT, line)) {
                 hit(path, i + 1, "security.github-token", "GitHub token on added line in " + path,
                         s, failures, findings);
             }
-            if (SLACK_TOKEN.matcher(line).find()) {
+            if (realToken(SLACK_TOKEN, line)) {
                 hit(path, i + 1, "security.slack-token", "Slack token on added line in " + path,
                         s, failures, findings);
             }
-            if (PRIVATE_KEY.matcher(line).find()) {
+            Matcher key = PRIVATE_KEY.matcher(line);
+            if (key.find() && !PRIVATE_KEY_PLACEHOLDER.matcher(line.substring(key.end())).lookingAt()) {
                 hit(path, i + 1, "security.private-key", "Private key block on added line in " + path,
                         s, failures, findings);
             }
-            if (STRIPE_LIVE.matcher(line).find()) {
+            if (realToken(STRIPE_LIVE, line)) {
                 hit(path, i + 1, "security.stripe-live", "Stripe live secret key on added line in " + path,
                         s, failures, findings);
             }
-            if (NPM_TOKEN.matcher(line).find()) {
+            if (realToken(NPM_TOKEN, line)) {
                 hit(path, i + 1, "security.npm-token", "npm token on added line in " + path,
                         s, failures, findings);
             }
-            if (GOOGLE_API_KEY.matcher(line).find()) {
+            if (realToken(GOOGLE_API_KEY, line)) {
                 hit(path, i + 1, "security.google-api-key", "Google API key on added line in " + path,
                         s, failures, findings);
             }
-            if (OPENAI_PROJ.matcher(line).find()) {
+            if (realToken(OPENAI_PROJ, line)) {
                 hit(path, i + 1, "security.openai-key", "OpenAI project API key on added line in " + path,
                         s, failures, findings);
             }
-            if (ANTHROPIC_KEY.matcher(line).find()) {
+            if (realToken(ANTHROPIC_KEY, line)) {
                 hit(path, i + 1, "security.anthropic-key", "Anthropic API key on added line in " + path,
                         s, failures, findings);
             }
-            if (SENDGRID_KEY.matcher(line).find()) {
+            if (realToken(SENDGRID_KEY, line)) {
                 hit(path, i + 1, "security.sendgrid-key", "SendGrid API key on added line in " + path,
                         s, failures, findings);
             }
-            if (GENERIC_ASSIGNED_SECRET.matcher(line).find()) {
-                hit(path, i + 1, "security.assigned-secret",
-                        "Hard-coded secret assignment on added line in " + path, s, failures, findings);
+            Matcher assigned = GENERIC_ASSIGNED_SECRET.matcher(line);
+            while (assigned.find()) {
+                if (!SELF_DESCRIBING_VALUE.matcher(assigned.group(2)).matches()) {
+                    hit(path, i + 1, "security.assigned-secret",
+                            "Hard-coded secret assignment on added line in " + path, s, failures, findings);
+                    break;
+                }
             }
             Matcher ent = ENTROPY_ASSIGNMENT.matcher(line);
             if (ent.find()) {
@@ -232,6 +251,31 @@ public final class SecurityGate implements QualityGate {
         }
         failures.add(msg);
         findings.add(Finding.atLine(rule, path, line, msg));
+    }
+
+    /** True when {@code line} holds a match of {@code shape} that is not a documented or fixture value. */
+    static boolean realToken(Pattern shape, String line) {
+        Matcher m = shape.matcher(line);
+        while (m.find()) {
+            String token = m.group();
+            if (!token.endsWith("EXAMPLE") && !hasSequentialRun(token, SEQUENTIAL_RUN)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean hasSequentialRun(String s, int length) {
+        int run = 1;
+        for (int i = 1; i < s.length(); i++) {
+            char prev = Character.toLowerCase(s.charAt(i - 1));
+            char c = Character.toLowerCase(s.charAt(i));
+            run = Character.isLetterOrDigit(c) && c == prev + 1 ? run + 1 : 1;
+            if (run >= length) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Shannon entropy in bits per character. */

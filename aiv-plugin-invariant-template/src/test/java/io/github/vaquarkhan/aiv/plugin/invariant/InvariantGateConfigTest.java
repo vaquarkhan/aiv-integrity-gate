@@ -48,6 +48,32 @@ class InvariantGateConfigTest {
     }
 
     @Test
+    void placeholderIsAnUpperCaseMarkerInsideAComment() {
+        var gate = new InvariantGate();
+        String tbd = "T" + "BD";
+        String xxx = "X" + "XX";
+        String fixme = "FIX" + "ME";
+        for (var data : List.of(
+                added("README.md", "| 3 | 3.4.1 | Maintenance | " + tbd + " | " + tbd + " |\n"),
+                added("versions.py", "(\"3\", \"3.4.1\", \"Maintenance\", \"" + tbd + "\", \"" + tbd + "\"),\n"),
+                added("test_celery.py", "ARN = \"arn:aws:sns:us-east-1:xxx:exchange-1\"\n"),
+                added("ci.yml", "- name: \"Extract E2E test failures and fixme tests\"\n"),
+                added("a.py", "# todo: tbd later\n"),
+                added("Gate.java", "/** \"" + tbd + "\" fills table cells; `" + fixme + "` is a marker. */\n"))) {
+            assertTrue(gate.evaluate(ctx(Map.of(), data)).isPassed(), data.getContent());
+        }
+        for (var debt : List.of(
+                added("a.py", "x = 1  # " + tbd + " remove\n"),
+                added("A.java", "/**\n * " + xxx + " hack\n */\nclass A {}\n"),
+                added("page.html", "<!-- " + fixme + ": copy -->\n"))) {
+            assertFalse(gate.evaluate(ctx(Map.of(), debt)).isPassed(), debt.getContent());
+        }
+        Map<String, Object> cfg = Map.of("placeholder_words", List.of("HACK"));
+        assertFalse(gate.evaluate(ctx(cfg, added("a.js", "// Hack around the bug\n"))).isPassed());
+        assertTrue(gate.evaluate(ctx(cfg, added("a.js", "const hack = 1;\n"))).isPassed());
+    }
+
+    @Test
     void disabledRulesAreSkipped() {
         var gate = new InvariantGate();
         String conflict = "<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> b\n";

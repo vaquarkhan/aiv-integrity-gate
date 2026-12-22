@@ -22,7 +22,7 @@ When an agent/file-only request has no raw diff, eligible checks use full conten
 | Rule | Catches |
 |------|---------|
 | `invariant.merge-conflict` | `<<<<<<<`, `=======`, `>>>>>>>` conflict blocks |
-| `invariant.placeholder` | configured TBD/FIXME/XXX-style placeholders |
+| `invariant.placeholder` | configured TBD/FIXME/XXX-style placeholders inside a comment (`#`, `//`, `/*`, `*`, `<!--`) |
 | `invariant.ai-edit-artifact` | elision lines, SEARCH/REPLACE markers, assistant edit chatter |
 | `invariant.ai-provenance` | AI attribution/trailer text pasted into source |
 | `invariant.placeholder-test` | tautologies such as `assertTrue(true)` |

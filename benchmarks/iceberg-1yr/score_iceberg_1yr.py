@@ -83,6 +83,43 @@ def git_show_bytes(sha: str, rel_path: str) -> bytes | None:
     return p.stdout
 
 
+PY_MANIFESTS = ("pyproject.toml", "requirements.txt", "uv.lock", "poetry.lock", "pdm.lock")
+
+
+def write_python_manifests(tmp: Path, sha: str, files: list[dict]) -> None:
+    """Copy the Python manifests above each changed .py file, and the src-layout package
+    directories, from the base commit.
+
+    The rebuild holds only the changed files; a real checkout also has the package manifests and
+    package directories the dependency gate reads.
+    """
+    dirs: set[str] = set()
+    for f in files:
+        name = f.get("filename") or ""
+        if name.endswith(".py"):
+            parts = name.split("/")[:-1]
+            dirs.update("/".join(parts[:i]) for i in range(len(parts) + 1))
+    if not dirs:
+        return
+    # src-layout package directories (pkg/src/<name>), which the dependency gate treats as first-party.
+    p = subprocess.run(["git", "--git-dir", str(REPO_GIT), "ls-tree", "-r", "-d", "--name-only", sha],
+                       capture_output=True, text=True, timeout=60)
+    for line in p.stdout.splitlines() if p.returncode == 0 else []:
+        parts = line.split("/")
+        if len(parts) >= 2 and parts[-2] == "src" and len(parts) <= 5:
+            (tmp / line).mkdir(parents=True, exist_ok=True)
+    for d in sorted(dirs):
+        for manifest in PY_MANIFESTS:
+            rel = f"{d}/{manifest}" if d else manifest
+            target = tmp / rel
+            if target.exists():
+                continue
+            raw = git_show_bytes(sha, rel)
+            if raw is not None:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(raw)
+
+
 def outcome_of(pr: dict) -> str:
     if pr.get("merged_at"):
         return "merged"
@@ -184,6 +221,7 @@ def score_one(pr_path: Path) -> dict:
                 "elapsed_ms": int((time.time() - t0) * 1000),
             }
 
+        write_python_manifests(tmp, base_sha, patchable)
         sh(["git", "add", "-A"], cwd=tmp)
         rc, _, err = sh(["git", "commit", "-q", "-m", "base"], cwd=tmp)
         if rc != 0:
@@ -194,10 +232,13 @@ def score_one(pr_path: Path) -> dict:
         patch_file = tmp / "_pr.patch"
         patch_file.write_bytes("".join(patch_parts).replace("\r\n", "\n").encode("utf-8"))
         rc, _, err = sh(["git", "apply", "--whitespace=nowarn", "--reject", str(patch_file)], cwd=tmp)
-        # Remove any .rej files and the patch file itself
         patch_file.unlink(missing_ok=True)
-        for rej in tmp.rglob("*.rej"):
-            rej.unlink(missing_ok=True)
+        # A rejected hunk leaves a file that matches neither base nor head; scoring it reports
+        # problems that exist only in the rebuild.
+        rejected = sorted(tmp.rglob("*.rej"))
+        if rejected:
+            return {**base_row, "status": "unscored", "reason": f"patch_apply_partial({len(rejected)})",
+                    "elapsed_ms": int((time.time() - t0) * 1000)}
 
         sh(["git", "add", "-A"], cwd=tmp)
         rc_diff, stat_out, _ = sh(["git", "diff", "--cached", "--stat"], cwd=tmp)
