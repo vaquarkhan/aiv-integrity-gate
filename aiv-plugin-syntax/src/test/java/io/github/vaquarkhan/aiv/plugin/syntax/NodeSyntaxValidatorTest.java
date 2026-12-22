@@ -48,6 +48,15 @@ class NodeSyntaxValidatorTest {
     }
 
     @Test
+    void tsNonZeroExitSkipsAsUnverified() {
+        CommandExecutor exec = (cmd, stdin) -> new CommandExecutor.ExecResult(1, "SyntaxError: Unexpected token", true);
+        var v = new NodeSyntaxValidator(exec, "node", true, false);
+        var r = v.validate("enum Kind { A = 1 }");
+        assertTrue(r.valid());
+        assertTrue(r.skipped());
+    }
+
+    @Test
     void jsxUnexpectedTokenSkips() {
         CommandExecutor exec = (cmd, stdin) -> new CommandExecutor.ExecResult(1, "Unexpected token <", true);
         var v = new NodeSyntaxValidator(exec, "node", false, true);

@@ -68,6 +68,13 @@ public final class SecurityGate implements QualityGate {
     static final double ENTROPY_THRESHOLD = 4.5;
 
     /**
+     * Lower entropy floor for {@link #GENERIC_ASSIGNED_SECRET}. A keyword plus a quoted value is a
+     * strong signal, so the bar is lower than the high-entropy rule, but repetitive or low-entropy
+     * fixture values (e.g. {@code "aaaaaaaaaaaa"}) are dropped rather than reported as leaks.
+     */
+    static final double ASSIGNED_SECRET_MIN_ENTROPY = 3.0;
+
+    /**
      * Per-repository settings read from the gate's {@code config} map.
      *
      * <pre>
@@ -227,7 +234,10 @@ public final class SecurityGate implements QualityGate {
             }
             Matcher assigned = GENERIC_ASSIGNED_SECRET.matcher(line);
             while (assigned.find()) {
-                if (!SELF_DESCRIBING_VALUE.matcher(assigned.group(2)).matches()) {
+                String value = assigned.group(2);
+                if (!SELF_DESCRIBING_VALUE.matcher(value).matches()
+                        && !looksLikePlaceholder(value)
+                        && shannonEntropy(value) >= ASSIGNED_SECRET_MIN_ENTROPY) {
                     hit(path, i + 1, "security.assigned-secret",
                             "Hard-coded secret assignment on added line in " + path, s, failures, findings);
                     break;

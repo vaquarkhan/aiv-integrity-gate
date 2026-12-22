@@ -92,6 +92,8 @@ class SecurityGateTest {
                 "app.secret_key = \"test-secret-key\"",
                 "client(api_key=\"api_key_in_extra\", base_url=None)",
                 "user.access_token = \"new_access_token\"",
+                "api_key = \"aaaaaaaaaaaa\"",
+                "api_key = \"CHANGEME_123456\"",
                 "\"private_key\": \"-----BEGIN RSA PRIVATE KEY-----\\n...\\n-----END RSA PRIVATE KEY-----\\n\"",
                 "key: -----BEGIN OPENSSH PRIVATE KEY----- <your key here>",
                 "String json = \"{\\\"k\\\": \\\"-----BEGIN EC PRIVATE KEY-----\\\\\\\\n...\\\"}\";",
