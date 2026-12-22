@@ -22,6 +22,41 @@ Foundation project; AIV is not, and nothing here implies endorsement by either.
 | Decides | Objective facts about the added lines: merge conflict blocks, parse errors, edit tool artifacts, placeholders, unapproved gitlinks, hidden Unicode, policy file changes | What a maintainer should do next with each PR or issue, and the wording of what gets said |
 | Never does | Call a model, judge intent or authorship | Merge, approve without a person, block a PR by itself |
 
+### 1.1 Four layers, one owner each
+
+| Layer | When it runs | What it reads | Owner | Can it stop a merge? |
+|---|---|---|---|---|
+| Agent action | In an agent session, before the agent runs a `git` or `gh` command | The command about to run | Magpie `agent-guard` (a deterministic pre-tool hook) and `vetted-ops` (fixed-shape GitHub operations) | No. It stops the agent's action, not the PR |
+| Change content | Pre-commit, `aiv verify` from an agent, and CI on every PR head | The diff bytes, checked against policy frozen from the protected base branch | AIV | Yes, when the AIV check is required in branch protection |
+| Triage and review judgement | On demand, in a maintainer's agent session | PR state, CI results (including AIV), threads, contributor history | Magpie skills with a model | No. Every output is a proposal a maintainer confirms |
+| Merge decision | Last | All of the above | Maintainers, through branch protection | Yes |
+
+Magpie guards what an agent does. AIV checks what a change contains. Magpie then helps a person decide what to do about it. No layer is covered twice by a blocking check.
+
+### 1.2 Why they do not conflict
+
+- **Different inputs.** The agent guard reads commands, AIV reads diffs, and Magpie triage reads PR state. None of them re-checks another's input.
+- **Data flows one way.** Magpie reads the AIV check as real CI (section 4.1). AIV never reads Magpie output, so a model verdict cannot change an AIV verdict.
+- **Different outputs.** AIV writes one check, a JSON/SARIF receipt, and only the labels named in its own policy (default `aiv:` prefix). Magpie writes proposals that a maintainer posts.
+- **Commit trailers agree.** Magpie's `commit-trailer` rule is about attribution in commit messages. AIV's `invariant.ai-provenance` only flags trailers pasted into source files and explicitly allows disclosure in commit messages.
+- **No rerun loops.** AIV is deterministic, so the Magpie config routes an AIV failure to a code-fix comment instead of a rerun.
+- **Neither merges.** Branch protection and a maintainer do.
+
+### 1.3 Why a gate, and not only a GitHub workflow
+
+A GitHub workflow is where AIV runs. It is not a substitute for it. A workflow that runs linters and tests leaves these gaps:
+
+| Need | Plain workflow | AIV |
+|---|---|---|
+| Policy a PR cannot weaken | GitHub runs the PR's own copy of the workflow and linter config, so the PR can relax them | Policy is read from the protected base ref and frozen; an edit to `.aiv/` on the PR is reported as `[CONFIG-CHANGE]` and not used |
+| Report only what the PR added | Many linters report on whole files, so legacy code fails new PRs unless a baseline is kept | Gates read the added lines of the diff |
+| Edit-tool and paste defects | Not a linter category | Conflict markers, elision comments, SEARCH/REPLACE blocks, placeholders, assertion-free tests, unresolved imports, hidden Unicode, unapproved submodule pointers, edits to agent instruction files |
+| One reviewable receipt | Logs per tool | One JSON/SARIF report with per-gate findings, policy and evidence digests, and a list of what was not checked |
+| Same answer everywhere | The CI result only | The same jar gives the same result in pre-commit, in CI, and to an agent through `aiv verify` |
+| No model in the verdict | Depends on the steps added | Always; no model and no network in gate evaluation |
+
+Why not Magpie alone: it has no merge-blocking check, and its review outputs come from a model, so they can differ between runs. Why not a model reviewer such as Copilot alone: its comments are advisory and not reproducible, so they cannot sit in branch protection. Each of these is useful after AIV, not instead of it.
+
 ## 2. Why the order is AIV first, Magpie second
 
 Both projects already say so:
@@ -170,7 +205,7 @@ evidence (`PRINCIPLES.md` section 8).
 | Claim | Status |
 |---|---|
 | Magpie's classifier routes an AIV failure to a code-fix comment and counts a green AIV as real CI | verified by `integrations/magpie/test_magpie_with_aiv.py` against Magpie `ccb53a3` |
-| AIV blocks conflict blocks, unapproved gitlinks and the configured artifact classes on the Airflow fixtures and structural suites | verified by the AIV benchmark (35/35 fixtures, 2/2 structural, Airflow #59957) |
+| AIV blocks conflict blocks, unapproved gitlinks and the configured artifact classes on the Airflow fixtures and structural suites | verified by the AIV benchmark (35/35 expected blocks and 0/15 false positives on the 50-case fixture suite, re-run with `aiv-cli 3.0.3` on 2026-12-22; 2/2 structural; Airflow #59957) |
 | The combination reduces maintainer time per PR | not measured; record it with the ledger and Magpie's session summaries before claiming it |
 | Magpie end to end on a live repository with AIV configured | not run |
 
