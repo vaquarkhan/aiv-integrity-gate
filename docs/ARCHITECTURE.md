@@ -169,6 +169,8 @@ The result can be sent to:
 
 Publication selection is read from the same resolved policy used by the verdict.
 
+Every surface also reports what the run did not check. `NotChecked` in `aiv-api` derives that list from the result itself: findings whose rule id ends in `.unverified`, and `SKIPPED` notes in gate messages. Because every publisher reads the same list, the JSON (`fully_checked`, `not_checked`), SARIF (`fullyChecked`, `notCheckedSummary`), stdout, Check title, findings comment, and fix brief cannot disagree about coverage.
+
 ## 4. Source workspace versus policy workspace
 
 This separation is load-bearing.

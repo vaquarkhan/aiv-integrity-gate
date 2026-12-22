@@ -275,6 +275,8 @@ java -jar aiv-cli/target/aiv-cli-3.0.3.jar --diff origin/main
 
 **Structured output:** `--output-json` (schema with per-gate findings), `--output-sarif` (SARIF 2.1.0), `--publish-github-checks`, `--label-pr-on-advisory`. Machine-only CI: pair `--quiet` with `--output-json`.
 
+**What a pass did not check:** a gate can pass while skipping some files (for example a language the syntax check cannot parse, or a package registry it could not reach). Every surface lists those: the JSON report has `fully_checked` and `not_checked`, SARIF has `fullyChecked` and `notCheckedSummary`, stdout prints a `Not checked:` line after `Overall:`, the GitHub Check title reads `AIV passed; ...`, and the findings comment and fix brief end with a not-checked list. A pass covers only what was checked.
+
 Building AIV itself runs unit tests plus 100% line-coverage checks:
 
 ```bash
