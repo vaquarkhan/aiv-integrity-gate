@@ -32,6 +32,7 @@
 |-------|---------|
 | [Developer guide](DEVELOPER-GUIDE.md) | build/test/add gate/rule pack |
 | [Maven/version](MAVEN-VERSION.md) | artifact coordinates and release version |
+| [Releasing](RELEASING.md) | release runbook, failure recovery, internal build and rollback |
 | [Why not PMD/Semgrep](WHY-NOT-PMD-SEMGREP.md) | complementary positioning |
 | [Pipeline with advisory review](pipeline-aiv-copilot.md) | deterministic first, model advice second |
 | [Documentation map](DOCUMENTATION-MAP.md) | public docs vs examples/generated/internal evidence |

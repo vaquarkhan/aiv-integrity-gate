@@ -39,6 +39,7 @@ This map separates authored product guidance from examples, benchmark evidence, 
 | [ARCHITECTURE.md](ARCHITECTURE.md) | full system/module/runtime/trust/integration design |
 | [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md) | build, tests, new gates |
 | [MAVEN-VERSION.md](MAVEN-VERSION.md) | version and artifact coordinates |
+| [RELEASING.md](RELEASING.md) | release runbook, failure recovery, internal build and rollback |
 | [../aiv-api/README.md](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-api/README.md) | model/port contract |
 | `../aiv-*/README.md` | detailed guide for each of 31 child modules |
 
