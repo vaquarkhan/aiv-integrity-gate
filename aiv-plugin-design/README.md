@@ -98,7 +98,7 @@ Numeric strings are accepted. Invalid values fall back to the defaults.
 ```yaml
 - id: design
   enabled: true
-  severity: block
+  severity: fail
   config:
     rules_path: .aiv/design-rules.yaml
     languages: [java]

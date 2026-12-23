@@ -58,5 +58,5 @@
   <text x="676" y="334" font-size="15" fill="#0f172a">optional labels</text>
   <text x="676" y="372" font-size="14" fill="#1e3a8a">Orders the queue. Does not close it.</text>
 
-  <text x="28" y="438" font-size="14" fill="#475569">Nine gates are on by default. The other fourteen run only when the repository enables them.</text>
+  <text x="28" y="438" font-size="14" fill="#475569">With no config, ten gates run (five block). The other thirteen run only when enabled.</text>
 </svg>

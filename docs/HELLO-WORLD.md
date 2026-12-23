@@ -228,7 +228,7 @@ Problem solved: an import is present but no local project evidence declares it.
 import com.fasterxml.jackson.databind.ObjectMapper;
 ```
 
-The lab POM has no Jackson dependency. Expected: hard `dependency.unresolved-import`. Add the real dependency to fix it, or add a reviewed internal root to `allow` for private/generated code.
+The lab POM has no Jackson dependency. Expected: hard `dependency.unresolved-import`. Add the real dependency to fix it, or add the reviewed internal package to the dependency gate's `whitelist` for private/generated code.
 
 ## 10. Gate 4: `package-existence`
 

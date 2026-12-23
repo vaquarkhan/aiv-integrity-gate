@@ -133,7 +133,7 @@ footer.site { max-width: 1120px; margin: 0 auto; padding: 18px 24px 40px; color:
 <td>curl (<a href="https://openresource.dev/articles/ai-slop-contribution-policy/">summary</a>): PRs do not reach a human until 200 CI jobs pass</td>
 <td>Human time goes only to PRs that pass automated checks.</td>
 <td>Depends on having a deep CI suite. Tests alone miss missing assertions and placeholder text.</td>
-<td><span class="good">Yes, as a CI step.</span> AIV runs deterministic gates on the diff and adds findings to the PR. The <code>security</code> gate is off by default, so turn it on for this use.</td>
+<td><span class="good">Yes, as a CI step.</span> AIV runs deterministic gates on the diff and adds findings to the PR. The <code>security</code> gate is on and blocking with no config file; a config file that omits it turns it off, so list it explicitly.</td>
 </tr>
 <tr>
 <td><strong>Gate on linters and scanners</strong></td>
@@ -157,7 +157,7 @@ footer.site { max-width: 1120px; margin: 0 auto; padding: 18px 24px 40px; color:
 <tbody>
 <tr><td>Assertion-free or missing tests</td><td><code>test-adequacy</code></td><td>Assertion-free added tests (hard), and production changes with no test (advisory). Calibrated on Iceberg.</td></tr>
 <tr><td>Parse errors, merge-conflict markers, AI elisions such as <code>// ... existing code ...</code></td><td><code>syntax</code>, <code>invariant</code></td><td>Hard blocks on added lines.</td></tr>
-<tr><td>Hardcoded secrets or private keys</td><td><code>security</code> (off by default)</td><td>Hard block on added lines.</td></tr>
+<tr><td>Hardcoded secrets or private keys</td><td><code>security</code> (on with no config file)</td><td>Hard block on added lines.</td></tr>
 <tr><td>Imports not in the project manifest</td><td><code>dependency</code>, <code>package-existence</code></td><td>Hard block for imports; advisory for unverified new packages.</td></tr>
 <tr><td>Missing or thin PR description, template not used, AI-disclosure marker absent</td><td><code>pr-metadata</code> (off by default)</td><td>Advisory findings on title and body substance.</td></tr>
 <tr><td>Low-information or duplicated code</td><td><code>density</code>, <code>duplication</code></td><td>Advisory findings for each file or block.</td></tr>

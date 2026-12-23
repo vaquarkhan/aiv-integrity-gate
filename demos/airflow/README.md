@@ -262,7 +262,7 @@ on:
 permissions:
   contents: read
   checks: write
-  pull-requests: write     # lets AIV add a label/comment
+  pull-requests: write     # needed when AIV adds a label or comment (step 9a)
 jobs:
   aiv:
     runs-on: ubuntu-latest
@@ -275,6 +275,8 @@ jobs:
       - name: Download AIV
         run: curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.4/aiv-cli-3.0.4.jar"
       - name: Run AIV
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # read by the label and comment options; GH_TOKEN is not read
         run: java -jar aiv-cli.jar --workspace . --diff "origin/${{ github.base_ref }}" --head HEAD --output-json aiv-report.json
 ```
 
@@ -327,10 +329,14 @@ and at what effort:
 ```
 
 To publish the tier as a PR label, add `--label-review-tier` to the AIV run in
-your GitHub Action (the one from step 8):
+your GitHub Action (the one from step 8). The step needs `GITHUB_TOKEN` and the
+workflow needs `pull-requests: write`; without the token the CLI exits 2:
 
-```bash
-java -jar aiv-cli.jar --workspace . --diff "origin/${{ github.base_ref }}" --head HEAD --label-review-tier --output-json aiv-report.json
+```yaml
+      - name: Run AIV
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: java -jar aiv-cli.jar --workspace . --diff "origin/${{ github.base_ref }}" --head HEAD --label-review-tier --output-json aiv-report.json
 ```
 
 AIV then puts an `aiv:review-none` / `aiv:review-lite` / `aiv:review-balanced`

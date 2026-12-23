@@ -189,7 +189,7 @@
         <li><strong>It checks the diff.</strong> Old problems outside the change are not reported as new findings.</li>
         <li><strong>It pins policy.</strong> The rules come from the protected branch, so the pull request cannot rewrite the check that judges it.</li>
         <li><strong>It returns one receipt.</strong> Terminal text, JSON, SARIF, and an optional GitHub Check describe the same result.</li>
-        <li><strong>Hard findings can block CI.</strong> Syntax, invariant, dependency, an assertion-free test, and security when enabled can fail the check.</li>
+        <li><strong>Hard findings can block CI.</strong> Syntax, invariant, dependency, package-existence, and security can fail the check, and an assertion-free test can when <code>test-adequacy</code> is set to <code>severity: fail</code>.</li>
         <li><strong>Review signals stay advisory.</strong> Missing tests, review effort, category, dead code, and change shape stay on the receipt unless the repository promotes a rule.</li>
         <li><strong>Labels are optional.</strong> <code>aiv:findings</code> and <code>aiv:review-&lt;tier&gt;</code> are written only when the repository turns labeling on.</li>
         <li><strong>Copilot can follow a passing gate.</strong> The model review is advisory. It does not replace the AIV verdict.</li>
@@ -358,7 +358,7 @@
       <ol class="aiv-steps">
         <li><strong>Take the change.</strong> AIV reads the diff between a base commit and the head commit.</li>
         <li><strong>Pin the policy.</strong> It copies <code>.aiv/</code> from one commit on the protected branch into a frozen snapshot.</li>
-        <li><strong>Run the enabled gates.</strong> Each gate sees the same change and the same policy. Nine gates are on by default. Fourteen run only when the repository enables them.</li>
+        <li><strong>Run the enabled gates.</strong> Each gate sees the same change and the same policy. With no config file, ten gates run: five can block and five are advisory. Thirteen run only when the repository enables them.</li>
         <li><strong>Apply severity.</strong> The repository can mark a rule as fail, warn, or off. A frozen baseline and an inline suppression can remove a finding, and the report says so.</li>
         <li><strong>Publish one verdict.</strong> Pass, or fail because a blocking gate found a defect. Exit code 2 means the command or policy was invalid. Exit code 3 means Git failed.</li>
       </ol>
@@ -393,26 +393,28 @@
       </figure>
       <p class="aiv-read">
         Read the badges with the shipped table.
-        <code>syntax</code>, <code>invariant</code>, <code>dependency</code>, <code>package-existence</code>, <code>design</code>, and an assertion-free <code>test-adequacy</code> finding can block at the default severity.
-        <code>security</code> can block when the repository enables it. It is off until then.
+        With no config file, <code>syntax</code>, <code>invariant</code>, <code>dependency</code>, <code>package-existence</code>, and <code>security</code> can block.
+        <code>test-adequacy</code>, <code>design</code>, <code>density</code>, <code>cohesion</code>, and <code>duplication</code> run as advisory (<code>severity: warn</code>).
+        A config file that omits a gate uses a different fallback, in which <code>security</code> is off; see <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/docs/DEVELOPER-CONFIGURATION.md#default-gates">which gates run by default</a>.
         A repository can set any gate to <code>severity: warn</code> to make it advisory.
         <code>rules</code> is off until enabled and advisory.
         Review-focus and governance gates report and label. <code>jev</code> is the only model gate, and it never blocks.
       </p>
       <div class="aiv-kpis">
         <div class="aiv-kpi"><div class="num">23</div><div class="lbl">gates in the current product</div></div>
-        <div class="aiv-kpi green"><div class="num">9</div><div class="lbl">on by default</div></div>
-        <div class="aiv-kpi orange"><div class="num">14</div><div class="lbl">off until the repository enables them</div></div>
+        <div class="aiv-kpi green"><div class="num">10</div><div class="lbl">on with no config (5 block, 5 advisory)</div></div>
+        <div class="aiv-kpi orange"><div class="num">13</div><div class="lbl">off until the repository enables them</div></div>
         <div class="aiv-kpi purple"><div class="num">0</div><div class="lbl">models on the blocking path</div></div>
       </div>
 
       <h3>On by default</h3>
-      <p class="aiv-muted">These run unless the config turns them off. Some findings can block. Review signals stay advisory in the shipped presets.</p>
+      <p class="aiv-muted">These run with no config file. The first five can block; <code>test-adequacy</code>, <code>design</code>, <code>density</code>, <code>cohesion</code>, and <code>duplication</code> are advisory until a repository sets them to <code>severity: fail</code>.</p>
       <ul class="aiv-gate-list">
         <li><code>syntax</code>: changed source parses, or the missing toolchain is reported.</li>
         <li><code>invariant</code>: conflict markers, pasted edit instructions, placeholders, and provenance text on added lines.</li>
         <li><code>dependency</code>: imports match the manifest, the standard library, or a first-party package.</li>
         <li><code>package-existence</code>: a newly declared package is found, absent, or unverified. An unreachable registry is not treated as success.</li>
+        <li><code>security</code>: high-confidence secrets and private-key headers on changed lines.</li>
         <li><code>test-adequacy</code>: an added test with no assertion blocks. A production change with no test, a test that never mentions the changed code, and a weakened test are advisory. A comment-only change needs no test.</li>
         <li><code>design</code>: repository rules for forbidden and required calls.</li>
         <li><code>density</code>: low-signal or thin changed files. Keep this advisory until the repository has a baseline.</li>
@@ -422,7 +424,6 @@
 
       <h3>Off until you enable them</h3>
       <ul class="aiv-gate-list">
-        <li><code>security</code>: high-confidence secrets and private-key headers on changed lines.</li>
         <li><code>doc-integrity</code>, <code>pr-metadata</code>, <code>license-header</code>: docs, pull-request text, and required headers.</li>
         <li><code>rules</code> and <code>external</code>: project YAML rules, or a trusted local tool whose SARIF joins the same receipt.</li>
         <li><code>jev</code>: optional model questions. Always advisory. Needs a configured key.</li>

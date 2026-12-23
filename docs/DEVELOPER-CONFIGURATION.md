@@ -36,9 +36,19 @@ gates:
       key: value
 ```
 
+<a id="default-gates"></a>
+**Which gates run by default.** There are two different defaults:
+
+| Situation | Gates that run | Blocking | Advisory |
+|---|---|---|---|
+| No `.aiv/config.yaml` at all (zero-config, and the config `aiv init` writes without a preset) | 10 | `syntax`, `invariant`, `dependency`, `package-existence`, `security` | `test-adequacy`, `design`, `density`, `cohesion`, `duplication` (`severity: warn`) |
+| A config file that does not list a gate | that gate is on unless it is one of the 14 default-off ids below | per the gate's own default (`fail`) | |
+
+The 14 default-off ids for a gate a config file omits: `doc-integrity`, `security`, `license-header`, `pr-metadata`, `external`, `rules`, `jev`, `review-routing`, `change-policy`, `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`. So a hand-written config that leaves out `security` turns it off, while running with no config keeps it on and blocking. For predictable production behavior, list all 23 gate ids or start from a shipped preset, which names every gate explicitly.
+
 Rules that apply to every gate:
 
-- A gate absent from a partial list is enabled with defaults except `doc-integrity`, `security`, `license-header`, `pr-metadata`, `external`, `rules`, `jev`, `review-routing`, `change-policy`, `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`, which are default-off in the orchestrator. The no-config/generated default policy is a separate explicit configuration and enables additional hard/advisory gates. For predictable production behavior, list all 23 gate ids or start from a shipped explicit preset.
+- A gate absent from a partial list follows the second row of the table above.
 - `severity: warn` turns a failed result into an advisory result. Advisory results are printed, written to JSON and SARIF, can trigger a PR label, and never change the exit code. Any other value behaves as `fail`.
 - `config` is a free map. Unknown keys are ignored. Wrong types fall back to the default for that key, except regex lists, which fail the run with a clear message when a pattern does not compile.
 - Two gates return mixed results on their own: `test-adequacy` returns `missing-tests` findings as advisory even when the gate severity is `fail`, and `package-existence` returns `UNVERIFIED` findings as a passing result unless `strict: true`.
@@ -155,7 +165,7 @@ Java and Python imports must be backed by the root `pom.xml` or `requirements.tx
 
 ### `security` (hard, default on)
 
-Secret patterns on added lines.
+Secret patterns on added lines. On and blocking with no config file; off when a config file omits it (see [which gates run by default](#default-gates)).
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -453,6 +463,7 @@ java -jar aiv-cli.jar --version
 | `--fix` | Rewrite conflict markers and elision lines before evaluating. |
 | `--output-json <file>` | Write the JSON report (`schema_version: 3`). `fully_checked` and `not_checked` list files a gate left unverified and checks it skipped. |
 | `--output-sarif <file>` | Write SARIF 2.1.0. Run properties `fullyChecked`, `notCheckedCount` and `notCheckedSummary` carry the same. |
+| `--output-fix-brief <file>` | Write a Markdown brief of the findings for the author or a coding agent. |
 | `--publish-github-checks` | Post a GitHub Check with annotations. |
 | `--publish-pr-comments` | Post one review comment per finding with a fixed hint. |
 | `--label-deterministic-findings [name]` | Apply or remove the deterministic findings label. Default name `aiv:findings`. Legacy alias: `--label-ai-slop`. |
@@ -467,6 +478,8 @@ java -jar aiv-cli.jar --version
 | `triage readiness` | Map a gate JSON report to `aiv:review-ready`, `aiv:review-ready-with-gaps` (no findings, but something was not checked) or a needs-* label. Local only. |
 | `triage apply --approve-labels` | Apply only label proposals from a replay result. Close and draft stay unapplied. |
 | `attest` | Append a voluntary human-review record bound to an `evidence_digest`. Not an identity proof. |
+
+**Relative paths.** Inputs and outputs resolve differently. `--diff-json`, `--baseline` and `--audit-log` (and `AIV_AUDIT_LOG`) resolve against `--workspace`. `--output-json`, `--output-sarif` and `--output-fix-brief` resolve against the directory the CLI was started in, not `--workspace`. When the two differ, as in `java -jar aiv-cli.jar --workspace repo --output-json aiv-report.json`, the report lands in the current directory; pass an absolute path or `repo/aiv-report.json` to write it inside the repository. The GitHub Action resolves its `output-json`, `output-sarif` and `output-fix-brief` inputs against the workspace before calling the CLI, so Action users are not affected.
 
 Exit codes: `0` pass, `1` a blocking gate failed, `2` invalid arguments or configuration (including an audit log that cannot be written), `3` Git failure. `audit verify` exits `0` intact, `1` tampered or anchor mismatch, `2` usage. `report` exits `0` when the chain verifies and `1` when it does not (the report is still written and says where the chain breaks). Command contracts for triage are in [TRIAGE-REPLAY.md](TRIAGE-REPLAY.md).
 

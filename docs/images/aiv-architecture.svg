@@ -41,7 +41,7 @@
 
   <rect x="28" y="368" width="924" height="108" rx="16" fill="#0b1f3a"/>
   <text x="48" y="404" font-size="20" font-weight="700" fill="#ffffff">Verdict engine · 23 gates</text>
-  <text x="48" y="434" font-size="16" fill="#e2e8f0">Gates see the changed files and the frozen policy. Nine gates are on by default.</text>
+  <text x="48" y="434" font-size="16" fill="#e2e8f0">Gates see the changed files and the frozen policy. With no config, ten gates run.</text>
   <text x="48" y="458" font-size="16" fill="#e2e8f0">Hard findings can block. Review signals stay advisory. The optional model gate never blocks.</text>
 
   <path d="M490 476 V500" fill="none" stroke="#64748b" stroke-width="2"/>

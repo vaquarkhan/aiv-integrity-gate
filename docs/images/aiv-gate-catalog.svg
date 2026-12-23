@@ -41,7 +41,7 @@
     <text x="744" y="242" font-weight="700">rules</text>
     <text x="744" y="264" fill="#475569">project YAML checks</text>
   </g>
-  <text x="522" y="304" font-size="13" fill="#1e3a8a">Default on: test-adequacy and design. Security and rules stay off.</text>
+  <text x="522" y="304" font-size="13" fill="#1e3a8a">No config: security blocks; test-adequacy and design advise. Rules stays off.</text>
 
   <rect x="28" y="334" width="450" height="230" rx="16" fill="#ffffff" stroke="#b7791f" stroke-width="2"/>
   <text x="48" y="366" font-size="18" font-weight="700" fill="#92400e">Review focus</text>

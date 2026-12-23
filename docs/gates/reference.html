@@ -96,7 +96,8 @@ def test_export():
           </div>
           <div class="lbl">Config</div>
 <pre><span class="k">gates</span>:
-  - { id: test-adequacy, enabled: true, config: { check_assertions: true, require_tests: true, severity: fail } }</pre>
+  - { id: test-adequacy, enabled: true, severity: fail, config: { check_assertions: true, require_tests: true } }</pre>
+          <p><code>severity</code> sits beside <code>id</code>, not inside <code>config</code>. With no config file the gate runs as <code>severity: warn</code>, so nothing here blocks. With <code>severity: fail</code>, an assertion-free test blocks; a missing test, a test that never mentions the changed code, and a weakened test are advisory on their own.</p>
         </div>
 
         <div class="gate hard" id="dependency">
@@ -124,7 +125,7 @@ requirements.txt
         </div>
 
         <div class="gate hard" id="security">
-          <h3><code>security</code> <span class="b off">default off</span> <span class="b bhard">hard</span></h3>
+          <h3><code>security</code> <span class="b on">default on</span> <span class="b bhard">hard</span></h3>
           <p><strong>What:</strong> a high-precision secret tripwire on added lines: vendor keys (AWS/GitHub/Stripe/…), private-key headers, and keyword-bound high-entropy values. A tripwire, not a full scanner; pair with gitleaks via <code>external</code> for coverage.</p>
           <div class="ex">
             <pre class="fail"><span class="no"># FAILS</span>

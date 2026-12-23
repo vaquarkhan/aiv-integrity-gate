@@ -28,15 +28,14 @@ gates:
     enabled: true
     severity: fail
     config:
-      allow: [company_internal, generated_api]
-      file_extensions: [.java, .py]
+      whitelist: [com.acme.sdk, company_internal, generated_api]
 ```
 
-Use `allow` for internal/generated roots that cannot be derived from a public manifest. Keep it narrow and under reviewed base-ref policy.
+`whitelist` is the only configuration key this gate reads. An entry must equal the imported Java package (for `import com.acme.sdk.Client`, the entry is `com.acme.sdk`) or the top-level Python module (`company_internal` for `from company_internal.api import x`). Use it for internal or generated roots that cannot be derived from a public manifest, and keep it narrow and under reviewed base-ref policy. `allow` is a `package-existence` key and has no effect here; the gate always scans `.java` and `.py` files.
 
 ## Rule
 
-`dependency.unresolved-import` identifies the source file/import root not backed by the available project evidence.
+`dependency.unresolved-import` (Java) and `dependency.unresolved-python-import` (Python) identify the source file and import not backed by the available project evidence.
 
 ## Example
 
@@ -45,7 +44,7 @@ import requests
 import internal_sdk
 ```
 
-`requests` passes when declared in requirements/pyproject. `internal_sdk` requires first-party discovery or explicit `allow`.
+`requests` passes when declared in requirements/pyproject. `internal_sdk` requires first-party discovery or a `whitelist` entry.
 
 ## Failure behavior
 
@@ -56,7 +55,7 @@ A confirmed unresolved import blocks. Repository layouts outside conventional di
 - `package-existence` asks whether a newly declared package exists remotely.
 - `syntax` asks whether the source parses.
 - `external` can run Maven/Gradle/pip/type-check tools for authoritative resolution.
-- Frozen policy prevents a PR from adding itself to `allow` during the same strict run.
+- Frozen policy prevents a PR from adding itself to `whitelist` during the same strict run.
 
 ## Extension points
 
@@ -64,7 +63,7 @@ Add manifest readers/import grammars only with tests for aliases, comments, mult
 
 ## Tests and build
 
-`DependencyGateTest` covers Java/Python imports, manifests, allow entries, standard and first-party packages, extensions, failures, and ServiceLoader. `KnownJavaPackageRootsTest` covers the JDK root catalog.
+`DependencyGateTest` covers Java/Python imports, manifests, whitelist entries, standard and first-party packages, extensions, failures, and ServiceLoader. `KnownJavaPackageRootsTest` covers the JDK root catalog.
 
 ```bash
 mvn -pl aiv-plugin-dependency test

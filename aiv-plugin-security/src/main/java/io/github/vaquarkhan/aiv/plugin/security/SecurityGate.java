@@ -25,7 +25,8 @@ import java.util.regex.PatternSyntaxException;
 
 /**
  * High-precision secret / credential leak tripwire on <em>added</em> lines only.
- * Off by default; enable with {@code gates: [{ id: security, enabled: true }]}.
+ * On and blocking with no config file; off when a config file omits it, so list it explicitly with
+ * {@code gates: [{ id: security, enabled: true }]}.
  *
  * <p>Vendor prefixes and private-key headers are forever-on shapes. Generic assignment
  * and high-entropy password/secret values require an explicit keyword on the same line

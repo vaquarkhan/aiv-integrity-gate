@@ -59,7 +59,7 @@ Git supplies the change. The maintainer configures the 23 gates. AIV pins that p
 
 ## The 23 gates
 
-The current product ships **23 gate ids**. Nine are on by default: `syntax`, `invariant`, `dependency`, `package-existence`, `test-adequacy`, `design`, `density`, `cohesion`, and `duplication`. Fourteen stay off until the repository enables them, including `security` and the five later advisory gates `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`.
+The current product ships **23 gate ids**. With no config file, ten run: five block (`syntax`, `invariant`, `dependency`, `package-existence`, `security`) and five are advisory (`test-adequacy`, `design`, `density`, `cohesion`, `duplication`). The other thirteen, including the five later advisory gates `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`, stay off until the repository enables them. A config file that omits a gate uses a different fallback, in which `security` is off; see [which gates run by default](DEVELOPER-CONFIGURATION.md#default-gates).
 
 ![AIV complete gate catalog](images/aiv-gate-catalog.svg)
 

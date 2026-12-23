@@ -4,7 +4,7 @@ The security gate is a high-precision added-line tripwire for credential materia
 
 ## Architecture role
 
-Default-off at framework level and enabled by strict presets/configuration. It operates locally on diff evidence, makes no network/model call, and returns hard findings when enabled with `severity: fail`.
+On and blocking when a repository has no `.aiv/config.yaml` (zero-config). A config file that omits `security` turns it off, and presets set it explicitly. It operates locally on diff evidence, makes no network/model call, and returns hard findings at `severity: fail`. See [which gates run by default](../docs/DEVELOPER-CONFIGURATION.md#default-gates).
 
 ## Runtime flow
 
