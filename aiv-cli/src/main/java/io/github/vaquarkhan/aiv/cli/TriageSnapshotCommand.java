@@ -43,6 +43,7 @@ public final class TriageSnapshotCommand {
             "--repo", "--output", "--token-env", "--api-base", "--state", "--limit", "--as-of", "--accepted-label");
     private static final Pattern ISSUE_REF = Pattern.compile(
             "(?i)(?:(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?|related(?:\\s+to)?)\\s+#?(\\d+)|github\\.com/[^\\s]+/issues/(\\d+)|#(\\d+))");
+    static final int CHECK_RUNS_PER_PAGE = 100;
     private static final Set<String> FAILED = Set.of("failure", "timed_out", "startup_failure", "cancelled", "action_required");
 
     @FunctionalInterface
@@ -105,9 +106,10 @@ public final class TriageSnapshotCommand {
                 }
             }
         }
+        // Per-author counts are only repository-wide when the capture holds every open PR.
+        boolean countOpen = "open".equals(parsed.state()) && listed.size() < parsed.limit();
         for (Enriched row : enriched) {
-            prs.add(row.toSnapshotPr(openByLogin.get(row.login()), failingByLogin.get(row.login()),
-                    "open".equals(parsed.state())));
+            prs.add(row.toSnapshotPr(openByLogin.get(row.login()), failingByLogin.get(row.login()), countOpen));
         }
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("schema_version", TriageCommand.SNAPSHOT_SCHEMA);
@@ -242,7 +244,7 @@ public final class TriageSnapshotCommand {
         }
         try {
             Map<String, Object> body = asMap(getJson(parsed.apiBase() + "/repos/" + owner + "/" + name
-                    + "/commits/" + sha + "/check-runs?per_page=100", token), "check-runs");
+                    + "/commits/" + sha + "/check-runs?per_page=" + CHECK_RUNS_PER_PAGE, token), "check-runs");
             Object runs = body.get("check_runs");
             if (runs instanceof List<?> list && !list.isEmpty()) {
                 long failed = 0;
@@ -256,6 +258,10 @@ public final class TriageSnapshotCommand {
                     } else if (FAILED.contains(conclusion)) {
                         failed++;
                     }
+                }
+                if (list.size() >= CHECK_RUNS_PER_PAGE) {
+                    // A full page may hide more runs: a non-zero count is a lower bound, a zero proves nothing.
+                    return new CheckCounts(failed > 0 ? failed : null, missing > 0 ? missing : null);
                 }
                 return new CheckCounts(failed, missing);
             }
@@ -451,10 +457,10 @@ public final class TriageSnapshotCommand {
             }
             Map<String, Object> checks = new LinkedHashMap<>();
             if (failedChecks != null) {
-                checks.put("required_failed", failedChecks);
+                checks.put("observed_failed", failedChecks);
             }
             if (missingChecks != null) {
-                checks.put("required_missing", missingChecks);
+                checks.put("observed_pending", missingChecks);
             }
             if (conflicts != null) {
                 checks.put("conflicts", conflicts);

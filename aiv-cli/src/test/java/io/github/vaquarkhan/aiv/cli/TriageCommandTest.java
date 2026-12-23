@@ -299,6 +299,44 @@ class TriageCommandTest {
         return pr;
     }
 
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> observedChecks(Map<String, Object> pr, Map<String, Object> observed) {
+        Map<String, Object> checks = (Map<String, Object>) pr.get("checks");
+        checks.remove("required_failed");
+        checks.remove("required_missing");
+        checks.putAll(observed);
+        return pr;
+    }
+
+    @Test
+    void observedCheckCountsAreWordedAsObservedNotRequired(@TempDir Path dir) throws Exception {
+        Map<String, Object> failing = observedChecks(pr(30, Map.of()), Map.of("observed_failed", 1, "observed_pending", 0));
+        Map<String, Object> clean = observedChecks(pr(31, Map.of()), Map.of("observed_failed", 0, "observed_pending", 0));
+        Map<String, Object> unknownPending = observedChecks(pr(32, Map.of()), Map.of("observed_failed", 0));
+        Path input = write(dir.resolve("observed.json"), snapshot(List.of(failing, clean, unknownPending)));
+        Path policy = write(dir.resolve("policy.yaml"), policy(allRules()));
+        Path json = dir.resolve("out.json");
+        Path md = dir.resolve("out.md");
+        assertEquals(0, Main.run(command(input, policy, json, md)));
+        @SuppressWarnings("unchecked")
+        List<Object> decisions = (List<Object>) ((Map<String, Object>) JsonLite.parse(Files.readString(json))).get("decisions");
+        assertAction(decisions, 30, "draft-pr", "draft-required-ci-failure");
+        assertAction(decisions, 31, "mark-ready", "ready-for-maintainer-review");
+        assertNoActions(decisions, 32);
+        String result = Files.readString(json);
+        assertTrue(result.contains("checks.observed_failed"), result);
+        assertTrue(result.contains("branch protection was not read"), result);
+        assertTrue(Files.readString(md).contains("checks.observed_pending"));
+        assertFalse(result.contains("checks.required_failed"), result);
+
+        Map<String, Object> mixed = observedChecks(pr(33, Map.of()), Map.of("observed_failed", 0, "required_missing", 0));
+        Path mixedInput = write(dir.resolve("mixed.json"), snapshot(List.of(mixed)));
+        assertEquals(2, Main.run(command(mixedInput, policy, dir.resolve("m.json"), dir.resolve("m.md"))));
+        Map<String, Object> mixedFailed = observedChecks(pr(34, Map.of()), Map.of("observed_pending", 0, "required_failed", 0));
+        Path mixedFailedInput = write(dir.resolve("mixed2.json"), snapshot(List.of(mixedFailed)));
+        assertEquals(2, Main.run(command(mixedFailedInput, policy, dir.resolve("m2.json"), dir.resolve("m2.md"))));
+    }
+
     @Test
     void missingFieldsAndBranchVariantsAreEvidenceNotDefaults(@TempDir Path dir) throws Exception {
         Map<String, Object> missingAuthor = pr(20, Map.of("failing_open_prs", 0, "open_prs", 6));

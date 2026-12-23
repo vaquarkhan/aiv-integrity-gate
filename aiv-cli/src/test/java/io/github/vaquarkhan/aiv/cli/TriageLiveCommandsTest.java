@@ -79,6 +79,29 @@ class TriageLiveCommandsTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> weakened = (Map<String, Object>) JsonLite.parse(Files.readString(dir.resolve("weakened.json")));
         assertEquals(List.of("aiv:needs-tests"), weakened.get("labels"));
+        assertEquals(true, clean.get("fully_checked"));
+        assertEquals(List.of(), clean.get("not_checked"));
+
+        String gap = "{\"gate\":\"syntax\",\"rule_id\":\"syntax.unverified\",\"file\":\"web/app.ts\",\"reason\":\"node not available\"}";
+        Files.writeString(input, "{\"fully_checked\":false,\"not_checked\":[" + gap + "],"
+                + "\"gates\":[{\"id\":\"syntax\",\"blocks_ci\":false,\"findings\":[]}]}");
+        assertEquals(0, TriageReadinessCommand.run(new String[]{"readiness", "--input", input.toString(),
+                "--output-json", dir.resolve("gaps.json").toString()}));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> gaps = (Map<String, Object>) JsonLite.parse(Files.readString(dir.resolve("gaps.json")));
+        assertEquals(List.of("aiv:review-ready-with-gaps"), gaps.get("labels"));
+        assertEquals(false, gaps.get("review_ready"));
+        assertEquals(false, gaps.get("fully_checked"));
+        assertEquals(List.of(JsonLite.parse(gap)), gaps.get("not_checked"));
+
+        assertEquals(List.of("aiv:review-ready-with-gaps"), TriageReadinessCommand.compose(JsonLite.parse(
+                "{\"fully_checked\":false,\"gates\":[]}")).get("labels"));
+        assertEquals(List.of("aiv:review-ready-with-gaps"), TriageReadinessCommand.compose(JsonLite.parse(
+                "{\"not_checked\":[" + gap + "],\"gates\":[]}")).get("labels"));
+        Map<String, Object> gapsWithFindings = TriageReadinessCommand.compose(JsonLite.parse("{\"fully_checked\":false,"
+                + "\"not_checked\":[" + gap + "],\"gates\":[{\"id\":\"test-adequacy\",\"findings\":[{\"rule_id\":\"test-adequacy.missing-tests\"}]}]}"));
+        assertEquals(List.of("aiv:needs-tests"), gapsWithFindings.get("labels"));
+        assertEquals(false, gapsWithFindings.get("fully_checked"));
 
         Files.writeString(input, "{\"gates\":[\"nope\"]}");
         assertEquals(2, TriageReadinessCommand.run(new String[]{"readiness", "--input", input.toString(),
