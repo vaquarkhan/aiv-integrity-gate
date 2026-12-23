@@ -22,7 +22,7 @@
     <text x="270" y="242" font-weight="700">package-existence</text>
     <text x="270" y="264" fill="#475569">new package found or not</text>
   </g>
-  <text x="48" y="304" font-size="13" fill="#115e59">Default on. package-existence stays advisory.</text>
+  <text x="48" y="304" font-size="13" fill="#115e59">Default on. All four can block with no config.</text>
 
   <rect x="502" y="88" width="450" height="230" rx="16" fill="#ffffff" stroke="#1f3a93" stroke-width="2"/>
   <text x="522" y="120" font-size="18" font-weight="700" fill="#1e3a8a">Behavioral evidence</text>
