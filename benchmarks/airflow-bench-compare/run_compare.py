@@ -20,8 +20,8 @@ Expected labels (ground truth) come from the branch name:
 Usage (from aiv-integrity-gate/):
   python benchmarks/airflow-bench-compare/run_compare.py \
       --bench ../aiv-airflow-bench \
-      --old   ../bench-compare/aiv-old/aiv-cli/target/aiv-cli-1.0.4.jar \
-      --new   aiv-cli/target/aiv-cli-1.0.4.jar \
+      --old   <old-jar> \
+      --new   aiv-cli/target/aiv-cli-3.0.4.jar \
       --out   benchmarks/airflow-bench-compare/results
 """
 import argparse

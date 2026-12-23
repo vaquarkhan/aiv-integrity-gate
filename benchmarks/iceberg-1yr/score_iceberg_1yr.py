@@ -4,7 +4,7 @@
 Uses the local bare clone benchmarks/iceberg-1yr/repo.git to read base file
 contents without making GitHub API calls. Applies the stored GitHub PR patch
 onto those base files in an isolated temp git repo, pins the 23-gate policy
-at base, and runs aiv-cli-3.0.1.jar with AIV_PR_TITLE and AIV_PR_BODY.
+at base, and runs the aiv-cli jar built from this checkout (or AIV_BENCH_JAR) with AIV_PR_TITLE and AIV_PR_BODY.
 
 Outputs:
   benchmarks/iceberg-1yr/results/rows.jsonl
@@ -36,7 +36,9 @@ ROWS = OUT / "rows.jsonl"
 RESCORED_ROWS = OUT / "rows-rescored.jsonl"
 SUMMARY = OUT / "summary.json"
 REPORT = OUT / "report.md"
-JAR = Path(os.environ.get("AIV_BENCH_JAR") or ROOT / "aiv-cli" / "target" / "aiv-cli-3.0.1.jar")
+CLI_VERSION = re.search(r"<artifactId>aiv-gate</artifactId>\s*<version>([^<]+)</version>",
+                        (ROOT / "pom.xml").read_text(encoding="utf-8")).group(1)
+JAR = Path(os.environ.get("AIV_BENCH_JAR") or ROOT / "aiv-cli" / "target" / f"aiv-cli-{CLI_VERSION}.jar")
 CLI_LABEL = os.environ.get("AIV_BENCH_CLI_LABEL", "aiv-cli 3.0.1")
 WORKERS = int(os.environ.get("AIV_BENCH_WORKERS", "6") or "6")
 LIMIT = int(os.environ.get("AIV_BENCH_LIMIT", "0") or "0")

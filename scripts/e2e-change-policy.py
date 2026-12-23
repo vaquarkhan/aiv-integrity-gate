@@ -12,13 +12,16 @@ AIV_PR_AUTHOR_ASSOCIATION).
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 GATE = Path(__file__).resolve().parents[1]
-JAR = GATE / "aiv-cli" / "target" / "aiv-cli-1.0.4.jar"
+CLI_VERSION = re.search(r"<artifactId>aiv-gate</artifactId>\s*<version>([^<]+)</version>",
+                        (GATE / "pom.xml").read_text(encoding="utf-8")).group(1)
+JAR = GATE / "aiv-cli" / "target" / f"aiv-cli-{CLI_VERSION}.jar"
 
 BASE = """schema_version: 1
 gates:

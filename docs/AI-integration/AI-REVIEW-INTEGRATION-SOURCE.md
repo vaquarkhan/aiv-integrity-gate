@@ -7662,7 +7662,7 @@ if ARGS.out:
 
 ### `scripts/e2e-change-policy.py`
 
-Component J: end-to-end check of the gate through the real jar. 138 lines, sha256 `fdfe891bf07c0592`.
+Component J: end-to-end check of the gate through the real jar. 141 lines, sha256 `3489083e47737768`.
 
 ```python
 # Copyright 2026 Vaquar Khan
@@ -7679,13 +7679,16 @@ AIV_PR_AUTHOR_ASSOCIATION).
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 GATE = Path(__file__).resolve().parents[1]
-JAR = GATE / "aiv-cli" / "target" / "aiv-cli-1.0.4.jar"
+CLI_VERSION = re.search(r"<artifactId>aiv-gate</artifactId>\s*<version>([^<]+)</version>",
+                        (GATE / "pom.xml").read_text(encoding="utf-8")).group(1)
+JAR = GATE / "aiv-cli" / "target" / f"aiv-cli-{CLI_VERSION}.jar"
 
 BASE = """schema_version: 1
 gates:
@@ -10278,7 +10281,7 @@ contributors.
 
 ### `scripts/e2e-ai-review-integration.py`
 
-Component all: end-to-end check through the real jar. 137 lines, sha256 `7159f3d98bc8dbe9`.
+Component all: end-to-end check through the real jar. 140 lines, sha256 `9a92f744f5984f42`.
 
 ```python
 # Copyright 2026 Vaquar Khan
@@ -10292,13 +10295,16 @@ Build the CLI first (mvn -pl aiv-cli -am package -DskipTests), then run:
 Prints one JSON line per scenario and ALL E2E OK on success; exits 1 otherwise.
 """
 import json
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 GATE = Path(__file__).resolve().parents[1]
-JAR = GATE / "aiv-cli" / "target" / "aiv-cli-1.0.4.jar"
+CLI_VERSION = re.search(r"<artifactId>aiv-gate</artifactId>\s*<version>([^<]+)</version>",
+                        (GATE / "pom.xml").read_text(encoding="utf-8")).group(1)
+JAR = GATE / "aiv-cli" / "target" / f"aiv-cli-{CLI_VERSION}.jar"
 
 BASE_POLICY = """schema_version: 1
 gates:
