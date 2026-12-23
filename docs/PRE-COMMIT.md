@@ -11,7 +11,7 @@ Pre-commit gives developers and coding agents immediate feedback on staged chang
 - JDK 17 or newer.
 - Git.
 - pre-commit (for the hook-repository option).
-- curl/PowerShell only when a script downloads a released jar.
+- curl/PowerShell only when a script downloads a released jar, plus `sha256sum` or `shasum` for the bash script to check it.
 
 ## Release 3.0.4 hook
 
@@ -61,8 +61,11 @@ $env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.4.jar").Path
 |----------|---------|
 | `AIV_CLI_JAR` | compatible source/release jar path |
 | `AIV_VERSION` | stable Maven Central version for download fallback |
+| `AIV_CLI_JAR_SHA256` | expected SHA-256 of the downloaded jar; when set, a cached jar is checked on every run too |
 | `AIV_WORKSPACE` | repository root |
 | `AIV_DIFF_BASE`, `AIV_DIFF_HEAD` | override staged mode with explicit refs |
+
+When neither `AIV_CLI_JAR`, `./aiv-cli.jar` nor a local build exists, the wrapper downloads the jar from Maven Central into a cache (`~/.cache/aiv` or `%LOCALAPPDATA%\aiv`). It checks the download against `AIV_CLI_JAR_SHA256`, or against the `.sha256` that Maven Central publishes next to the jar when the variable is unset, and keeps the jar only if they match. The `.sha256` from the same server catches a corrupted or truncated download; setting `AIV_CLI_JAR_SHA256` yourself also pins the bytes against a changed upstream file. For 3.0.4 the value is `32906656c8baeb45c1cb8254d4785656cb5106bfa837092896ac28cd4726abd4`.
 
 ## Recommended local profile
 

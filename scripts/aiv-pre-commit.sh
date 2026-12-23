@@ -9,6 +9,28 @@ cd "${AIV_WORKSPACE:-.}"
 
 VERSION="${AIV_VERSION:-3.0.4}"
 JAR="${AIV_CLI_JAR:-}"
+EXPECTED_SHA256="$(printf '%s' "${AIV_CLI_JAR_SHA256:-}" | tr 'A-F' 'a-f')"
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum < "$1" | cut -d' ' -f1
+  else
+    shasum -a 256 < "$1" | cut -d' ' -f1
+  fi
+}
+
+check_sha256() {
+  local file="$1" expected="$2" actual
+  if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "AIV: expected SHA-256 must be 64 hexadecimal characters (got '$expected')" >&2
+    return 1
+  fi
+  actual="$(sha256_of "$file" | tr 'A-F' 'a-f')"
+  if [[ "$actual" != "$expected" ]]; then
+    echo "AIV: SHA-256 mismatch for $file (expected $expected, got $actual)" >&2
+    return 1
+  fi
+}
 if [[ -z "$JAR" ]]; then
   if [[ -f "./aiv-cli.jar" ]]; then
     JAR="./aiv-cli.jar"
@@ -21,7 +43,22 @@ if [[ -z "$JAR" ]]; then
     if [[ ! -f "$JAR" ]]; then
       URL="https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/${VERSION}/aiv-cli-${VERSION}.jar"
       echo "AIV: downloading CLI $VERSION from Maven Central..."
-      curl -fsSL -o "$JAR" "$URL"
+      curl -fsSL -o "$JAR.part" "$URL"
+      DOWNLOAD_SHA256="$EXPECTED_SHA256"
+      if [[ -z "$DOWNLOAD_SHA256" ]]; then
+        if ! DOWNLOAD_SHA256="$(curl -fsSL "$URL.sha256" | cut -c1-64 | tr 'A-F' 'a-f')"; then
+          rm -f "$JAR.part"
+          echo "AIV: could not read $URL.sha256; set AIV_CLI_JAR_SHA256 to the expected digest" >&2
+          exit 1
+        fi
+      fi
+      if ! check_sha256 "$JAR.part" "$DOWNLOAD_SHA256"; then
+        rm -f "$JAR.part"
+        exit 1
+      fi
+      mv "$JAR.part" "$JAR"
+    elif [[ -n "$EXPECTED_SHA256" ]]; then
+      check_sha256 "$JAR" "$EXPECTED_SHA256" || exit 1
     fi
   fi
 fi

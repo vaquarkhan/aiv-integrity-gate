@@ -168,6 +168,9 @@ class InitCommandTest {
         assertEquals("vaquarkhan/aiv-integrity-gate@v3.0.2", aiv.get("uses"));
         var with = (java.util.Map<String, Object>) aiv.get("with");
         assertEquals("3.0.2", with.get("aiv-version"));
+        assertTrue(wf.contains("# https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.2/aiv-cli-3.0.2.jar.sha256\n"), wf);
+        assertTrue(wf.contains("          # cli-jar-sha256: \"<64 hexadecimal characters>\"\n"), wf);
+        assertFalse(with.containsKey("cli-jar-sha256"), "the digest pin is a commented template until the user fills it");
         assertEquals("true", with.get("publish-github-checks"));
         assertEquals("origin/${{ github.base_ref }}", with.get("base-ref"));
         assertEquals("shadow", with.get("mode"), "a generated workflow starts in shadow mode");
@@ -218,6 +221,7 @@ class InitCommandTest {
             String wf = InitCommand.renderWorkflow(v);
             assertTrue(wf.contains("vaquarkhan/aiv-integrity-gate@main"));
             assertFalse(wf.contains("aiv-version"));
+            assertFalse(wf.contains("cli-jar-sha256"));
         }
     }
 
