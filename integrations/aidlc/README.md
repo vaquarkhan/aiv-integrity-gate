@@ -13,7 +13,7 @@ shape: `pass` plus file/line/rule/message violations.
 > This plugin adds deterministic code-diff evidence (conflict blocks, agent edit artifacts,
 > unresolved imports, assertion-free tests, added secrets) at the Construction approval gate,
 > using the same `.aiv` policy that later runs in the pull request. See
-> [docs/AIDLC.md](../../docs/AIDLC.md#what-using-aiv-with-ai-dlc-helps).
+> [docs/AIDLC.md](../../docs/AIDLC.md#why-this-integration-adds-value).
 
 ## Two evidence modes
 
@@ -32,13 +32,20 @@ Use full-request mode at a phase gate. Single-file mode is suitable for fast pos
 plugin/
   .aidlc-plugin/plugin.json
   sensors/aidlc-aiv.md
+  sensors/aidlc-aiv-blocking.md
   tools/aiv-aidlc-sensor.py
 ```
 
 The plugin contains two sensor manifests: `aiv` (advisory) and `aiv-blocking`
 (fail closed). The blocking command includes `--blocking`, requires
 `AIV_POLICY_REF`, refuses policy-tree drift, and rejects profiles that declare
-package-registry, external-tool, or decision-model inputs.
+package-registry, external-tool, or decision-model inputs. Both run `--file` on one
+saved file, so their results are file-local evidence; run the tool with `--request`
+for an authoritative phase gate.
+
+`tools/aiv-aidlc-sensor.py` is a byte-identical copy of `aiv_aidlc_sensor.py`. Edit
+`aiv_aidlc_sensor.py`, then copy it over the packaged file; `test_aiv_aidlc_sensor.py`
+fails if the two differ.
 
 Copy it to `plugins/aiv-integrity/` in an AI-DLC source tree, enable the plugin through
 the install's plugin selection, and run the normal AI-DLC packager. The sensor command

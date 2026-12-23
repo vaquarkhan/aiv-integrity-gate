@@ -84,6 +84,25 @@ class SensorTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             sensor.run_verify("aiv.jar", "{}", ".", None, False)
 
+    def test_packaged_plugin_tool_is_identical_to_the_tested_source(self):
+        packaged = Path(__file__).parent / "plugin" / "tools" / "aiv-aidlc-sensor.py"
+        self.assertEqual(MODULE_PATH.read_bytes(), packaged.read_bytes(),
+                         "copy aiv_aidlc_sensor.py over plugin/tools/aiv-aidlc-sensor.py")
+
+    def test_main_request_mode_passes_the_request_file_to_verify(self):
+        with tempfile.TemporaryDirectory() as root:
+            request = Path(root) / "change.json"
+            request.write_text('{"artifact":{}}', encoding="utf-8")
+            argv = ["sensor", "--request", str(request), "--aiv-jar", "aiv.jar"]
+            with patch.object(sys, "argv", argv), \
+                    patch.object(sensor, "run_verify", return_value={"passed": True, "gates": []}) as verify:
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    code = sensor.main()
+        self.assertEqual(0, code)
+        self.assertEqual('{"artifact":{}}', verify.call_args.args[1])
+        self.assertEqual({"pass": True, "violations": []}, json.loads(out.getvalue()))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -40,8 +40,8 @@ The plugin uses AI-DLC's `{{HARNESS_DIR}}` token, so its packaged tool path rema
 
 | Sensor | Command behavior | Best use |
 |--------|------------------|----------|
-| `aiv` | advisory, reports findings/integration problems without blocking | first adoption, post-save feedback, calibration |
-| `aiv-blocking` | `--blocking`, trusted policy required, unavailable integration/external input fails closed | governed phase boundary |
+| `aiv` | `--file`, advisory, reports findings/integration problems without blocking | first adoption, post-save feedback, calibration |
+| `aiv-blocking` | `--file --blocking`, trusted policy required, unavailable integration/external input fails closed | file-local blocking feedback; use `--request` for the governed phase boundary |
 
 Blocking mode requires `AIV_POLICY_REF` or `--policy-ref`. It forwards `--require-trusted-policy`, so missing/fallback/drifted policy cannot silently pass.
 
@@ -52,7 +52,7 @@ Blocking mode requires `AIV_POLICY_REF` or `--policy-ref`. It forwards `--requir
 | `--file path` | one file with empty raw diff; file-local checks | quick feedback |
 | `--request change.json` | full changed-file set and raw diff | authoritative phase gate |
 
-Full request mode is required when evidence depends on relationships between files or exact added lines, including production-plus-test context, manifest/declaration changes, duplication, or multi-area cohesion.
+Both packaged sensors use `--file`, so their results are file-local evidence. The packaged tool `plugin/tools/aiv-aidlc-sensor.py` is a byte-identical copy of `integrations/aidlc/aiv_aidlc_sensor.py`, and the adapter test fails if they differ. Full request mode is required when evidence depends on relationships between files or exact added lines, including production-plus-test context, manifest/declaration changes, duplication, or multi-area cohesion.
 
 ## Build prerequisite
 
