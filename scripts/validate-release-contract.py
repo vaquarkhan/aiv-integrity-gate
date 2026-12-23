@@ -14,6 +14,13 @@ if 'URL="$IN_CENTRAL/io/github/vaquarkhan/aiv-cli/$IN_VERSION/aiv-cli-$IN_VERSIO
     errors.append("action.yml Maven Central URL does not match io.github.vaquarkhan:aiv-cli")
 if 'verify --capabilities' not in action or '"trusted-policy"' not in action:
     errors.append("action.yml no longer requires the hardened capability handshake")
+if not re.search(r"<project\.build\.outputTimestamp>[^<]+</project\.build\.outputTimestamp>", pom):
+    errors.append("pom.xml must set project.build.outputTimestamp so GitHub and Maven Central JARs are identical")
+if "release-checksum-base" not in action or 'IN_CHECKSUM_BASE/v$IN_VERSION/aiv-cli-$IN_VERSION.jar.sha256' not in action:
+    errors.append("action.yml no longer verifies aiv-version downloads against the published release checksum")
+central = (ROOT / ".github" / "workflows" / "publish-maven-central.yml").read_text(encoding="utf-8")
+if "versions-maven-plugin" in central and "-DupdateBuildOutputTimestampPolicy=never" not in central:
+    errors.append("publish-maven-central.yml must not let versions:set rewrite the build output timestamp")
 deployment = (ROOT / "docs" / "DEPLOYMENT.md").read_text(encoding="utf-8")
 if "uses: vaquarkhan/aiv-integrity-gate@main" in deployment:
     errors.append("deployment guide still recommends a mutable Action branch")
