@@ -6,6 +6,30 @@ on:
     branches: [main]
 
 jobs:
+  python-suites:
+    name: Python suites
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Run Python test suites (scripts and integrations)
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pytest==9.0.2 -r integrations/jev-bedrock-adapter/requirements.txt
+          # The integration that needs an external checkout skips itself unless its root variable is set.
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider scripts/test_ai_review_appendix.py integrations \
+            --deselect scripts/test_ai_review_appendix.py::test_committed_appendix_is_current
+          python3 scripts/validate-docs.py
+
+      - name: AI review source appendix freshness (advisory)
+        shell: bash
+        run: |
+          python3 scripts/generate-ai-review-source-appendix.py --check \
+            || echo "::warning::docs/AI-integration/AI-REVIEW-INTEGRATION-SOURCE.md is out of date; run python scripts/generate-ai-review-source-appendix.py"
+
   aiv:
     runs-on: ubuntu-latest
     permissions:

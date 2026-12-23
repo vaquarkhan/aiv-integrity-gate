@@ -44,7 +44,9 @@ for doc in sorted(ROOT.rglob("*.md")):
     if "benchmarks" in doc.parts and "cache" in doc.parts:
         continue
     text = doc.read_text(encoding="utf-8")
-    link_text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    # A fenced block closes only on its own fence, so a ```` block may contain ``` lines.
+    link_text = re.sub(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\1[ \t]*$", "", text, flags=re.DOTALL | re.MULTILINE)
+    link_text = re.sub(r"```.*?```", "", link_text, flags=re.DOTALL)
     if "\u2014" in text or "\u2013" in text:
         errors.append(f"{doc.relative_to(ROOT)}: contains an em/en dash")
     for match in link_re.finditer(link_text):
