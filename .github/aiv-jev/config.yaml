@@ -1,0 +1,41 @@
+schema_version: 1
+# Dedicated policy for .github/workflows/jev-bedrock-review.yml. The workflow reads this file from the
+# protected base commit only. It runs JEV alone: the deterministic gates already ran under .aiv/config.yaml,
+# and no gate that starts commands or calls a registry may run after AWS credentials are issued.
+fail_fast: false
+gates:
+  - id: jev
+    enabled: true
+    severity: warn
+    config:
+      base_url: http://127.0.0.1:8787
+      api_key_env: ""
+      model: jev-bedrock
+      report_at: 0.75
+      max_diff_chars: 60000
+      timeout_seconds: 30
+      checks:
+        design_risk:
+          question: "Does this change contain a design risk that needs human review?"
+          yes: "A concrete design risk in the diff needs a reviewer's judgment."
+          no: "No design risk that needs human review is visible in the diff."
+  - id: external
+    enabled: false
+  - id: syntax
+    enabled: false
+  - id: invariant
+    enabled: false
+  - id: dependency
+    enabled: false
+  - id: package-existence
+    enabled: false
+  - id: test-adequacy
+    enabled: false
+  - id: design
+    enabled: false
+  - id: density
+    enabled: false
+  - id: cohesion
+    enabled: false
+  - id: duplication
+    enabled: false
