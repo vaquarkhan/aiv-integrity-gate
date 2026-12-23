@@ -2,14 +2,22 @@
 
 ## Why it exists
 
-Hard-block objective defects that should never reach mainline: unresolved merge state, placeholder tokens, and high-precision **AI edit-artifacts** in source files.
+Blocks objective text artifacts that should never reach mainline: unresolved merge state, placeholder markers, agent edit-paste artifacts, hidden Unicode and tests that cannot fail.
 
 ## Rules
 
-- `invariant.merge-conflict`: `<<<<<<<` / `=======` / `>>>>>>>` line markers.
-- `invariant.placeholder`: `TBD` / `FIXME` / `XXX` (whole changed-file content today; prefer enabling carefully).
-- `invariant.ai-edit-artifact`: elision / assistant chatter / SEARCH-REPLACE blocks in **code** extensions only (not Markdown/RST prose).
+- `invariant.merge-conflict`: `<<<<<<<` / `=======` / `>>>>>>>` conflict blocks.
+- `invariant.placeholder`: a configured marker (default `TBD`, `FIXME`, `XXX`) inside a comment on an added line. Markers in string literals, quoted markers and lower-case `xxx` are not findings.
+- `invariant.ai-edit-artifact`: elision lines, SEARCH/REPLACE blocks and assistant chatter in code files (not Markdown or other prose).
+- `invariant.ai-provenance`: attribution or trailer text pasted into source.
+- `invariant.placeholder-test`: tautologies such as `assertTrue(true)` in test files.
+- `invariant.hidden-unicode`: zero-width, bidi control or tag characters on added lines.
+- Others: `invariant.review-instruction-change` (edits to agent or review instruction files), `invariant.unexpected-gitlink` (unapproved submodule pointers), and team patterns from `extra_artifact_patterns`.
+
+## Scope
+
+Checks run on the added lines of the diff, with string literals and comments masked as each rule requires, so pre-existing markers in a touched file are not re-flagged. When no line-level diff is available (for example a request with file contents only), the whole changed file is checked.
 
 ## Default behavior
 
-Often **disabled** in starter configs so TBD/FIXME in existing code does not block. Enable when you want these hard checks.
+On and blocking with no config file. Every shipped preset enables it: blocking in `minimal`, `java-ci` and `agent-paste-strict`, advisory (`severity: warn`) in `oss-maintainer`, `asf` and `airflow`. Turn off one rule with `disabled_rules` (for example `[placeholder]`), or set `severity: warn` for a calibration period.

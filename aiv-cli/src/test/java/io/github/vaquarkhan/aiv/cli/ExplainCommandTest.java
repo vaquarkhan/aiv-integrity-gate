@@ -17,8 +17,12 @@ import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -68,6 +72,33 @@ class ExplainCommandTest {
         try (URLClassLoader cl = new URLClassLoader(new URL[]{root.toUri().toURL()}, ExplainCommand.class.getClassLoader())) {
             ExplainCommand.resourceLoader = cl;
             assertEquals(0, ExplainCommand.run("testnl"));
+        }
+    }
+
+    @Test
+    void gateTextsDescribeCurrentBehavior() throws Exception {
+        String density = explainText("density");
+        assertTrue(density.contains("density.entropy") && density.contains("density.ldr"), density);
+        assertFalse(density.toLowerCase().contains("slop"), "density is a heuristic aid, not an authorship or quality verdict");
+
+        String invariant = explainText("invariant");
+        assertTrue(invariant.contains("added lines"), invariant);
+        assertFalse(invariant.contains("whole changed-file content today"), invariant);
+        assertFalse(invariant.contains("disabled** in starter configs"), invariant);
+        for (String rule : List.of("merge-conflict", "placeholder", "ai-edit-artifact", "hidden-unicode")) {
+            assertTrue(invariant.contains("invariant." + rule), rule);
+        }
+
+        String syntax = explainText("syntax");
+        assertTrue(syntax.contains("`JsonLite`") && syntax.contains("syntax.unverified"), syntax);
+        assertFalse(syntax.contains("YAML / JSON**: SnakeYAML"), "JSON is parsed by JsonLite, not SnakeYAML");
+        assertFalse(syntax.contains("skip (pass)"), "a missing toolchain is reported as unverified");
+    }
+
+    private static String explainText(String gate) throws Exception {
+        try (var in = ExplainCommand.class.getClassLoader().getResourceAsStream("explain/" + gate + ".md")) {
+            assertNotNull(in, gate);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 
