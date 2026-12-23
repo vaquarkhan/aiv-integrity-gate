@@ -30,7 +30,7 @@ These operations are intentionally manual and require explicit authorization:
 4. Run the Maven Central publish workflow against the same tag using approved publishing credentials.
 5. Verify the Central JAR download, checksum, CLI version, and capability handshake.
 6. Update the protected floating major Action reference only after the immutable release works.
-7. Replace the `<RELEASED_VERSION>` and `<IMMUTABLE_ACTION_COMMIT_SHA>` placeholders in [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md) with verified release values.
+7. Update the pinned CLI version and full Action commit SHA in [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md) to the verified release values.
 
 Do not change a published tag or overwrite a release asset. Publish a follow-up version for fixes.
 

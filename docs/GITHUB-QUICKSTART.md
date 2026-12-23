@@ -1,13 +1,13 @@
 # Five-minute GitHub setup
 
-This guide lets a repository run the released AIV CLI without building Maven or copying AIV source. It assumes a hardened AIV release has been published to Maven Central and a full immutable Action commit SHA is available.
+This guide lets a repository run the released AIV CLI without building Maven or copying AIV source. The examples are pinned to release 3.0.4: CLI `3.0.4` from Maven Central and Action commit `45fcb77fc7f95991ca8eaec7a34a6595785956d8` (tag `v3.0.4`).
 
 ## Before you begin
 
 - Your repository uses GitHub Actions.
 - You can create `.aiv/config.yaml` and a workflow file.
 - The workflow can check out full Git history.
-- You have the released AIV version and immutable Action commit SHA from the release notes.
+- For a later release, take the version and the full Action commit SHA from that release's notes.
 
 ## 1. Create an explicit policy
 
@@ -48,7 +48,7 @@ Commit the policy to the base branch. Strict AIV runs read policy from that prot
 
 ## 2. Add the workflow
 
-From CLI 3.0.2 on, `java -jar aiv-cli.jar init --workflow` writes a starter `.github/workflows/aiv.yml` pinned to that CLI version. To write it by hand, create `.github/workflows/aiv.yml`. Replace both placeholder values with the released CLI version and its full immutable Action commit SHA.
+From CLI 3.0.2 on, `java -jar aiv-cli.jar init --workflow` writes a starter `.github/workflows/aiv.yml` pinned to that CLI version. To write it by hand, create `.github/workflows/aiv.yml`. The Action is pinned to the full commit SHA of `v3.0.4`, so a moved tag cannot change what runs.
 
 ```yaml
 name: AIV
@@ -72,10 +72,10 @@ jobs:
       - name: Run AIV
         id: aiv
         continue-on-error: true
-        uses: vaquarkhan/aiv-integrity-gate@<IMMUTABLE_ACTION_COMMIT_SHA>
+        uses: vaquarkhan/aiv-integrity-gate@45fcb77fc7f95991ca8eaec7a34a6595785956d8 # v3.0.4
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: "<RELEASED_VERSION>"
+          aiv-version: "3.0.4"
           output-json: aiv-report.json
           output-sarif: aiv-results.sarif
           publish-github-checks: "true"
