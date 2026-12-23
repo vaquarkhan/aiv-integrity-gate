@@ -26,10 +26,17 @@ repos:
 
 ```bash
 pre-commit install
-pre-commit run aiv-gate --all-files
+git add <files>
+pre-commit run aiv-gate
 ```
 
-The hook evaluates the staged index against `HEAD`.
+The hook evaluates the staged index against `HEAD` (against an empty tree for the first commit of a new repository). With nothing staged it prints `AIV: no staged changes; skipping.` and passes. `pre-commit run aiv-gate --all-files` does not check the whole tree: the hook does not take file names, so it still looks only at the staged index.
+
+To check a whole branch instead of the index, set both refs:
+
+```bash
+AIV_DIFF_BASE=origin/main AIV_DIFF_HEAD=HEAD pre-commit run aiv-gate
+```
 
 ## Local jar
 

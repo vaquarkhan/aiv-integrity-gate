@@ -43,9 +43,14 @@ if [[ -z "$BASE" || -z "$HEAD_REF" ]]; then
     echo "AIV: no staged changes; skipping."
     exit 0
   fi
-  BASE="HEAD"
+  if git rev-parse --verify -q HEAD >/dev/null; then
+    BASE="HEAD"
+  else
+    # First commit: compare the index with the empty tree.
+    BASE="$(git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "aiv-pre-commit-empty-base")"
+  fi
   TREE="$(git write-tree)"
-  HEAD_REF="$(git commit-tree "$TREE" -p HEAD -m "aiv-pre-commit-index")"
+  HEAD_REF="$(git commit-tree "$TREE" -p "$BASE" -m "aiv-pre-commit-index")"
 fi
 
 exec java -jar "$JAR" --quiet --workspace . --diff "$BASE" --head "$HEAD_REF"

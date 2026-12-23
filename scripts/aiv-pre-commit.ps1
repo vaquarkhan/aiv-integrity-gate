@@ -45,9 +45,15 @@ if (-not $Base -or -not $Head) {
         Write-Host "AIV: no staged changes; skipping."
         exit 0
     }
-    $Base = "HEAD"
+    git rev-parse --verify -q HEAD 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        $Base = "HEAD"
+    } else {
+        # First commit: compare the index with the empty tree.
+        $Base = (git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "aiv-pre-commit-empty-base").Trim()
+    }
     $Tree = (git write-tree).Trim()
-    $Head = (git commit-tree $Tree -p HEAD -m "aiv-pre-commit-index").Trim()
+    $Head = (git commit-tree $Tree -p $Base -m "aiv-pre-commit-index").Trim()
 }
 
 & java -jar $Jar --quiet --workspace . --diff $Base --head $Head

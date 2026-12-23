@@ -16,6 +16,9 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **Readiness gaps ([#80](https://github.com/vaquarkhan/aiv-integrity-gate/issues/80)):** `aiv triage readiness` labels a report with no findings but `fully_checked: false` as `aiv:review-ready-with-gaps` instead of `aiv:review-ready`, and copies `fully_checked` and `not_checked` into the readiness JSON. Fully checked reports are labelled as before.
 - **Triage check and queue counts ([#79](https://github.com/vaquarkhan/aiv-integrity-gate/issues/79)):** `aiv triage snapshot` does not read branch protection, so it now writes `checks.observed_failed` / `observed_pending` instead of `required_failed` / `required_missing`. Replay accepts both forms (existing snapshots still load), and a draft proposal based on observed counts says that optional checks count too. A zero count is omitted when the head commit has a full page of check runs. Per-author `open_prs` / `failing_open_prs` are written only when the capture holds every open PR; a capture cut off at `--limit` omits them, so the per-author rules are skipped instead of firing on a subset.
 
+- **Pre-commit ([#78](https://github.com/vaquarkhan/aiv-integrity-gate/issues/78)):** the hook wrappers now check the first commit of a new repository against an empty tree instead of failing on the missing `HEAD`. `docs/PRE-COMMIT.md` no longer recommends `pre-commit run aiv-gate --all-files`, which checked only the staged index and passed with nothing staged; it documents `AIV_DIFF_BASE` / `AIV_DIFF_HEAD` for whole-branch runs.
+- **Security policy ([#81](https://github.com/vaquarkhan/aiv-integrity-gate/issues/81)):** `SECURITY.md` lists 3.x as the supported line (it still said 2.x), states response targets, and adds an end-of-life rule for older major lines.
+
 ## 3.0.4
 
 ### User-facing
