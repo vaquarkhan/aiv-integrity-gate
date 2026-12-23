@@ -30,6 +30,28 @@ jobs:
           python3 scripts/generate-ai-review-source-appendix.py --check \
             || echo "::warning::docs/AI-integration/AI-REVIEW-INTEGRATION-SOURCE.md is out of date; run python scripts/generate-ai-review-source-appendix.py"
 
+  cli-e2e:
+    name: CLI e2e regression
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: Package shaded AIV CLI JAR
+        shell: bash
+        run: mvn -B -ntp package -pl aiv-cli -am -DskipTests
+
+      - name: Run E2E CLI regression fixtures
+        shell: bash
+        run: python3 scripts/e2e-cli-regression.py
+
   aiv:
     runs-on: ubuntu-latest
     permissions:
