@@ -1,20 +1,24 @@
 # syntax
 
-Parse-validity pre-gate. Flags changed files that a configured parser confirms are invalid; external parser unavailability is surfaced as `syntax.unverified`.
+Parse-validity pre-gate. Flags changed files that a parser confirms are invalid. A file it cannot check is reported as `syntax.unverified`, not as a pass.
 
 ## Rules
 
-- `syntax.parse`: file content failed a language-aware parse check.
+- `syntax.parse`: the file failed a language-aware parse check. Blocks.
+- `syntax.unverified`: the file was not checked (missing toolchain, JSX/TSX, templated YAML/JSON, `tsconfig*.json`, JSON with comments). Advisory unless `strict_toolchains: true`.
 
 ## Languages
 
-- **Java**: JavaParser (JAVA_17). Skips `.java` files whose first non-blank line starts with `#` (e.g. `Dockerfile.java`).
-- **Python**: `ast.parse` via a local interpreter (`python`, override with `-Daiv.python.command=...`). Missing interpreter → skip (pass).
-- **JavaScript**: `node --check` (`.js` / `.mjs` / `.cjs`; override `-Daiv.node.command=...`). Missing Node → skip.
-- **TypeScript**: `node --experimental-strip-types --check` when the runtime supports it; otherwise skip. **JSX/TSX skipped** (high FP without a transform).
-- **Go**: `gofmt` on stdin (`-Daiv.gofmt.command=...`). Missing gofmt → skip.
-- **YAML / JSON**: SnakeYAML `loadAll` (multi-doc OK). Skips Helm/Jinja templates (`{{` / `{%`). Skips `tsconfig*.json` (JSONC).
+- **Java**: JavaParser at Java 17 level, in process. `.java` files whose first non-blank character is `#` are unverified.
+- **YAML**: SnakeYAML safe loader, in process; multi-document files are fine. Helm/Jinja templates (`{{` / `{%`) are unverified.
+- **JSON**: strict RFC 8259 parser (`JsonLite`), in process. JSON that is only valid with comments or trailing commas (JSONC) is unverified.
+- **Python**: `ast.parse` through a local interpreter (`python`, override with `-Daiv.python.command=...`).
+- **JavaScript**: `node --check` for `.js` / `.mjs` / `.cjs` (override `-Daiv.node.command=...`).
+- **TypeScript**: Node type stripping plus check for `.ts` / `.mts` when the runtime supports it. JSX/TSX is unverified.
+- **Go**: `gofmt` on stdin (override `-Daiv.gofmt.command=...`).
+
+When Python, Node or gofmt is not installed, files of that language are `syntax.unverified`.
 
 ## Design
 
-Precision-first: when uncertain or tooling is unavailable, the gate **passes** rather than guess-blocking.
+Precision-first: AIV blocks only on a confirmed parse failure and names every file it could not check, so a missing toolchain is visible instead of silently passing.
