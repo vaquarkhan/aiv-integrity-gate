@@ -12,6 +12,7 @@ here needs GitHub, a network, or an Airflow / Iceberg build.
 | [`iceberg/proof-1yr/`](iceberg/proof-1yr/) | 23-gate 1-year Apache Iceberg benchmark proof (3,767 PRs: 17 blocked, 3,549 passed) | [iceberg/proof-1yr/README.md](iceberg/proof-1yr/README.md) |
 | [`public-seed/`](public-seed/) | Smallest possible PASS/FAIL fixture pack (two files) | [public-seed/README.md](public-seed/README.md) |
 | [`triage/`](triage/) | A captured PR snapshot for the offline triage replay | see below |
+| [`planned-benchmarks/`](planned-benchmarks/) | Planned 10,000-PR independent holdout (15 repos) + 1,000-case mutation corpus manifest | [planned-benchmarks/README.md](planned-benchmarks/README.md) |
 
 ## 23-gate benchmark proofs
 
