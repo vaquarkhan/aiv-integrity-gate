@@ -44,7 +44,7 @@ The scripts read these environment variables, so the same code scores another re
 | `AIV_BENCH_REPO` | `apache/iceberg` | GitHub repository to fetch and link to. |
 | `AIV_BENCH_SINCE` | `2025-12-18T00:00:00Z` | Earliest PR creation time. |
 | `AIV_BENCH_PROJECT`, `AIV_BENCH_PERIOD`, `AIV_BENCH_PAGES_SLUG` | Iceberg values | Report title and Pages URL. |
-| `AIV_BENCH_JAR`, `AIV_BENCH_CLI_LABEL` | `aiv-cli/target/aiv-cli-3.0.1.jar` | The jar to run and how the report names it. |
+| `AIV_BENCH_JAR`, `AIV_BENCH_CLI_LABEL` | `aiv-cli/target/aiv-cli-<pom version>.jar` (3.0.4 today) | The jar to run and how the report names it. |
 | `AIV_BENCH_RESCORE` | unset | `error` rescores only the rows that ended in an error and writes them to `results/rows-rescored.jsonl`. |
 
 `make_report.py` splits the per-PR CSV into `per_pr_verdicts-1.csv`, `per_pr_verdicts-2.csv`, and so on when it is over

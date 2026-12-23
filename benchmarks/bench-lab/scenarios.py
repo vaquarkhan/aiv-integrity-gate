@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,7 +28,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-JAR = Path(os.environ.get("AIV_BENCH_JAR") or ROOT / "aiv-cli" / "target" / "aiv-cli-3.0.1.jar")
+CLI_VERSION = re.search(r"<artifactId>aiv-gate</artifactId>\s*<version>([^<]+)</version>",
+                        (ROOT / "pom.xml").read_text(encoding="utf-8")).group(1)
+JAR = Path(os.environ.get("AIV_BENCH_JAR") or ROOT / "aiv-cli" / "target" / f"aiv-cli-{CLI_VERSION}.jar")
 BENCH_REPO = "vaquarkhan/aiv-airflow-bench"
 BRANCH_PREFIX = "lab/"
 

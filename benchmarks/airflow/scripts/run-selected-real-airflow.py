@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import tempfile
 from datetime import datetime, timezone
@@ -13,6 +14,8 @@ from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+CLI_VERSION = re.search(r"<artifactId>aiv-gate</artifactId>\s*<version>([^<]+)</version>",
+                        (ROOT / "pom.xml").read_text(encoding="utf-8")).group(1)
 DEFAULT_CORPUS = ROOT.parent / "aiv-airflow-bench" / "corpus" / "e2e-proof" / "cases.json"
 E2E = SourceFileLoader("aiv_e2e_selected", str(Path(__file__).with_name("run-e2e-benchmark.py"))).load_module()
 
@@ -21,7 +24,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     parser.add_argument("--prs", type=int, nargs="+", default=[59957, 70842])
-    parser.add_argument("--jar", type=Path, default=ROOT / "aiv-cli" / "target" / "aiv-cli-1.0.4.jar")
+    parser.add_argument("--jar", type=Path, default=ROOT / "aiv-cli" / "target" / f"aiv-cli-{CLI_VERSION}.jar")
     parser.add_argument("--output", type=Path,
                         default=ROOT / "benchmarks" / "airflow" / "results" / "selected-real-head-latest.json")
     args = parser.parse_args()

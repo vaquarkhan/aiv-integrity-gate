@@ -28,6 +28,9 @@ import re
 import sys
 from pathlib import Path
 
+CLI_VERSION = re.search(r"<artifactId>aiv-gate</artifactId>\s*<version>([^<]+)</version>",
+                        (Path(__file__).resolve().parents[3] / "pom.xml").read_text(encoding="utf-8")).group(1)
+
 HERE = Path(__file__).resolve().parent
 AIRFLOW_DIR = HERE.parent
 REPO_ROOT = AIRFLOW_DIR.parent.parent
@@ -820,6 +823,7 @@ does is remove the mechanically obvious failures from the queue, every time, wit
 </tbody></table>
 <p>All three suite receipts were produced by the same jar: <code>{esc(Path(ctx['labeled']['aiv_jar']).name)}</code>.</p>
 <h2>Reproduce from source</h2>
+<p>The receipts above are historical: they were produced by <code>{esc(Path(ctx['labeled']['aiv_jar']).name)}</code>. A build of the current source produces <code>aiv-cli-{CLI_VERSION}.jar</code> and runs the current gates, so its counts can differ from these receipts.</p>
 <pre>cd aiv-integrity-gate
 
 # 1. Build the CLI from the current source
@@ -827,9 +831,9 @@ mvn -pl aiv-core,aiv-plugin-invariant-template,aiv-adapter-git -am install -Dski
 mvn -pl aiv-cli clean package -DskipTests
 
 # 2. Run the three suites
-python benchmarks/airflow/scripts/run-structural-benchmark.py --jar aiv-cli/target/aiv-cli-1.0.4.jar --output benchmarks/airflow/results/structural-latest.json
+python benchmarks/airflow/scripts/run-structural-benchmark.py --jar aiv-cli/target/aiv-cli-{CLI_VERSION}.jar --output benchmarks/airflow/results/structural-latest.json
 python benchmarks/airflow/scripts/run-labeled-benchmark.py
-python benchmarks/airflow/scripts/run-selected-real-airflow.py --jar aiv-cli/target/aiv-cli-1.0.4.jar
+python benchmarks/airflow/scripts/run-selected-real-airflow.py --jar aiv-cli/target/aiv-cli-{CLI_VERSION}.jar
 
 # 3. Rebuild the summary receipt and this site
 python benchmarks/airflow/scripts/generate-professional-report.py

@@ -12,7 +12,7 @@ trust boundary is deliberately bypassed here (this is a measurement, not a gate 
 
 Usage (from aiv-integrity-gate/):
   python benchmarks/airflow-bench-compare/run_v2_config.py \
-      --bench ../aiv-airflow-bench --jar aiv-cli/target/aiv-cli-1.0.4.jar \
+      --bench ../aiv-airflow-bench --jar aiv-cli/target/aiv-cli-3.0.4.jar \
       --preset aiv-cli/src/main/resources/presets/airflow/config.yaml \
       --out benchmarks/airflow-bench-compare/results-v2config
 """

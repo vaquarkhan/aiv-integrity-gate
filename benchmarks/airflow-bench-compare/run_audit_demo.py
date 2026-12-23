@@ -11,7 +11,7 @@ mechanics, not the precision of any rule on real pull requests.
 
 Usage (from aiv-integrity-gate/):
   python benchmarks/airflow-bench-compare/run_audit_demo.py --bench ../aiv-airflow-bench \
-      --jar aiv-cli/target/aiv-cli-1.0.4.jar --out benchmarks/airflow-bench-compare/results-audit
+      --jar aiv-cli/target/aiv-cli-3.0.4.jar --out benchmarks/airflow-bench-compare/results-audit
 """
 import argparse
 import json

@@ -159,16 +159,16 @@ as declarative policies over deterministic facts. Design, decisions and calibrat
 - JDK 17, Maven at `C:\tools\apache-maven-3.9.11\bin\mvn.cmd` on the author's machine
   (`mvn` on PATH elsewhere). Never run two Maven reactors at once in this repo.
 - Full build: `mvn -B -ntp clean verify` (JaCoCo gates: aiv-api 100% lines, aiv-adapter-git 99%).
-- CLI jar: `mvn -pl aiv-cli -am clean package -DskipTests` then `aiv-cli/target/aiv-cli-1.0.4.jar`.
+- CLI jar: `mvn -pl aiv-cli -am clean package -DskipTests` then `aiv-cli/target/aiv-cli-3.0.4.jar`.
 - Decision script tests: `node --test .github/scripts/copilot-review/decide.test.js`.
 - Python tools: `python -m pytest integrations/` (Magpie proof needs a Magpie checkout; set `MAGPIE_ROOT`).
 - End to end through the real jar and real Git repos: `python scripts/e2e-ai-review-integration.py`
   (six scenarios: default policy unchanged, conflict plus fix brief, hidden Unicode and instruction
   change, two routing tiers, label flag failing loudly outside GitHub).
 - Benchmark regression (must stay 35/0/0/15, 2/2, 1 TP + 1 TN):
-  `python benchmarks/airflow/scripts/run-structural-benchmark.py --jar aiv-cli/target/aiv-cli-1.0.4.jar --output <tmp>`,
+  `python benchmarks/airflow/scripts/run-structural-benchmark.py --jar aiv-cli/target/aiv-cli-3.0.4.jar --output <tmp>`,
   `python benchmarks/airflow/scripts/run-labeled-benchmark.py`,
-  `python benchmarks/airflow/scripts/run-selected-real-airflow.py --jar aiv-cli/target/aiv-cli-1.0.4.jar`.
+  `python benchmarks/airflow/scripts/run-selected-real-airflow.py --jar aiv-cli/target/aiv-cli-3.0.4.jar`.
 
 ## 8. Change log
 
