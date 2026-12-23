@@ -208,7 +208,8 @@ def pr_links(rs: list[dict]) -> str:
 
 
 def svg_hbars(items: list[tuple[str, list[tuple[float, str, str]]]], width: int = 900, label_w: int = 230,
-              bar_h: int = 20, gap: int = 7, unit: str = "", max_val: float | None = None) -> str:
+              bar_h: int = 20, gap: int = 7, unit: str = "", max_val: float | None = None,
+              title: str = "Bar chart") -> str:
     """Horizontal (optionally stacked) bars. items = [(label, [(value, color, tooltip), ...]), ...]."""
     if not items:
         return "<p class='muted'>No data yet.</p>"
@@ -216,7 +217,8 @@ def svg_hbars(items: list[tuple[str, list[tuple[float, str, str]]]], width: int 
     top = max_val if max_val else (max(totals) or 1)
     plot_w = width - label_w - 70
     h = len(items) * (bar_h + gap) + 10
-    out = [f'<svg viewBox="0 0 {width} {h}" width="100%" role="img" style="max-width:{width}px">']
+    esc_title = html.escape(title)
+    out = [f'<svg viewBox="0 0 {width} {h}" width="100%" role="img" aria-label="{esc_title}" style="max-width:{width}px"><title>{esc_title}</title>']
     for i, (label, segs) in enumerate(items):
         y = 5 + i * (bar_h + gap)
         out.append(f'<text x="{label_w - 8}" y="{y + bar_h * 0.72}" text-anchor="end" fill="#c9d1d9" font-size="12">{html.escape(label)}</text>')
@@ -235,7 +237,7 @@ def svg_hbars(items: list[tuple[str, list[tuple[float, str, str]]]], width: int 
 
 
 def svg_grouped(categories: list[str], series: list[tuple[str, str, list[float]]], width: int = 900,
-                height: int = 300, unit: str = "%") -> str:
+                height: int = 300, unit: str = "%", title: str = "Grouped bar chart") -> str:
     """Vertical grouped bars. series = [(name, color, values-per-category), ...]."""
     if not categories:
         return "<p class='muted'>No data yet.</p>"
@@ -245,7 +247,8 @@ def svg_grouped(categories: list[str], series: list[tuple[str, str, list[float]]
     top = 100.0 if unit == "%" and top > 60 else top * 1.15
     group_w = plot_w / len(categories)
     bar_w = min(26.0, (group_w - 12) / max(1, len(series)))
-    out = [f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" style="max-width:{width}px">']
+    esc_title = html.escape(title)
+    out = [f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" aria-label="{esc_title}" style="max-width:{width}px"><title>{esc_title}</title>']
     for k in range(5):
         gv = top * k / 4
         gy = pad_t + plot_h - plot_h * k / 4
@@ -269,7 +272,8 @@ def svg_grouped(categories: list[str], series: list[tuple[str, str, list[float]]
 
 
 def svg_monthly(months: list[str], totals: list[int], rate_a: list[float], rate_b: list[float],
-                name_a: str, name_b: str, width: int = 900, height: int = 300) -> str:
+                name_a: str, name_b: str, width: int = 900, height: int = 300,
+                title: str = "Monthly trend chart") -> str:
     """Bars = PRs scored per month (left axis); two lines = % rates (right axis)."""
     if not months:
         return "<p class='muted'>No data yet.</p>"
@@ -277,7 +281,8 @@ def svg_monthly(months: list[str], totals: list[int], rate_a: list[float], rate_
     plot_w, plot_h = width - pad_l - pad_r, height - pad_b - pad_t
     top = max(totals + [1]) * 1.15
     step = plot_w / len(months)
-    out = [f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" style="max-width:{width}px">']
+    esc_title = html.escape(title)
+    out = [f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" aria-label="{esc_title}" style="max-width:{width}px"><title>{esc_title}</title>']
     for k in range(5):
         gy = pad_t + plot_h - plot_h * k / 4
         out.append(f'<line x1="{pad_l}" x2="{width - pad_r}" y1="{gy:.1f}" y2="{gy:.1f}" stroke="#21262d"/>')
@@ -883,11 +888,12 @@ def main() -> int:
 
     strings_json, packed_json = pack_client_rows(client_rows)
     REPORT_HTML.write_text(
-        f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{REPORT_TITLE}</title>
+        f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{REPORT_TITLE}</title>
 <style>
 *{{box-sizing:border-box}}
 body{{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#0d1117;color:#e6edf3;line-height:1.45}}
 header{{background:#161b22;border-bottom:1px solid #30363d;padding:18px 28px}}
+header .crumb{{font-size:12px;margin-bottom:6px;color:#8b949e}}
 header h1{{margin:0;font-size:21px}} header .sub{{color:#8b949e;font-size:13px;margin-top:4px}}
 nav.tabs{{display:flex;flex-wrap:wrap;gap:6px;background:#161b22;padding:10px 28px 0;border-bottom:1px solid #30363d;position:sticky;top:0;z-index:10}}
 nav.tabs button{{background:transparent;border:1px solid transparent;border-bottom:none;color:#8b949e;padding:9px 14px;cursor:pointer;font-size:13px;border-radius:6px 6px 0 0}}
@@ -895,13 +901,14 @@ nav.tabs button:hover{{color:#e6edf3;background:#21262d}}
 nav.tabs button.active{{color:#e6edf3;background:#0d1117;border-color:#30363d;font-weight:600}}
 main{{max-width:1320px;margin:20px auto;padding:0 24px 60px}}
 .panel{{display:none}} .panel.active{{display:block}}
-.cards{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 20px}}
+.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0 20px}}
 .card{{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px}}
 .card .n{{font-size:24px;font-weight:600}} .card .l{{color:#8b949e;font-size:12px;margin-top:2px}}
 .callout{{background:#161b22;border-left:4px solid #58a6ff;padding:14px 16px;border-radius:6px;margin:16px 0;font-size:13px}}
 .controls{{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;align-items:center}}
 input,select{{background:#161b22;border:1px solid #30363d;color:#e6edf3;padding:7px 10px;border-radius:6px;font-size:13px}}
-input{{min-width:260px}}
+input{{min-width:0;flex:1 1 220px;max-width:360px;width:100%}}
+.table-wrap{{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}}
 table{{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}}
 th,td{{text-align:left;padding:7px 9px;border-bottom:1px solid #21262d;vertical-align:top}}
 th{{color:#8b949e;font-weight:600;background:#161b22;position:sticky;top:43px}}
@@ -915,25 +922,32 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
 .muted{{color:#8b949e;font-size:12px}}
 .chart{{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:14px 16px;margin:16px 0}}
 .chart h3{{margin:0 0 4px;font-size:15px}}
+@media (max-width:760px){{
+  header{{padding:14px 16px}}
+  nav.tabs{{padding:8px 12px 0;position:static}}
+  main{{padding:0 14px 40px}}
+  th{{position:static}}
+}}
 </style></head><body>
 <header>
+  <div class="crumb"><a href="../index.html">AIV Home</a> · <a href="../benchmark/index.html">Benchmarks</a></div>
   <h1>{REPORT_TITLE}</h1>
   <div class="sub">{CLI_LABEL} · 23-gate deterministic offline run (zero LLM calls) · <b>{len(rows):,} of {len(index_list):,} PRs in the window processed</b> ({len(human_rows):,} human, {len(bot_rows):,} bot) · built {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} · <span id="live"></span> · Click any #PR to verify on GitHub · Data: {data_links}</div>
   <div class="bar" style="height:6px;background:#21262d;border-radius:3px;margin-top:8px"><div style="height:100%;width:{(100.0 * len(rows) / len(index_list)) if index_list else 0:.1f}%;background:#3fb950;border-radius:3px"></div></div>
 </header>
-<nav class="tabs" id="tabs">
-  <button class="active" data-tab="summary">Summary</button>
-  <button data-tab="overview">Overview &amp; Tables</button>
-  <button data-tab="graphs">Graphs</button>
-  <button data-tab="blocked">Hard Blocks (<span id="c-blocked"></span>)</button>
-  <button data-tab="tests">Missing Tests (<span id="c-tests"></span>)</button>
-  <button data-tab="intent">Missing Intent (<span id="c-intent"></span>)</button>
-  <button data-tab="smells">Smells &amp; High-Effort (<span id="c-smells"></span>)</button>
-  <button data-tab="ready">Review-Ready (<span id="c-ready"></span>)</button>
-  <button data-tab="all">All PRs Explorer (<span id="c-all"></span>)</button>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Report sections">
+  <button id="tab-summary" role="tab" aria-selected="true" aria-controls="p-summary" class="active" data-tab="summary">Summary</button>
+  <button id="tab-overview" role="tab" aria-selected="false" aria-controls="p-overview" data-tab="overview">Overview &amp; Tables</button>
+  <button id="tab-graphs" role="tab" aria-selected="false" aria-controls="p-graphs" data-tab="graphs">Graphs</button>
+  <button id="tab-blocked" role="tab" aria-selected="false" aria-controls="p-blocked" data-tab="blocked">Hard Blocks (<span id="c-blocked"></span>)</button>
+  <button id="tab-tests" role="tab" aria-selected="false" aria-controls="p-tests" data-tab="tests">Missing Tests (<span id="c-tests"></span>)</button>
+  <button id="tab-intent" role="tab" aria-selected="false" aria-controls="p-intent" data-tab="intent">Missing Intent (<span id="c-intent"></span>)</button>
+  <button id="tab-smells" role="tab" aria-selected="false" aria-controls="p-smells" data-tab="smells">Smells &amp; High-Effort (<span id="c-smells"></span>)</button>
+  <button id="tab-ready" role="tab" aria-selected="false" aria-controls="p-ready" data-tab="ready">Review-Ready (<span id="c-ready"></span>)</button>
+  <button id="tab-all" role="tab" aria-selected="false" aria-controls="p-all" data-tab="all">All PRs Explorer (<span id="c-all"></span>)</button>
 </nav>
 <main>
-  <section class="panel active" id="p-summary">
+  <section class="panel active" id="p-summary" role="tabpanel" aria-labelledby="tab-summary">
     <div class="cards">
       <div class="card"><div class="n">{len(human_scored):,}</div><div class="l">Human PRs scored (bots isolated)</div></div>
       <div class="card"><div class="n">{smell_lift:.1f}x</div><div class="l">Multi-smell rate lift (closed vs merged)</div></div>
@@ -949,14 +963,14 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
     </div>
     <h2>Where AIV Saves Reviewer Time (Strongest Verified Signals)</h2>
     <p class="muted"><b>Multi-smell (2+ smell gates)</b> is the strongest signal: {pct(closed_smell, human_scored_by_o['closed_unmerged'])} of closed-unmerged PRs vs {pct(merged_smell, human_scored_by_o['merged'])} of merged PRs ({smell_lift:.1f}x). {hard_sentence} The minutes below are a formula for your own team to fill in, not a measured saving:</p>
-    <table><thead><tr><th>Signal on closed-unmerged human PRs</th><th>Flagged PRs</th><th>Median days open before close</th><th>@ 5 min/PR</th><th>@ 10 min/PR</th><th>@ 15 min/PR</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>Signal on closed-unmerged human PRs</th><th>Flagged PRs</th><th>Median days open before close</th><th>@ 5 min/PR</th><th>@ 10 min/PR</th><th>@ 15 min/PR</th></tr></thead><tbody>
       <tr><td>Hard blocks (<span class="pill fix">aiv:needs-fix</span>)</td><td>{len(flagged_closed_hard):,}</td><td>{med_hours(wf_latency['2. Hard block (objective defect)']['closed_unmerged'])}</td><td>{len(flagged_closed_hard)*5/60:.1f} hrs</td><td>{len(flagged_closed_hard)*10/60:.1f} hrs</td><td>{len(flagged_closed_hard)*15/60:.1f} hrs</td></tr>
       <tr><td>Multi-smell advisory (2+ smell gates)</td><td>{closed_smell:,}</td><td>{med_hours(wf_latency['3. Multi-smell advisory (>=2)']['closed_unmerged'])}</td><td>{closed_smell*5/60:.1f} hrs</td><td>{closed_smell*10/60:.1f} hrs</td><td>{closed_smell*15/60:.1f} hrs</td></tr>
       <tr><td><b>Combined (Hard block + Multi-smell)</b></td><td><b>{closed_strong:,}</b></td><td></td><td><b>{closed_strong*5/60:.1f} hrs</b></td><td><b>{closed_strong*10/60:.1f} hrs</b></td><td><b>{closed_strong*15/60:.1f} hrs</b></td></tr>
-    </tbody></table>{calib_html}{replay_html(replay)}
+    </tbody></table></div>{calib_html}{replay_html(replay)}
   </section>
 
-  <section class="panel" id="p-overview">
+  <section class="panel" id="p-overview" role="tabpanel" aria-labelledby="tab-overview">
     <div class="cards">
       <div class="card"><div class="n">{len(human_scored):,}</div><div class="l">Human PRs scored (bots isolated)</div></div>
       <div class="card"><div class="n">{human_status['blocked']:,}</div><div class="l">Hard blocks ({pct(human_status['blocked'], len(human_scored))})</div></div>
@@ -971,22 +985,23 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
       <span class="muted">Labels shown in this report are what AIV would apply. AIV did not touch any {PROJECT} PR during this run.</span>
     </div>
     <h2>Reviewer-Time Sensitivity (Parameterized: plug in your own minutes/PR)</h2>
-    <table><thead><tr><th>Scope (Human closed-unmerged PRs flagged at open time)</th><th>PRs</th><th>@ 5 min/PR</th><th>@ 10 min/PR</th><th>@ 15 min/PR</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>Scope (Human closed-unmerged PRs flagged at open time)</th><th>PRs</th><th>@ 5 min/PR</th><th>@ 10 min/PR</th><th>@ 15 min/PR</th></tr></thead><tbody>
       <tr><td>Hard-blocked (<span class="pill fix">aiv:needs-fix</span>)</td><td>{len(flagged_closed_hard):,}</td><td>{len(flagged_closed_hard)*5/60:.1f} hrs</td><td>{len(flagged_closed_hard)*10/60:.1f} hrs</td><td>{len(flagged_closed_hard)*15/60:.1f} hrs</td></tr>
       <tr><td>All not-review-ready (<span class="pill fix">needs-fix</span> / <span class="pill warn">needs-tests</span> / <span class="pill warn">needs-intent</span> / <span class="pill warn">needs-issue</span>)</td><td>{len(flagged_closed_not_ready):,}</td><td>{len(flagged_closed_not_ready)*5/60:.1f} hrs</td><td>{len(flagged_closed_not_ready)*10/60:.1f} hrs</td><td>{len(flagged_closed_not_ready)*15/60:.1f} hrs</td></tr>
-    </tbody></table>
+    </tbody></table></div>
     <h2>7-Bucket Mutually Exclusive Waterfall</h2>
-    <table><thead><tr><th>Bucket</th><th>Merged</th><th>Closed unmerged</th><th>Open</th><th>Median merge</th><th>Median close</th><th>Sample PRs</th></tr></thead><tbody>{wf_html_rows}</tbody></table>
+    <div class="table-wrap"><table><thead><tr><th>Bucket</th><th>Merged</th><th>Closed unmerged</th><th>Open</th><th>Median merge</th><th>Median close</th><th>Sample PRs</th></tr></thead><tbody>{wf_html_rows}</tbody></table></div>
     <h2>Readiness Labels (Human Scored PRs)</h2>
-    <table><thead><tr><th>AIV Label</th><th>Merged</th><th>Closed unmerged</th><th>Open</th></tr></thead><tbody>{ready_html_rows}</tbody></table>
+    <div class="table-wrap"><table><thead><tr><th>AIV Label</th><th>Merged</th><th>Closed unmerged</th><th>Open</th></tr></thead><tbody>{ready_html_rows}</tbody></table></div>
     <h2>Why Some PRs Were Not Scored</h2>
     <p class="muted">Every PR in the window is a row. A row is unscored when the harness could not rebuild the change, and an error when the run did not finish. Each row keeps its reason in {csv_links} and the All PRs Explorer.</p>
-    <table><thead><tr><th>Reason</th><th>Meaning</th><th>PRs</th><th>Sample PRs</th></tr></thead><tbody>{unscored_html or '<tr><td colspan="4" class="muted">None</td></tr>'}</tbody></table>
+    <div class="table-wrap"><table><thead><tr><th>Reason</th><th>Meaning</th><th>PRs</th><th>Sample PRs</th></tr></thead><tbody>{unscored_html or '<tr><td colspan="4" class="muted">None</td></tr>'}</tbody></table></div>
     <h2>Bulk External Authors (5+ Scored PRs)</h2>
-    <table><thead><tr><th>Author</th><th>Scored PRs</th><th>Merged</th><th>Closed unmerged</th><th>Blocked</th><th>Review-ready</th></tr></thead><tbody>{bulk_html_rows or '<tr><td colspan="6" class="muted">None yet</td></tr>'}</tbody></table>
+    <div class="table-wrap"><table><thead><tr><th>Author</th><th>Scored PRs</th><th>Merged</th><th>Closed unmerged</th><th>Blocked</th><th>Review-ready</th></tr></thead><tbody>{bulk_html_rows or '<tr><td colspan="6" class="muted">None yet</td></tr>'}</tbody></table></div>
   </section>
 
-  <section class="panel" id="p-graphs">
+  <section class="panel" id="p-graphs" role="tabpanel" aria-labelledby="tab-graphs">
+    <h2>Charts and distributions</h2>
     <div class="callout">Every chart is computed from <code>results/rows.jsonl</code> (AIV JSON output per PR) and <code>index.json</code> (GitHub PR metadata). Hover a bar for exact counts. Charts cover the PRs scored so far.</div>
     <div class="chart"><h3>Readiness label rate by PR outcome (human PRs)</h3><p class="muted">If AIV signal is useful, needs-* labels should be more common on closed-unmerged PRs than on merged PRs.</p>{chart_ready}</div>
     <div class="chart"><h3>AIV verdict by PR outcome (all PRs)</h3><p class="muted"><span style="color:{C_PASS}">■</span> passed <span style="color:{C_BLOCK}">■</span> blocked <span style="color:{C_SKIP}">■</span> unscored <span style="color:{C_GREY}">■</span> error</p>{chart_status}</div>
@@ -998,12 +1013,12 @@ a{{color:#58a6ff;text-decoration:none}} a:hover{{text-decoration:underline}}
     <div class="chart"><h3>Top advisory findings (human PRs)</h3>{chart_adv}</div>
   </section>
 
-  <section class="panel" id="p-blocked"><div class="controls"><input id="q-blocked" placeholder="Filter PR #, title, author, rule..."><select id="o-blocked"><option value="">All outcomes</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option><option value="merged">merged (audit)</option></select></div><div id="t-blocked"></div></section>
-  <section class="panel" id="p-tests"><div class="controls"><input id="q-tests" placeholder="Filter PR #, title, author..."><select id="o-tests"><option value="">All outcomes</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option><option value="merged">merged</option></select></div><div id="t-tests"></div></section>
-  <section class="panel" id="p-intent"><div class="controls"><input id="q-intent" placeholder="Filter PR #, title, author..."><select id="o-intent"><option value="">All outcomes</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option><option value="merged">merged</option></select></div><div id="t-intent"></div></section>
-  <section class="panel" id="p-smells"><div class="controls"><input id="q-smells" placeholder="Filter PR #, title, author..."><select id="o-smells"><option value="">All outcomes</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option><option value="merged">merged</option></select></div><div id="t-smells"></div></section>
-  <section class="panel" id="p-ready"><div class="controls"><input id="q-ready" placeholder="Filter PR #, title, author..."><select id="o-ready"><option value="">All outcomes</option><option value="merged">merged</option><option value="open">open</option><option value="closed_unmerged">closed_unmerged</option></select></div><div id="t-ready"></div></section>
-  <section class="panel" id="p-all"><div class="controls"><input id="q-all" placeholder="Search PR #, title, author, label, rule..."><select id="o-all"><option value="">All outcomes</option><option value="merged">merged</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option></select><select id="s-all"><option value="">All statuses</option><option value="blocked">blocked</option><option value="passed">passed</option><option value="unscored">unscored</option><option value="error">error</option></select></div><div id="t-all"></div></section>
+  <section class="panel" id="p-blocked" role="tabpanel" aria-labelledby="tab-blocked"><h2>Hard Blocks</h2><div class="controls"><input id="q-blocked" aria-label="Filter hard-blocked PRs" placeholder="Filter PR #, title, author, rule..."><select id="o-blocked" aria-label="Filter hard-blocked PRs by outcome"><option value="">All outcomes</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option><option value="merged">merged (audit)</option></select></div><div id="t-blocked"></div></section>
+  <section class="panel" id="p-tests" role="tabpanel" aria-labelledby="tab-tests"><h2>Missing Tests</h2><div class="controls"><input id="q-tests" aria-label="Filter PRs missing tests" placeholder="Filter PR #, title, author..."><select id="o-tests" aria-label="Filter PRs missing tests by outcome"><option value="">All outcomes</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option><option value="merged">merged</option></select></div><div id="t-tests"></div></section>
+  <section class="panel" id="p-intent" role="tabpanel" aria-labelledby="tab-intent"><h2>Missing Intent</h2><div class="controls"><input id="q-intent" aria-label="Filter PRs missing intent" placeholder="Filter PR #, title, author..."><select id="o-intent" aria-label="Filter PRs missing intent by outcome"><option value="">All outcomes</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option><option value="merged">merged</option></select></div><div id="t-intent"></div></section>
+  <section class="panel" id="p-smells" role="tabpanel" aria-labelledby="tab-smells"><h2>Smells &amp; High-Effort</h2><div class="controls"><input id="q-smells" aria-label="Filter smells and high-effort PRs" placeholder="Filter PR #, title, author..."><select id="o-smells" aria-label="Filter smells and high-effort PRs by outcome"><option value="">All outcomes</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option><option value="merged">merged</option></select></div><div id="t-smells"></div></section>
+  <section class="panel" id="p-ready" role="tabpanel" aria-labelledby="tab-ready"><h2>Review-Ready</h2><div class="controls"><input id="q-ready" aria-label="Filter review-ready PRs" placeholder="Filter PR #, title, author..."><select id="o-ready" aria-label="Filter review-ready PRs by outcome"><option value="">All outcomes</option><option value="merged">merged</option><option value="open">open</option><option value="closed_unmerged">closed_unmerged</option></select></div><div id="t-ready"></div></section>
+  <section class="panel" id="p-all" role="tabpanel" aria-labelledby="tab-all"><h2>All PRs Explorer</h2><div class="controls"><input id="q-all" aria-label="Search all PRs" placeholder="Search PR #, title, author, label, rule..."><select id="o-all" aria-label="Filter all PRs by outcome"><option value="">All outcomes</option><option value="merged">merged</option><option value="closed_unmerged">closed_unmerged</option><option value="open">open</option></select><select id="s-all" aria-label="Filter all PRs by status"><option value="">All statuses</option><option value="blocked">blocked</option><option value="passed">passed</option><option value="unscored">unscored</option><option value="error">error</option></select></div><div id="t-all"></div></section>
 </main>
 <script>
 const S = {strings_json};
@@ -1050,23 +1065,41 @@ function renderTable(key) {{
   ).join('');
   document.getElementById('t-'+key).innerHTML =
     '<div class="muted" style="margin-bottom:6px">Showing '+shown.length+' of '+list.length.toLocaleString()+' PRs (use search/filter to narrow)</div>'+
-    '<table><thead><tr><th>PR</th><th>Outcome</th><th>Author</th><th>AIV Labels Added</th><th>What AIV Found (click PR to verify)</th><th>Title</th></tr></thead><tbody>'+
-    (rowsHtml || '<tr><td colspan="6" class="muted">No matching PRs</td></tr>')+'</tbody></table>';
+    '<div class="table-wrap"><table><thead><tr><th>PR</th><th>Outcome</th><th>Author</th><th>AIV Labels Added</th><th>What AIV Found (click PR to verify)</th><th>Title</th></tr></thead><tbody>'+
+    (rowsHtml || '<tr><td colspan="6" class="muted">No matching PRs</td></tr>')+'</tbody></table></div>';
 }}
 
 function showTab(t) {{
   const btn = document.querySelector('#tabs button[data-tab="'+t+'"]');
   if (!btn) return;
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#tabs button').forEach(b => {{ b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); }});
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   btn.classList.add('active');
+  btn.setAttribute('aria-selected', 'true');
   document.getElementById('p-'+t).classList.add('active');
   if (t !== 'summary' && t !== 'overview' && t !== 'graphs') renderTable(t);
 }}
-document.querySelectorAll('#tabs button').forEach(btn => btn.addEventListener('click', () => {{
-  history.replaceState(null, '', '#'+btn.dataset.tab);
-  showTab(btn.dataset.tab);
-}}));
+const tabButtons = Array.from(document.querySelectorAll('#tabs button'));
+tabButtons.forEach((btn, idx) => {{
+  btn.addEventListener('click', () => {{
+    history.replaceState(null, '', '#'+btn.dataset.tab);
+    showTab(btn.dataset.tab);
+  }});
+  btn.addEventListener('keydown', e => {{
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (idx + 1) % tabButtons.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabButtons.length) % tabButtons.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabButtons.length - 1;
+    if (next >= 0) {{
+      e.preventDefault();
+      const target = tabButtons[next];
+      target.focus();
+      history.replaceState(null, '', '#'+target.dataset.tab);
+      showTab(target.dataset.tab);
+    }}
+  }});
+}});
 if (location.hash) showTab(location.hash.slice(1));
 if (['localhost', '127.0.0.1'].includes(location.hostname)) {{
   let busy = false;
