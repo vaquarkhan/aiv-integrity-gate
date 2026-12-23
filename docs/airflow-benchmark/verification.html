@@ -103,7 +103,7 @@ footer.site { max-width: 1080px; margin: 0 auto; padding: 18px 24px 40px; color:
 </tbody></table>
 <p>All three suite receipts were produced by the same jar: <code>aiv-cli-1.0.4.jar</code>.</p>
 <h2>Reproduce from source</h2>
-<p>The receipts above are historical: they were produced by <code>aiv-cli-1.0.4.jar</code>. A build of the current source produces <code>aiv-cli-3.0.3.jar</code> and runs the current gates, so its counts can differ from these receipts.</p>
+<p>The receipts above are historical: they were produced by <code>aiv-cli-1.0.4.jar</code>. A build of the current source produces <code>aiv-cli-3.0.4.jar</code> and runs the current gates, so its counts can differ from these receipts.</p>
 <pre>cd aiv-integrity-gate
 
 # 1. Build the CLI from the current source
@@ -111,9 +111,9 @@ mvn -pl aiv-core,aiv-plugin-invariant-template,aiv-adapter-git -am install -Dski
 mvn -pl aiv-cli clean package -DskipTests
 
 # 2. Run the three suites
-python benchmarks/airflow/scripts/run-structural-benchmark.py --jar aiv-cli/target/aiv-cli-3.0.3.jar --output benchmarks/airflow/results/structural-latest.json
+python benchmarks/airflow/scripts/run-structural-benchmark.py --jar aiv-cli/target/aiv-cli-3.0.4.jar --output benchmarks/airflow/results/structural-latest.json
 python benchmarks/airflow/scripts/run-labeled-benchmark.py
-python benchmarks/airflow/scripts/run-selected-real-airflow.py --jar aiv-cli/target/aiv-cli-3.0.3.jar
+python benchmarks/airflow/scripts/run-selected-real-airflow.py --jar aiv-cli/target/aiv-cli-3.0.4.jar
 
 # 3. Rebuild the summary receipt and this site
 python benchmarks/airflow/scripts/generate-professional-report.py

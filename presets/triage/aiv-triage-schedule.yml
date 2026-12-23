@@ -17,7 +17,7 @@ permissions:
   pull-requests: write
 
 env:
-  AIV_VERSION: "3.0.3"
+  AIV_VERSION: "3.0.4"
 
 jobs:
   triage:

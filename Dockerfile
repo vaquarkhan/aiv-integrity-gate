@@ -3,7 +3,7 @@
 # Run:  docker run --rm -v "%cd%:/workspace" -w /workspace aiv-gate:local --diff origin/main
 FROM eclipse-temurin:17-jre-jammy
 
-ARG AIV_VERSION=3.0.3
+ARG AIV_VERSION=3.0.4
 ENV AIV_VERSION=${AIV_VERSION}
 
 RUN apt-get update \

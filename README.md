@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/vaquarkhan/aiv-integrity-gate/actions/workflows/aiv.yml"><img src="https://img.shields.io/github/actions/workflow/status/vaquarkhan/aiv-integrity-gate/aiv.yml?label=CI&style=flat-square" alt="CI status" /></a>
-  <a href="https://central.sonatype.com/artifact/io.github.vaquarkhan/aiv-cli/3.0.3"><img src="https://img.shields.io/badge/Maven%20Central-3.0.3-blue?style=flat-square" alt="Maven Central 3.0.3" /></a>
+  <a href="https://central.sonatype.com/artifact/io.github.vaquarkhan/aiv-cli/3.0.4"><img src="https://img.shields.io/badge/Maven%20Central-3.0.4-blue?style=flat-square" alt="Maven Central 3.0.4" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square" alt="Apache 2.0" /></a>
   <a href="https://vaquarkhan.github.io/aiv-integrity-gate/"><img src="https://img.shields.io/badge/Docs-GitHub%20Pages-0F766E?style=flat-square" alt="Docs" /></a>
 </p>
@@ -10,7 +10,7 @@
 <p align="center"><b>Evidence-based PR integrity and triage policy automation.</b><br/>
 Block objective diff defects, replay maintainer policy against PR history, and propose only the actions a team can audit.</p>
 
-> **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli:**3.0.3**`. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
+> **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli:**3.0.4**`. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
 
 <p align="center"><img src="docs/images/aiv-end-to-end.svg" alt="AIV end to end: Git, maintainer configuration, 23 gates, one verdict, and a human merge decision" width="900" /></p>
 
@@ -141,7 +141,7 @@ You are done when a pull request runs AIV and prints a verdict.
 1. **Get the CLI** - the stable release is on Maven Central:
 
    ```bash
-   curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.3/aiv-cli-3.0.3.jar"
+   curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.4/aiv-cli-3.0.4.jar"
    ```
 
    For changes on `main` that are not released yet, build the jar from source:
@@ -165,12 +165,12 @@ You are done when a pull request runs AIV and prints a verdict.
    ```yaml
    repos:
      - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-       rev: v3.0.3
+       rev: v3.0.4
        hooks:
          - id: aiv-gate
    ```
 
-4. **Wire CI** - follow the [hardened deployment guide](docs/DEPLOYMENT.md). Use `vaquarkhan/aiv-integrity-gate@v3.0.3` with `aiv-version: 3.0.3`. To see findings before anything blocks, set `mode: shadow`; switch to `mode: gate` (the default) and require the check once the findings look right. See [GitHub quickstart](docs/GITHUB-QUICKSTART.md).
+4. **Wire CI** - follow the [hardened deployment guide](docs/DEPLOYMENT.md). Use `vaquarkhan/aiv-integrity-gate@v3.0.4` with `aiv-version: 3.0.4`. To see findings before anything blocks, set `mode: shadow`; switch to `mode: gate` (the default) and require the check once the findings look right. See [GitHub quickstart](docs/GITHUB-QUICKSTART.md).
 
 5. **Open a pull request** - see a verdict. Start with [Quick start](docs/TUTORIAL.md), then run the [complete all-gates Hello World](docs/HELLO-WORLD.md).
 
@@ -268,7 +268,7 @@ Details: [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md).
 
 ```bash
 mvn clean verify
-java -jar aiv-cli/target/aiv-cli-3.0.3.jar --diff origin/main
+java -jar aiv-cli/target/aiv-cli-3.0.4.jar --diff origin/main
 ```
 
 **Exit codes:** `0` pass · `1` a blocking gate failed · `2` bad args/config · `3` git failure.
@@ -285,17 +285,17 @@ mvn clean verify
 
 ### Container image
 
-The same JAR is published to GitHub Container Registry as `ghcr.io/vaquarkhan/aiv-cli`, with tags for each release (for example `3.0.3`) and `latest`. Use it when you have Docker but no JDK. It includes Git, so mount a normal clone with full history (a `git worktree` will not work, because its `.git` file points outside the mounted folder):
+The same JAR is published to GitHub Container Registry as `ghcr.io/vaquarkhan/aiv-cli`, with tags for each release (for example `3.0.4`) and `latest`. Use it when you have Docker but no JDK. It includes Git, so mount a normal clone with full history (a `git worktree` will not work, because its `.git` file points outside the mounted folder):
 
 ```bash
-docker pull ghcr.io/vaquarkhan/aiv-cli:3.0.3
-docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:3.0.3 --diff origin/main --head HEAD
+docker pull ghcr.io/vaquarkhan/aiv-cli:3.0.4
+docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:3.0.4 --diff origin/main --head HEAD
 ```
 
 On Windows PowerShell, use `-v "${PWD}:/workspace"`. Arguments after the image name go to `aiv-cli`, so the exit codes above apply. Verify the image was built from this repository before you run it:
 
 ```bash
-gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:3.0.3 --repo vaquarkhan/aiv-integrity-gate
+gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:3.0.4 --repo vaquarkhan/aiv-integrity-gate
 ```
 
 Details, including the attestation and how to republish an image for an existing release, are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

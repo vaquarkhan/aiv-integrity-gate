@@ -20,7 +20,7 @@ https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/<version>/aiv-cli-<v
 io.github.vaquarkhan:aiv-cli:<version>
 ```
 
-Replace `<version>` with the reactor root `<version>` (for example `3.0.3`).
+Replace `<version>` with the reactor root `<version>` (for example `3.0.4`).
 
 ## Resolve `<version>` from a Git clone
 

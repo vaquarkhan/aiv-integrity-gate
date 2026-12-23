@@ -13,12 +13,12 @@ Pre-commit gives developers and coding agents immediate feedback on staged chang
 - pre-commit (for the hook-repository option).
 - curl/PowerShell only when a script downloads a released jar.
 
-## Release 3.0.3 hook
+## Release 3.0.4 hook
 
 ```yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.3
+    rev: v3.0.4
     hooks:
       - id: aiv-gate
       # - id: aiv-gate-windows
@@ -33,18 +33,18 @@ The hook evaluates the staged index against `HEAD`.
 
 ## Local jar
 
-To run a jar built from tag `v3.0.3`, point the wrapper at it:
+To run a jar built from tag `v3.0.4`, point the wrapper at it:
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_CLI_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.3.jar"
+export AIV_CLI_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.4.jar"
 ./scripts/aiv-pre-commit.sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-$env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.3.jar").Path
+$env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.4.jar").Path
 .\scripts\aiv-pre-commit.ps1
 ```
 
