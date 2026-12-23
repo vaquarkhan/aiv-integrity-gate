@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "tracking_issue": "https://github.com/vaquarkhan/aiv-integrity-gate/issues/116",
+  "status": "planned",
+  "results_dir": "results",
+  "report_path": "results/report.html",
+  "total_cases": 1000,
+  "metric_name": "mutation_recall",
+  "classes": [
+    {
+      "defect_class": "merge_conflict_blocks",
+      "cases": 100
+    },
+    {
+      "defect_class": "edit_or_search_replace_artifacts",
+      "cases": 100
+    },
+    {
+      "defect_class": "placeholder_comments",
+      "cases": 100
+    },
+    {
+      "defect_class": "real_secret_shapes",
+      "cases": 100
+    },
+    {
+      "defect_class": "benign_secret_lookalikes",
+      "cases": 100
+    },
+    {
+      "defect_class": "parse_errors",
+      "cases": 100
+    },
+    {
+      "defect_class": "valid_unusual_syntax",
+      "cases": 100
+    },
+    {
+      "defect_class": "unresolved_imports",
+      "cases": 100
+    },
+    {
+      "defect_class": "assertion_free_tests",
+      "cases": 100
+    },
+    {
+      "defect_class": "valid_does_not_throw_tests",
+      "cases": 100
+    }
+  ]
+}

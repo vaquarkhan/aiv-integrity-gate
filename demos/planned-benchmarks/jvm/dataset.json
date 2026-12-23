@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "ecosystem": "jvm",
+  "label": "Java, Scala, and JVM",
+  "total_repos": 4,
+  "total_prs": 2750,
+  "target_aiv_release": "3.0.5+",
+  "tracking_issue": "https://github.com/vaquarkhan/aiv-integrity-gate/issues/116",
+  "status": "planned",
+  "phase0_smoke_prs_per_repo": 50,
+  "phase0_max_error_rate": 0.05,
+  "phase2_pass_sample_per_repo": 100,
+  "sampling_window": "most recent complete 12-month period, spread evenly by month",
+  "bot_cap_ratio": 0.15,
+  "cohorts": [
+    "human",
+    "dependency_bots",
+    "project_automation",
+    "unknown_or_bot_like"
+  ],
+  "ground_truth_labels": [
+    "true_positive",
+    "false_positive",
+    "policy_disagreement",
+    "environment_or_materialization_error",
+    "unverified",
+    "duplicate_coverage",
+    "unclear"
+  ],
+  "results_dir": "results",
+  "report_path": "results/report.html",
+  "repositories": [
+    {
+      "repo": "apache/kafka",
+      "ecosystem": "jvm",
+      "pr_count": 750,
+      "merged": 500,
+      "closed_unmerged": 250,
+      "why": "Java/Scala, large review volume, complex tests"
+    },
+    {
+      "repo": "apache/flink",
+      "ecosystem": "jvm",
+      "pr_count": 750,
+      "merged": 500,
+      "closed_unmerged": 250,
+      "why": "Java, build/config complexity, connectors"
+    },
+    {
+      "repo": "apache/beam",
+      "ecosystem": "jvm",
+      "pr_count": 750,
+      "merged": 500,
+      "closed_unmerged": 250,
+      "why": "Java/Python/Go, cross-language monorepo"
+    },
+    {
+      "repo": "apache/arrow",
+      "ecosystem": "jvm",
+      "pr_count": 500,
+      "merged": 350,
+      "closed_unmerged": 150,
+      "why": "C++/Python/Java and generated-code complexity"
+    }
+  ]
+}

@@ -1,35 +1,28 @@
 # Planned benchmark datasets
 
-Machine-readable manifest: [`datasets.json`](datasets.json). Tracking issue: [#116](https://github.com/vaquarkhan/aiv-integrity-gate/issues/116).
+Top-level index: [`datasets.json`](datasets.json). Tracking issue: [#116](https://github.com/vaquarkhan/aiv-integrity-gate/issues/116).
 
-## Separation rule
+Each ecosystem lives in its own folder with its own `dataset.json` and future `results/` directory so runs and reports stay independent and can be validated separately.
 
-Do not tune AIV on the 10,000-PR holdout and then report the same set as independent validation. Report each dataset separately and never pool them into one accuracy number:
+## Per-ecosystem holdout folders (15 repos, 10,000 PRs)
 
-1. **Historical regression and calibration (13,402 PRs):** Apache Airflow (9,375), Apache Iceberg (3,767), Apache Spark (260).
-2. **Independent field holdout (10,000 PRs across 15 repositories):** Profile A (universal comparable) and Profile B (practical repo-aware), run on one immutable release (3.0.5+) with full base/head checkout.
-3. **Mutation recall corpus (1,000 paired cases):** 10 defect/benign classes x 100 cases seeded into clean real PR contexts from the 15 repositories. Reported as **mutation recall**, not field recall.
+| Folder | Ecosystem | Repositories | PRs | Manifest |
+|---|---|---|---:|---|
+| `jvm/` | Java, Scala, and JVM | `apache/kafka`, `apache/flink`, `apache/beam`, `apache/arrow` | 2,750 | [`jvm/dataset.json`](jvm/dataset.json) |
+| `python/` | Python | `django/django`, `pandas-dev/pandas`, `fastapi/fastapi` | 2,000 | [`python/dataset.json`](python/dataset.json) |
+| `js-ts/` | JavaScript and TypeScript | `nodejs/node`, `vercel/next.js`, `microsoft/vscode` | 2,250 | [`js-ts/dataset.json`](js-ts/dataset.json) |
+| `go/` | Go | `kubernetes/kubernetes`, `prometheus/prometheus` | 1,250 | [`go/dataset.json`](go/dataset.json) |
+| `rust-c-cpp/` | Rust, C, and C++ | `rust-lang/rust`, `curl/curl`, `godotengine/godot` | 1,750 | [`rust-c-cpp/dataset.json`](rust-c-cpp/dataset.json) |
 
-## Independent holdout repositories (15 repos, 10,000 PRs)
+## Separate suites (never pooled with the holdout)
 
-| Ecosystem | Repository | PRs | Merged | Closed unmerged |
-|---|---|---:|---:|---:|
-| JVM | `apache/kafka` | 750 | 500 | 250 |
-| JVM | `apache/flink` | 750 | 500 | 250 |
-| JVM | `apache/beam` | 750 | 500 | 250 |
-| JVM | `apache/arrow` | 500 | 350 | 150 |
-| Python | `django/django` | 750 | 500 | 250 |
-| Python | `pandas-dev/pandas` | 750 | 500 | 250 |
-| Python | `fastapi/fastapi` | 500 | 350 | 150 |
-| JS / TS | `nodejs/node` | 750 | 500 | 250 |
-| JS / TS | `vercel/next.js` | 750 | 500 | 250 |
-| JS / TS | `microsoft/vscode` | 750 | 500 | 250 |
-| Go | `kubernetes/kubernetes` | 750 | 500 | 250 |
-| Go | `prometheus/prometheus` | 500 | 350 | 150 |
-| Rust / C / C++ | `rust-lang/rust` | 750 | 500 | 250 |
-| Rust / C / C++ | `curl/curl` | 500 | 350 | 150 |
-| Rust / C / C++ | `godotengine/godot` | 500 | 350 | 150 |
+| Folder | Purpose | Size | Manifest |
+|---|---|---:|---|
+| `mutation-recall/` | Seeded paired defect/benign corpus (10 classes x 100) | 1,000 cases | [`mutation-recall/dataset.json`](mutation-recall/dataset.json) |
+| `historical-regression/` | Existing Airflow, Iceberg, and Spark regression sets | 13,402 PRs | [`historical-regression/dataset.json`](historical-regression/dataset.json) |
 
-- **Phase 0 smoke test:** 15 x 50 = 750 PRs (<5% materialization/error rate required before Phase 1).
-- **Phase 2 manual adjudication:** every hard block, every error, every unscored PR, every new rule combination, plus 15 x 100 = 1,500 random passes.
-- **Sampling:** even by month across the most recent complete 12-month window; bots tracked as a separate cohort and capped at ~10-15% per repository.
+## Rules
+
+- Do not tune AIV on the 10,000-PR holdout and then report the same set as independent validation.
+- Store each ecosystem's run output under `<folder>/results/` (with `<folder>/results/report.html`) so every ecosystem is validated independently.
+- Report historical regression, independent field precision (Profile A vs Profile B), mutation recall, and production pilot outcomes separately.

@@ -4,63 +4,48 @@
   "status": "planned",
   "target_aiv_release": "3.0.5+",
   "reporting_rule": "Never pool historical regression, independent field precision, mutation recall, and production pilot outcomes into a single accuracy number.",
-  "historical_regression_datasets": [
-    { "repo": "apache/airflow", "pr_count": 9375, "role": "historical_regression_and_calibration" },
-    { "repo": "apache/iceberg", "pr_count": 3767, "role": "historical_regression_and_calibration" },
-    { "repo": "apache/spark", "pr_count": 260, "role": "historical_regression" }
+  "independent_holdout_suites": [
+    {
+      "ecosystem": "jvm",
+      "label": "Java, Scala, and JVM",
+      "manifest": "jvm/dataset.json",
+      "results_dir": "jvm/results",
+      "total_repos": 4,
+      "total_prs": 2750
+    },
+    {
+      "ecosystem": "python",
+      "label": "Python",
+      "manifest": "python/dataset.json",
+      "results_dir": "python/results",
+      "total_repos": 3,
+      "total_prs": 2000
+    },
+    {
+      "ecosystem": "js-ts",
+      "label": "JavaScript and TypeScript",
+      "manifest": "js-ts/dataset.json",
+      "results_dir": "js-ts/results",
+      "total_repos": 3,
+      "total_prs": 2250
+    },
+    {
+      "ecosystem": "go",
+      "label": "Go",
+      "manifest": "go/dataset.json",
+      "results_dir": "go/results",
+      "total_repos": 2,
+      "total_prs": 1250
+    },
+    {
+      "ecosystem": "rust-c-cpp",
+      "label": "Rust, C, and C++",
+      "manifest": "rust-c-cpp/dataset.json",
+      "results_dir": "rust-c-cpp/results",
+      "total_repos": 3,
+      "total_prs": 1750
+    }
   ],
-  "independent_holdout": {
-    "total_repos": 15,
-    "total_prs": 10000,
-    "phase0_smoke_prs_per_repo": 50,
-    "phase0_smoke_total_prs": 750,
-    "phase0_max_error_rate": 0.05,
-    "phase2_pass_sample_per_repo": 100,
-    "phase2_pass_sample_total": 1500,
-    "sampling_window": "most recent complete 12-month period, spread evenly by month",
-    "bot_cap_ratio": 0.15,
-    "cohorts": ["human", "dependency_bots", "project_automation", "unknown_or_bot_like"],
-    "ground_truth_labels": [
-      "true_positive",
-      "false_positive",
-      "policy_disagreement",
-      "environment_or_materialization_error",
-      "unverified",
-      "duplicate_coverage",
-      "unclear"
-    ],
-    "repositories": [
-      { "repo": "apache/kafka", "ecosystem": "jvm", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "Java/Scala, large review volume, complex tests" },
-      { "repo": "apache/flink", "ecosystem": "jvm", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "Java, build/config complexity, connectors" },
-      { "repo": "apache/beam", "ecosystem": "jvm", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "Java/Python/Go, cross-language monorepo" },
-      { "repo": "apache/arrow", "ecosystem": "jvm", "pr_count": 500, "merged": 350, "closed_unmerged": 150, "why": "C++/Python/Java and generated-code complexity" },
-      { "repo": "django/django", "ecosystem": "python", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "Mature Python conventions and strong review" },
-      { "repo": "pandas-dev/pandas", "ecosystem": "python", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "Python/Cython, large test suite, monorepo behavior" },
-      { "repo": "fastapi/fastapi", "ecosystem": "python", "pr_count": 500, "merged": 350, "closed_unmerged": 150, "why": "Modern Python, typing and documentation-heavy changes" },
-      { "repo": "nodejs/node", "ecosystem": "js_ts", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "JavaScript/C++, test and build complexity" },
-      { "repo": "vercel/next.js", "ecosystem": "js_ts", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "TypeScript/JavaScript, large modern monorepo" },
-      { "repo": "microsoft/vscode", "ecosystem": "js_ts", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "TypeScript, extension architecture and generated files" },
-      { "repo": "kubernetes/kubernetes", "ecosystem": "go", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "Large Go monorepo and generated code" },
-      { "repo": "prometheus/prometheus", "ecosystem": "go", "pr_count": 500, "merged": 350, "closed_unmerged": 150, "why": "Go, focused service/library structure" },
-      { "repo": "rust-lang/rust", "ecosystem": "rust_c_cpp", "pr_count": 750, "merged": 500, "closed_unmerged": 250, "why": "Complex compiler repository; structural coverage limits" },
-      { "repo": "curl/curl", "ecosystem": "rust_c_cpp", "pr_count": 500, "merged": 350, "closed_unmerged": 150, "why": "C, security-sensitive and mature review" },
-      { "repo": "godotengine/godot", "ecosystem": "rust_c_cpp", "pr_count": 500, "merged": 350, "closed_unmerged": 150, "why": "C++, broad contributor base and generated/build files" }
-    ]
-  },
-  "mutation_recall_corpus": {
-    "total_cases": 1000,
-    "metric_name": "mutation_recall",
-    "classes": [
-      { "defect_class": "merge_conflict_blocks", "cases": 100 },
-      { "defect_class": "edit_or_search_replace_artifacts", "cases": 100 },
-      { "defect_class": "placeholder_comments", "cases": 100 },
-      { "defect_class": "real_secret_shapes", "cases": 100 },
-      { "defect_class": "benign_secret_lookalikes", "cases": 100 },
-      { "defect_class": "parse_errors", "cases": 100 },
-      { "defect_class": "valid_unusual_syntax", "cases": 100 },
-      { "defect_class": "unresolved_imports", "cases": 100 },
-      { "defect_class": "assertion_free_tests", "cases": 100 },
-      { "defect_class": "valid_does_not_throw_tests", "cases": 100 }
-    ]
-  }
+  "mutation_recall_manifest": "mutation-recall/dataset.json",
+  "historical_regression_manifest": "historical-regression/dataset.json"
 }
