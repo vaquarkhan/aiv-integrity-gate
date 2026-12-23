@@ -6,7 +6,12 @@
 Use --request for authoritative multi-file/diff evidence. --file is a convenient
 single-file check for syntax, secrets, invariant markers, and other file-local rules.
 Advisory mode reports integration failures without blocking. --blocking fails closed.
+
+This file is the single source. integrations/aidlc/plugin/tools/aiv-aidlc-sensor.py is a byte-identical
+copy for the packaged plugin; test_aiv_aidlc_sensor.py fails if the two differ.
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -96,8 +101,11 @@ def main() -> int:
         return 0 if result["pass"] else 1
 
     try:
-        request = (open(args.request, "r", encoding="utf-8").read()
-                   if args.request else build_file_request(args.file))
+        if args.request:
+            with open(args.request, "r", encoding="utf-8") as fh:
+                request = fh.read()
+        else:
+            request = build_file_request(args.file)
         verdict = run_verify(args.aiv_jar, request, args.workspace, args.policy_ref, args.blocking)
         result = to_sensor_result(verdict, args.blocking)
     except Exception as exc:

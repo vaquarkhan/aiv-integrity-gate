@@ -127,7 +127,7 @@ AIV drops into [AI-DLC](https://awslabs.github.io/aidlc-workflows/) as a determi
 
 > **About AI-DLC.** AI-DLC is an open-source project published by AWS at [github.com/awslabs/aidlc-workflows](https://github.com/awslabs/aidlc-workflows) under the MIT-0 license. AIV is a separate, independent Apache-2.0 project and is not affiliated with or endorsed by AWS. The AIV sensor plugin lives in this repository.
 
-**What using them together helps:** AI-DLC's built-in sensors check documents, traceability, lint and types. AIV adds deterministic code-diff evidence at the Construction approval gate (conflict blocks, agent edit artifacts, unresolved imports, assertion-free tests, added secrets), and the same `.aiv` policy runs again on the pull request. Details: [docs/AIDLC.md](docs/AIDLC.md#what-using-aiv-with-ai-dlc-helps).
+**What using them together helps:** AI-DLC's built-in sensors check documents, traceability, lint and types. AIV adds deterministic code-diff evidence at the Construction approval gate (conflict blocks, agent edit artifacts, unresolved imports, assertion-free tests, added secrets), and the same `.aiv` policy runs again on the pull request. Details: [docs/AIDLC.md](docs/AIDLC.md#why-this-integration-adds-value).
 
 ```bash
 export AIV_JAR=/path/to/aiv-cli.jar
