@@ -98,6 +98,10 @@ pipeline_flow = ROOT / "docs" / "images" / "fig-pipeline-flow.svg"
 if pipeline_flow.is_file() and "#667085" in pipeline_flow.read_text(encoding="utf-8").lower():
     errors.append("docs/images/fig-pipeline-flow.svg: #667085 text is below 4.5:1 contrast on #E6F4F1")
 
+for png in sorted((ROOT / "docs" / "images").glob("*.png")):
+    if not png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
+        errors.append(f"{png.relative_to(ROOT)}: .png file does not start with PNG signature")
+
 if errors:
     print("Documentation validation failed:")
     for error in errors:
