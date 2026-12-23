@@ -41,21 +41,20 @@
   <text x="640" y="126" font-size="16" font-weight="700" fill="#B42318">HARD, can block CI</text>
   <text x="640" y="156" font-size="14" fill="#0F2B46">syntax</text>
   <text x="640" y="180" font-size="14" fill="#0F2B46">invariant</text>
-  <text x="640" y="204" font-size="14" fill="#0F2B46">dependency</text>
-  <text x="640" y="228" font-size="14" fill="#0F2B46">test-adequacy: no assertion</text>
-  <text x="640" y="252" font-size="14" fill="#0F2B46">security, when enabled</text>
+  <text x="640" y="204" font-size="14" fill="#0F2B46">dependency, package-existence</text>
+  <text x="640" y="228" font-size="14" fill="#0F2B46">security (default on with no config)</text>
+  <text x="640" y="252" font-size="14" fill="#0F2B46">test-adequacy: no assertion</text>
   <text x="640" y="286" font-size="13" fill="#B42318">A repository can promote a rule.</text>
 
   <rect x="620" y="330" width="300" height="250" rx="8" fill="#FFF4E5" stroke="#B54708" stroke-width="1.6"/>
   <text x="640" y="358" font-size="16" font-weight="700" fill="#B54708">ADVISORY, for the reviewer</text>
-  <text x="640" y="386" font-size="13" fill="#0F2B46">package-existence, design</text>
-  <text x="640" y="408" font-size="13" fill="#0F2B46">density, cohesion, duplication</text>
-  <text x="640" y="430" font-size="13" fill="#0F2B46">missing tests, missing symbol mention</text>
-  <text x="640" y="452" font-size="13" fill="#0F2B46">deadcode, build-smell, tangled-change</text>
-  <text x="640" y="474" font-size="13" fill="#0F2B46">review-effort, change-category</text>
-  <text x="640" y="496" font-size="13" fill="#0F2B46">routing, change-policy, PR metadata</text>
-  <text x="640" y="518" font-size="13" fill="#0F2B46">docs, license header, rules, external</text>
-  <text x="640" y="540" font-size="13" fill="#0F2B46">jev never blocks</text>
+  <text x="640" y="386" font-size="13" fill="#0F2B46">design, density, cohesion, duplication</text>
+  <text x="640" y="408" font-size="13" fill="#0F2B46">missing tests, missing symbol mention</text>
+  <text x="640" y="430" font-size="13" fill="#0F2B46">deadcode, build-smell, tangled-change</text>
+  <text x="640" y="452" font-size="13" fill="#0F2B46">review-effort, change-category</text>
+  <text x="640" y="474" font-size="13" fill="#0F2B46">routing, change-policy, PR metadata</text>
+  <text x="640" y="496" font-size="13" fill="#0F2B46">docs, license header, rules, external</text>
+  <text x="640" y="518" font-size="13" fill="#0F2B46">jev never blocks</text>
   <text x="640" y="564" font-size="12" fill="#B54708">Later gates stay off until enabled.</text>
 
   <path d="M920 200 C960 200, 960 270, 992 270" fill="none" stroke="#0F2B46" stroke-width="1.8"/>
