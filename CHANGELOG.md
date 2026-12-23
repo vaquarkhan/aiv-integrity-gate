@@ -19,6 +19,12 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **Pre-commit ([#78](https://github.com/vaquarkhan/aiv-integrity-gate/issues/78)):** the hook wrappers now check the first commit of a new repository against an empty tree instead of failing on the missing `HEAD`. `docs/PRE-COMMIT.md` no longer recommends `pre-commit run aiv-gate --all-files`, which checked only the staged index and passed with nothing staged; it documents `AIV_DIFF_BASE` / `AIV_DIFF_HEAD` for whole-branch runs.
 - **Security policy ([#81](https://github.com/vaquarkhan/aiv-integrity-gate/issues/81)):** `SECURITY.md` lists 3.x as the supported line (it still said 2.x), states response targets, and adds an end-of-life rule for older major lines.
 
+### Maintainer-facing
+
+- **Python suites in CI ([#82](https://github.com/vaquarkhan/aiv-integrity-gate/issues/82)):** a new `Python suites` job in `aiv.yml` runs the appendix, review-ledger, JEV Bedrock adapter, AI-DLC sensor and external-checkout integration tests (the last skips itself without its root variable) and `scripts/validate-docs.py`. Appendix freshness is reported as a warning so a change to an embedded source file does not fail CI.
+- **AI review source appendix ([#64](https://github.com/vaquarkhan/aiv-integrity-gate/issues/64)):** the generator no longer hard-codes the last default-off gate, three stale anchors are updated, and the appendix is regenerated. `--check` and its tests pass.
+- **`validate-docs.py`:** fenced code blocks close only on their own fence, so a four-backtick block that contains a three-backtick line no longer leaks code into the link check.
+
 ## 3.0.4
 
 ### User-facing

@@ -160,7 +160,7 @@ public final class AIVContext {
 
 ### `aiv-plugin-invariant-template/src/main/java/io/github/vaquarkhan/aiv/plugin/invariant/InvariantGate.java`
 
-Component A, B: rules invariant.review-instruction-change and invariant.hidden-unicode. 400 lines, sha256 `918c631e9f76be63`.
+Component A, B: rules invariant.review-instruction-change and invariant.hidden-unicode. 417 lines, sha256 `631745fb419613d0`.
 
 ```java
 /*
@@ -196,7 +196,15 @@ public final class InvariantGate implements QualityGate {
     private static final Pattern MERGE_CONFLICT_MARKER = Pattern.compile("(?m)^(<<<<<<<|=======|>>>>>>>)\\s");
     private static final Pattern MERGE_CONFLICT_BLOCK = Pattern.compile(
             "(?ms)^<<<<<<<[^\\n]*\\n.*?^=======[^\\n]*\\n.*?^>>>>>>>[^\\n]*(?:$|\\n)");
-    private static final Pattern PLACEHOLDER_MARKER = Pattern.compile("(?i)\\b(TBD|FIXME|XXX)\\b");
+    /** A comment opener earlier on the same line; markers in data, strings and prose are not debt notes. */
+    private static final String COMMENT_THEN = "(?:#|//|/\\*|<!--|^[ \\t]*\\*)[^\\n]*?(?<![\"'`\\w])";
+    /** A quoted marker ("TBD", `FIXME`) names the marker instead of leaving one. */
+    private static final String UNQUOTED_END = "(?![\"'`\\w])";
+    /**
+     * Upper-case marker inside a comment. Lower-case "xxx" masks account ids and passwords in examples,
+     * "TBD" fills table cells such as an end-of-life date, and Playwright's test.fixme is an API.
+     */
+    private static final Pattern PLACEHOLDER_MARKER = Pattern.compile("(?m)" + COMMENT_THEN + "(TBD|FIXME|XXX)" + UNQUOTED_END);
 
     /**
      * High-precision "AI edit-artifact" tells: elision placeholders and assistant chatter that a human
@@ -226,16 +234,15 @@ public final class InvariantGate implements QualityGate {
 
     /**
      * Empty / tautology tests that verify nothing (common agent dump). Test paths only; added-lines scoped.
+     * Matched against {@link CodeMasker} output, so a test name or comment that quotes "assert true" is
+     * not an assertion. Case-sensitive: {@code assert True} is Python's keyword form.
      */
-    private static final Pattern PLACEHOLDER_TEST = Pattern.compile(
-            "(?im)("
-            + "expect\\s*\\(\\s*true\\s*\\)\\s*\\.\\s*toBe\\s*\\(\\s*true\\s*\\)"
+    static final Pattern PLACEHOLDER_TEST = Pattern.compile(
+            "expect\\s*\\(\\s*true\\s*\\)\\s*\\.\\s*toBe\\s*\\(\\s*true\\s*\\)"
             + "|expect\\s*\\(\\s*true\\s*\\)\\s*\\.\\s*toBeTruthy\\s*\\(\\s*\\)"
-            + "|assertTrue\\s*\\(\\s*true\\s*\\)"
-            + "|assertEquals\\s*\\(\\s*true\\s*,\\s*true\\s*\\)"
-            + "|assert\\s+True\\b"
-            + "|self\\.assertTrue\\s*\\(\\s*True\\s*\\)"
-            + ")");
+            + "|assertTrue\\s*\\(\\s*(?:true|True)\\s*\\)"
+            + "|assertEquals\\s*\\(\\s*(?:true|True)\\s*,\\s*(?:true|True)\\s*\\)"
+            + "|\\bassert\\s+True\\b");
 
     /**
      * Invisible characters used to hide instructions from human reviewers (Pillar Security "Rules File
@@ -308,7 +315,8 @@ public final class InvariantGate implements QualityGate {
         static Settings from(Map<String, Object> cfg) {
             List<String> words = stringList(cfg.get("placeholder_words"));
             Pattern placeholder = words.isEmpty() ? PLACEHOLDER_MARKER
-                    : Pattern.compile("(?i)\\b(" + words.stream().map(Pattern::quote).collect(Collectors.joining("|")) + ")\\b");
+                    : Pattern.compile("(?im)" + COMMENT_THEN + "("
+                            + words.stream().map(Pattern::quote).collect(Collectors.joining("|")) + ")" + UNQUOTED_END);
             Set<String> disabled = new HashSet<>();
             for (String d : stringList(cfg.get("disabled_rules"))) {
                 disabled.add(d.toLowerCase(Locale.ROOT).replace("invariant.", ""));
@@ -472,6 +480,15 @@ public final class InvariantGate implements QualityGate {
         return added.markerOnAddedLine(f.getPath(), content, pattern);
     }
 
+    /** Like {@link #matchesOnAddedSurface} for {@link #PLACEHOLDER_TEST}, ignoring strings and comments. */
+    private static boolean placeholderTestOnAddedSurface(AddedLineIndex added, ChangedFile f) {
+        String masked = CodeMasker.mask(f.getPath(), f.getContent());
+        if (f.getChangeType() == ChangedFile.ChangeType.ADDED) {
+            return PLACEHOLDER_TEST.matcher(masked).find();
+        }
+        return added.maskedMarkerOnAddedLine(f.getPath(), f.getContent(), masked, PLACEHOLDER_TEST);
+    }
+
     @Override
     public String getId() {
         return "invariant";
@@ -551,7 +568,7 @@ public final class InvariantGate implements QualityGate {
                 failures.add(msg);
                 findings.add(Finding.atLine("invariant.ai-provenance", f.getPath(), 1, msg));
             }
-            if (s.enabled("placeholder-test") && isTestPath(f.getPath()) && matchesOnAddedSurface(added, f, PLACEHOLDER_TEST)) {
+            if (s.enabled("placeholder-test") && isTestPath(f.getPath()) && placeholderTestOnAddedSurface(added, f)) {
                 String msg = "Placeholder / tautology test found in " + f.getPath();
                 failures.add(msg);
                 findings.add(Finding.atLine("invariant.placeholder-test", f.getPath(), 1, msg));
@@ -567,7 +584,7 @@ public final class InvariantGate implements QualityGate {
 
 ### `aiv-plugin-invariant-template/src/test/java/io/github/vaquarkhan/aiv/plugin/invariant/InvariantGateConfigTest.java`
 
-Component A, B: tests for both rules. 267 lines, sha256 `425cfe451a21f4fb`.
+Component A, B: tests for both rules. 293 lines, sha256 `f1652c961e0b658a`.
 
 ```java
 /*
@@ -617,6 +634,32 @@ class InvariantGateConfigTest {
         GateResult r = gate.evaluate(ctx(cfg, added("a.java", "// HACK: works\n")));
         assertFalse(r.isPassed());
         assertEquals("invariant.placeholder", r.getFindings().get(0).getRuleId());
+    }
+
+    @Test
+    void placeholderIsAnUpperCaseMarkerInsideAComment() {
+        var gate = new InvariantGate();
+        String tbd = "T" + "BD";
+        String xxx = "X" + "XX";
+        String fixme = "FIX" + "ME";
+        for (var data : List.of(
+                added("README.md", "| 3 | 3.4.1 | Maintenance | " + tbd + " | " + tbd + " |\n"),
+                added("versions.py", "(\"3\", \"3.4.1\", \"Maintenance\", \"" + tbd + "\", \"" + tbd + "\"),\n"),
+                added("test_celery.py", "ARN = \"arn:aws:sns:us-east-1:xxx:exchange-1\"\n"),
+                added("ci.yml", "- name: \"Extract E2E test failures and fixme tests\"\n"),
+                added("a.py", "# todo: tbd later\n"),
+                added("Gate.java", "/** \"" + tbd + "\" fills table cells; `" + fixme + "` is a marker. */\n"))) {
+            assertTrue(gate.evaluate(ctx(Map.of(), data)).isPassed(), data.getContent());
+        }
+        for (var debt : List.of(
+                added("a.py", "x = 1  # " + tbd + " remove\n"),
+                added("A.java", "/**\n * " + xxx + " hack\n */\nclass A {}\n"),
+                added("page.html", "<!-- " + fixme + ": copy -->\n"))) {
+            assertFalse(gate.evaluate(ctx(Map.of(), debt)).isPassed(), debt.getContent());
+        }
+        Map<String, Object> cfg = Map.of("placeholder_words", List.of("HACK"));
+        assertFalse(gate.evaluate(ctx(cfg, added("a.js", "// Hack around the bug\n"))).isPassed());
+        assertTrue(gate.evaluate(ctx(cfg, added("a.js", "const hack = 1;\n"))).isPassed());
     }
 
     @Test
@@ -894,7 +937,7 @@ public final class AssertChangedFilesGate implements QualityGate {
 
 ### `aiv-plugin-review-routing/pom.xml`
 
-Component C: new module. 26 lines, sha256 `59237585261417e1`.
+Component C: new module. 26 lines, sha256 `34f3001c2f7df512`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -905,7 +948,7 @@ Component C: new module. 26 lines, sha256 `59237585261417e1`.
     <parent>
         <groupId>io.github.vaquarkhan</groupId>
         <artifactId>aiv-gate</artifactId>
-        <version>1.0.4</version>
+        <version>3.0.4</version>
     </parent>
     <artifactId>aiv-plugin-review-routing</artifactId>
     <packaging>jar</packaging>
@@ -1703,7 +1746,7 @@ class GithubReviewTierLabelPublisherTest {
 
 ### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/FixBriefWriter.java`
 
-Component E: Markdown fix brief. 125 lines, sha256 `81988ea38e262cdd`.
+Component E: Markdown fix brief. 147 lines, sha256 `061b18bb3b9adac8`.
 
 ````java
 /*
@@ -1717,6 +1760,7 @@ import io.github.vaquarkhan.aiv.adapter.github.GithubPrReviewCommentsPublisher;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.NotChecked;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -1777,9 +1821,11 @@ public final class FixBriefWriter {
         md.append("# AIV fix brief\n\n");
         md.append("Generated by aiv-cli ").append(clean(cliVersion)).append(" for `")
                 .append(clean(baseRef)).append("..").append(clean(headRef)).append("`.\n\n");
+        List<NotChecked.Item> notChecked = NotChecked.of(result);
         if (result.isPassed()) {
             md.append("Verdict: **PASSED**. Nothing blocks this change.");
-            md.append(advisory.isEmpty() ? "\n" : " Advisory findings are listed below and are optional.\n");
+            md.append(advisory.isEmpty() ? "" : " Advisory findings are listed below and are optional.");
+            md.append(notChecked.isEmpty() ? "\n" : " Some parts were not checked; see the last section.\n");
         } else {
             md.append("Verdict: **BLOCKED** by ").append(blocking.size()).append(" finding")
                     .append(blocking.size() == 1 ? "" : "s").append(". Fix the blocking findings, then run AIV again.\n");
@@ -1796,7 +1842,26 @@ public final class FixBriefWriter {
                 .append("commit trailer for Apache projects).\n");
         section(md, "Blocking findings", blocking);
         section(md, "Advisory findings (optional)", advisory);
+        notCheckedSection(md, notChecked);
         return md.toString();
+    }
+
+    private static void notCheckedSection(StringBuilder md, List<NotChecked.Item> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        md.append("\n## Not checked\n\n")
+                .append("AIV could not verify these parts (").append(clean(NotChecked.summary(items)))
+                .append("). They are not findings. Check them yourself, for example by running the project's own ")
+                .append("build or type checker.\n\n```text\n");
+        int shown = Math.min(items.size(), MAX_FINDINGS);
+        for (int i = 0; i < shown; i++) {
+            md.append(i + 1).append(". ").append(clean(NotChecked.describe(items.get(i)))).append('\n');
+        }
+        if (items.size() > shown) {
+            md.append("... ").append(items.size() - shown).append(" more, see the JSON report\n");
+        }
+        md.append("```\n");
     }
 
     private static void section(StringBuilder md, String title, List<Finding> findings) {
@@ -1835,7 +1900,7 @@ public final class FixBriefWriter {
 
 ### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/FixBriefWriterTest.java`
 
-Component E: fix brief tests. 95 lines, sha256 `e5fd94ca9c354897`.
+Component E: fix brief tests. 118 lines, sha256 `ed247c9a0c6e32a7`.
 
 ````java
 /*
@@ -1931,6 +1996,29 @@ class FixBriefWriterTest {
         String md = Files.readString(out, StandardCharsets.UTF_8);
         assertTrue(md.contains("... 7 more, see the JSON report"), md);
         assertFalse(md.contains("f50.py"));
+    }
+
+    @Test
+    void passedRunListsWhatWasNotCheckedLast() {
+        List<Finding> unverified = new ArrayList<>();
+        for (int i = 0; i < FixBriefWriter.MAX_FINDINGS + 2; i++) {
+            unverified.add(Finding.atLine("syntax.unverified", "web/f" + i + ".tsx", 1, "not verifiable\n```"));
+        }
+        GateResult syntax = new GateResult("syntax", true, "x", false, unverified);
+        String md = FixBriefWriter.render(new AIVResult(true, List.of(syntax, GateResult.advisory("design", "warn"))),
+                "v", "b", "h");
+        assertTrue(md.contains("Verdict: **PASSED**. Nothing blocks this change. Advisory findings are listed below "
+                + "and are optional. Some parts were not checked; see the last section.\n"), md);
+        assertTrue(md.indexOf("## Advisory findings (optional)") < md.indexOf("## Not checked"), md);
+        assertTrue(md.contains("AIV could not verify these parts (52 files unverified (syntax)). They are not findings."), md);
+        assertTrue(md.contains("1. syntax web/f0.tsx: not verifiable '''\n"), md);
+        assertTrue(md.contains("... 2 more, see the JSON report\n```\n"), md);
+        assertFalse(md.contains("web/f50.tsx"), md);
+
+        String few = FixBriefWriter.render(new AIVResult(true, List.of(new GateResult("jev", true,
+                "SKIPPED jev: key not set", false, List.of()))), "v", "b", "h");
+        assertTrue(few.contains("Nothing blocks this change. Some parts were not checked"), few);
+        assertTrue(few.contains("1. jev: key not set\n```\n"), few);
     }
 }
 ````
@@ -2592,10 +2680,10 @@ test('run: API errors become warnings, never failures', async () => {
 
 ### `.github/workflows/copilot-review.yml`
 
-Component F: workflow. 85 lines, sha256 `0c3a7a632369eb98`.
+Component F: workflow. 85 lines, sha256 `f991c57c1d6f7c86`.
 
 ```yaml
-# Stage 2 of the AI-slop pipeline: advisory GitHub Copilot code review, after AIV.
+# Stage 2 of the deterministic pre-review evidence pipeline: advisory GitHub Copilot code review, after AIV.
 #
 # Ordering (see docs/pipeline-aiv-copilot.md):
 #   Stage 1  AIV Gate (.github/workflows/aiv.yml): deterministic hard gate. Blocks objective
@@ -3616,7 +3704,7 @@ python -m pytest integrations/review-ledger
 
 ### `integrations/review-ledger/review-ledger-example.yml`
 
-Component H: example workflow (inactive). 79 lines, sha256 `d83629198d4b130f`.
+Component H: example workflow (inactive). 79 lines, sha256 `eee1c2d2a25a9ebc`.
 
 ```yaml
 # Example only: copy to .github/workflows/ and adapt. Not active in this repository.
@@ -3702,7 +3790,7 @@ jobs:
 
 ### `aiv-plugin-change-policy/pom.xml`
 
-Component J: new module: change policy engine. 30 lines, sha256 `b03fdd7b5113855d`.
+Component J: new module: change policy engine. 30 lines, sha256 `8b9f513e2e8019a0`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -3713,7 +3801,7 @@ Component J: new module: change policy engine. 30 lines, sha256 `b03fdd7b5113855
     <parent>
         <groupId>io.github.vaquarkhan</groupId>
         <artifactId>aiv-gate</artifactId>
-        <version>1.0.4</version>
+        <version>3.0.4</version>
     </parent>
     <artifactId>aiv-plugin-change-policy</artifactId>
     <packaging>jar</packaging>
@@ -3993,7 +4081,7 @@ final class Classifier {
 
 ### `aiv-plugin-change-policy/src/main/java/io/github/vaquarkhan/aiv/plugin/changepolicy/MetaText.java`
 
-Component J: title and body facts. 171 lines, sha256 `ab556922313e95e5`.
+Component J: title and body facts. 180 lines, sha256 `8e027b4bf1694a8d`.
 
 ```java
 /*
@@ -4044,6 +4132,11 @@ final class MetaText {
     private static final Pattern TRAILER = Pattern.compile("(?im)^\\s*generated-by:\\s*(?!\\[tool name)\\S");
     private static final Pattern YES_UNCHECKED = Pattern.compile("(?im)^\\s*[-*]\\s*\\[\\s\\]\\s*yes\\b");
     private static final Pattern YES_CHECKED = Pattern.compile("(?im)^\\s*[-*]\\s*\\[[xX]\\]\\s*yes\\b");
+    /** Lexical evidence that the author said what they ran. Presence is not proof the command succeeded. */
+    private static final Pattern VERIFICATION = Pattern.compile(
+            "(?i)\\b(?:tested|testing|pytest|unittest|mvn(?:w)?\\s+test|gradle(?:w)?\\s+test|"
+                    + "npm\\s+test|pnpm\\s+test|yarn\\s+test|cargo\\s+test|go\\s+test|ran\\s+tests?|"
+                    + "how was this tested|what did you run)\\b");
     private static final Pattern TEST_DEF = Pattern.compile(
             "^\\s*(?:async\\s+)?def\\s+test\\w*\\s*\\(|^\\s*@(?:Test|ParameterizedTest)\\b|^\\s*func\\s+Test\\w*\\s*\\("
                     + "|^\\s*(?:it|test)(?:\\.each\\([^)]*\\))?\\s*\\(\\s*['\"`]");
@@ -4139,6 +4232,10 @@ final class MetaText {
         return false;
     }
 
+    static boolean verificationMentioned(String body) {
+        return body != null && VERIFICATION.matcher(body).find();
+    }
+
     static boolean disclosureMismatch(String body) {
         // Only "tool named, box left unchecked" is a contradiction. A ticked box with the tool named after
         // "Yes:" instead of in the trailer is a normal way to fill the template (calibration finding).
@@ -4230,7 +4327,7 @@ interface GitHistory {
 
 ### `aiv-plugin-change-policy/src/main/java/io/github/vaquarkhan/aiv/plugin/changepolicy/Facts.java`
 
-Component J: fact names, rendering, JSON. 116 lines, sha256 `baf71ef9139a7250`.
+Component J: fact names, rendering, JSON. 117 lines, sha256 `52873ea9051b5149`.
 
 ```java
 /*
@@ -4260,13 +4357,14 @@ final class Facts {
             "files.changed", "files.reviewable", "files.added", "files.deleted", "files.renamed",
             "lines.changed", "lines.added", "lines.deleted", "lines.source_changed", "lines.test_changed",
             "lines.docs_changed", "lines.non_test_changed", "lines.total_changed",
-            "code.large_new_files", "code.max_function_lines", "code.stub_functions",
+            "code.large_new_files", "code.max_function_lines", "code.stub_functions", "code.public_api_added",
             "scope.areas", "scope.area_list", "churn.whitespace_only_files",
             "tests.files_changed", "tests.functions_added", "tests.source_areas_without_tests",
             "budget.exceeded", "budget.detail",
             "intent.class", "meta.labels", "meta.author_association", "meta.author_tier", "meta.is_draft",
             "meta.linked_issue", "meta.body_words", "template.sections_missing", "template.missing_list",
             "claims.tests_count", "claims.tests_overclaim", "claims.tests_added", "claims.ai_disclosure_mismatch",
+            "claims.verification_mentioned",
             "git.commits", "git.behind_base", "git.commits_without_body", "git.conventional_prefix_commits");
 
     private Facts() {
@@ -4796,7 +4894,7 @@ record PolicyConfig(
 
 ### `aiv-plugin-change-policy/src/main/java/io/github/vaquarkhan/aiv/plugin/changepolicy/FactCollector.java`
 
-Component J: fact snapshot. 262 lines, sha256 `66802d226a82578a`.
+Component J: fact snapshot. 283 lines, sha256 `07db8ef136b8bdf6`.
 
 ```java
 /*
@@ -4844,6 +4942,14 @@ final class FactCollector {
                     + "|todo!\\(.*\\)|unimplemented!\\(.*\\)|panic\\(\"not implemented\"\\))\\s*$");
     private static final Pattern DOC_OR_COMMENT = Pattern.compile("^\\s*(?:#|//|/\\*|\\*|\"\"\"|''')");
     static final int LARGE_NEW_FILE_LINES = 500;
+    /** New public surface on added source lines. Lexical; not a reachability or worth-maintaining verdict. */
+    private static final Pattern PUBLIC_API = Pattern.compile(
+            "^\\s*public\\s+(?:(?:static|final|synchronized|abstract|native|default)\\s+)*"
+                    + "(?:class|interface|enum|record|[\\w.<>,\\[\\]?\\s]+\\s+\\w+\\s*\\()"
+                    + "|^\\s*def\\s+[A-Za-z]\\w*\\s*\\("
+                    + "|^\\s*export\\s+(?:async\\s+)?(?:function|class|const|let|var)\\s+\\w+"
+                    + "|^\\s*func\\s+[A-Z]\\w*\\s*\\("
+                    + "|^\\s*pub\\s+(?:async\\s+)?fn\\s+\\w+");
 
     private FactCollector() {
     }
@@ -4858,7 +4964,7 @@ final class FactCollector {
         Set<String> testAreas = new LinkedHashSet<>();
         int changed = 0, reviewable = 0, added = 0, deleted = 0, renamed = 0, wsOnly = 0;
         int lAdded = 0, lDeleted = 0, lSource = 0, lTest = 0, lDocs = 0, testFiles = 0, testFns = 0;
-        int largeNewFiles = 0, maxFunction = 0, stubs = 0;
+        int largeNewFiles = 0, maxFunction = 0, stubs = 0, publicApi = 0;
         for (ChangedFile cf : files) {
             String path = cf.getPath() == null ? "" : cf.getPath().replace('\\', '/');
             if (path.isBlank()) {
@@ -4900,6 +5006,7 @@ final class FactCollector {
                 int[] shape = codeShape(d.added());
                 maxFunction = Math.max(maxFunction, shape[0]);
                 stubs += shape[1];
+                publicApi += publicApiAdded(d.added());
             }
         }
         f.put("files.changed", changed);
@@ -4921,6 +5028,7 @@ final class FactCollector {
         f.put("code.large_new_files", largeNewFiles);
         f.put("code.max_function_lines", maxFunction);
         f.put("code.stub_functions", stubs);
+        f.put("code.public_api_added", publicApi);
         f.put("scope.areas", byArea.size());
         f.put("scope.area_list", String.join(", ", byArea.keySet()));
         f.put("churn.whitespace_only_files", wsOnly);
@@ -4944,6 +5052,16 @@ final class FactCollector {
      * a stub ({@code pass}, {@code ...}, {@code raise NotImplementedError}, {@code todo!()} and similar).
      * Added lines from separate hunks are treated as one sequence, so the length is an upper bound.
      */
+    static int publicApiAdded(List<String> added) {
+        int n = 0;
+        for (String line : added) {
+            if (PUBLIC_API.matcher(line).find()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     static int[] codeShape(List<String> added) {
         int longest = 0, current = -1, stubs = 0;
         for (int i = 0; i < added.size(); i++) {
@@ -5030,6 +5148,7 @@ final class FactCollector {
         f.put("claims.tests_overclaim", claims == 0 ? 0 : claims - testFns);
         f.put("claims.tests_added", MetaText.testsAddedClaim(body));
         f.put("claims.ai_disclosure_mismatch", MetaText.disclosureMismatch(body));
+        f.put("claims.verification_mentioned", MetaText.verificationMentioned(body));
     }
 
     private static void history(Map<String, Object> f, GitHistory git, Path ws, String base, String head) {
@@ -5258,7 +5377,7 @@ public final class ChangePolicyGate implements QualityGate {
 
 ### `aiv-plugin-change-policy/src/main/resources/io/github/vaquarkhan/aiv/plugin/changepolicy/packs/oss-maintainer.yaml`
 
-Component J: built-in pack. 113 lines, sha256 `63c0be04359cd776`.
+Component J: built-in pack. 140 lines, sha256 `8c90fd35a455d60a`.
 
 ```yaml
 # Built-in pack: oss-maintainer. Every policy is advisory (warn) except mega-diff, which never flagged a
@@ -5315,6 +5434,33 @@ policies:
     action: warn
     overridable: true
     message: "{lines.source_changed} source lines changed with no test changes. Add or update tests, or explain why none are needed."
+  # Presence of a link is not proof the issue was accepted. Triage replay still checks
+  # issue.accepted when that fact is captured. This PR-time rule only asks for a linked issue.
+  - id: external-unlinked-source-change
+    when:
+      all:
+        - { fact: meta.author_tier, eq: external }
+        - { fact: meta.linked_issue, eq: false }
+        - { fact: lines.source_changed, gte: 200 }
+    action: warn
+    overridable: true
+    message: "External change touches {lines.source_changed} source lines with no linked issue. Link the issue this change addresses, or explain why none is needed."
+  # Ranks maintenance cost. A small-intent title that adds public surface is not auto-rejected.
+  - id: public-surface-small-intent
+    when:
+      all:
+        - { fact: intent.class, in: [typo, docs, fix, bump] }
+        - { fact: code.public_api_added, gte: 1 }
+    action: warn
+    message: "Title reads as '{intent.class}' but the diff adds {code.public_api_added} public surface symbol(s). This ranks review cost; a maintainer still decides whether the change is worth keeping."
+  # Presence of a verification note is not proof the command was run or that a new test fails without the change.
+  - id: missing-verification-note
+    when:
+      all:
+        - { fact: lines.source_changed, gte: 50 }
+        - { fact: claims.verification_mentioned, eq: false }
+    action: warn
+    message: "Source change of {lines.source_changed} lines does not say what was run or how it was tested. Name the command and the expected result. A note is not a mutation check."
   # CI definitions only. Calibration on Airflow showed build-infra (dev tooling, its tests) changes
   # routinely ride along with source changes in merged PRs, so build-infra is not part of this policy.
   - id: infra-with-source
@@ -5423,7 +5569,7 @@ policies:
 
 ### `aiv-plugin-change-policy/src/test/java/io/github/vaquarkhan/aiv/plugin/changepolicy/TextAndPathTest.java`
 
-Component J: glob, diff, classifier and text tests. 140 lines, sha256 `ae4aad4d9a81e1b7`.
+Component J: glob, diff, classifier and text tests. 144 lines, sha256 `b3853e607e865b41`.
 
 ```java
 /*
@@ -5549,6 +5695,10 @@ class TextAndPathTest {
         assertFalse(MetaText.testsAddedClaim("- [ ] Added tests\nnothing else"), "unchecked template items claim nothing");
         assertFalse(MetaText.testsAddedClaim("Refactors the loop"));
         assertFalse(MetaText.testsAddedClaim("Happy to add tests if you want"), "an offer is not a claim");
+        assertTrue(MetaText.verificationMentioned("How was this tested? Ran pytest -q."));
+        assertTrue(MetaText.verificationMentioned("mvn test"));
+        assertFalse(MetaText.verificationMentioned("Added 22 test cases, all pass."));
+        assertFalse(MetaText.verificationMentioned(null));
         assertEquals(4, MetaText.testFunctions(List.of("def test_a():", "    async def test_b(x):", "@Test",
                 "func TestC(t *testing.T) {", "def helper():")));
         assertEquals(2, MetaText.testFunctions(List.of("it('works', () => {", "test.each([1])('x', () => {")));
@@ -5570,7 +5720,7 @@ class TextAndPathTest {
 
 ### `aiv-plugin-change-policy/src/test/java/io/github/vaquarkhan/aiv/plugin/changepolicy/ConditionAndConfigTest.java`
 
-Component J: condition and config tests. 198 lines, sha256 `0a363f31608486e3`.
+Component J: condition and config tests. 198 lines, sha256 `7d35afd1c5af2113`.
 
 ```java
 /*
@@ -5685,7 +5835,7 @@ class ConditionAndConfigTest {
     @Test
     void packsLoadAndMerge() {
         PolicyConfig oss = PolicyConfig.load(Map.of());
-        assertEquals(14, oss.policies().size());
+        assertEquals(17, oss.policies().size());
         assertEquals(List.of("mega-diff"), oss.policies().stream().filter(p -> !p.action().equals("warn"))
                 .map(PolicyConfig.Policy::id).toList(), "mega-diff is the only blocking pack policy");
         assertEquals(50, oss.budgets().get("default").files());
@@ -5694,7 +5844,7 @@ class ConditionAndConfigTest {
         assertTrue(oss.gitFacts());
 
         PolicyConfig airflow = PolicyConfig.load(Map.of("pack", "airflow"));
-        assertEquals(15, airflow.policies().size());
+        assertEquals(18, airflow.policies().size());
         assertEquals("build-infra", airflow.classifier().category("dev/breeze/x.py"));
         assertEquals("ui", airflow.classifier().area("airflow-core/src/airflow/ui/a.tsx"));
         assertEquals("core", airflow.classifier().area("airflow-core/src/airflow/models/dag.py"));
@@ -5775,7 +5925,7 @@ class ConditionAndConfigTest {
 
 ### `aiv-plugin-change-policy/src/test/java/io/github/vaquarkhan/aiv/plugin/changepolicy/ChangePolicyGateTest.java`
 
-Component J: gate tests. 361 lines, sha256 `8e77a1f59a365af7`.
+Component J: gate tests. 391 lines, sha256 `0bc42e9f6039b073`.
 
 ```java
 /*
@@ -5879,6 +6029,7 @@ class ChangePolicyGateTest {
             c.mod("src/m" + i + ".py", 20);
         }
         c.mod(".github/workflows/ci.yml", 1).mod("uv.lock", 50);
+        c.file("src/api.py", ChangedFile.ChangeType.MODIFIED, List.of("def public_entry():"), List.of());
         for (int i = 0; i < 3; i++) {
             c.file("fmt/f" + i + ".py", ChangedFile.ChangeType.MODIFIED, List.of("a = 1"), List.of("a=1"));
         }
@@ -5899,14 +6050,15 @@ class ChangePolicyGateTest {
         assertFalse(r.isPassed());
         assertFalse(r.blocksCi(), "pack policies are advisory");
         assertEquals(List.of("policy.over-budget", "policy.small-intent-large-diff", "policy.untested-source-change",
-                "policy.infra-with-source", "policy.ci-change-by-non-collaborator", "policy.lockfile-change",
-                "policy.formatting-churn", "policy.description-claims-mismatch", "policy.template-compliance",
-                "policy.disclosure-consistency", "policy.behind-base"), rules(r));
+                "policy.external-unlinked-source-change", "policy.public-surface-small-intent",
+                "policy.missing-verification-note", "policy.infra-with-source", "policy.ci-change-by-non-collaborator",
+                "policy.lockfile-change", "policy.formatting-churn", "policy.description-claims-mismatch",
+                "policy.template-compliance", "policy.disclosure-consistency", "policy.behind-base"), rules(r));
         assertTrue(r.getFindings().stream().allMatch(f -> f.getMessage().startsWith("[WARN] ") && f.getFilePath().equals("(diff)")));
-        assertTrue(r.getFindings().get(0).getMessage().contains("13 reviewable files > 5 (default)"), r.getFindings().get(0).getMessage());
-        assertTrue(r.getFindings().get(1).getMessage().contains("Title reads as 'typo' but 13 reviewable files"));
-        assertTrue(r.getFindings().get(10).getMessage().contains("300 commits behind"));
-        assertEquals("11 change policies matched (0 blocking)", r.getMessage());
+        assertTrue(r.getFindings().get(0).getMessage().contains("14 reviewable files > 5 (default)"), r.getFindings().get(0).getMessage());
+        assertTrue(r.getFindings().get(1).getMessage().contains("Title reads as 'typo' but 14 reviewable files"));
+        assertTrue(r.getFindings().get(13).getMessage().contains("300 commits behind"));
+        assertEquals("14 change policies matched (0 blocking)", r.getMessage());
     }
 
     @Test
@@ -5927,19 +6079,40 @@ class ChangePolicyGateTest {
         List<String> rules = rules(r);
         assertEquals("change-policy.override", rules.get(0));
         assertEquals("[POLICY-OVERRIDE] over-budget by label large-change-approved", r.getFindings().get(0).getMessage());
-        assertTrue(r.getFindings().get(2).getMessage().startsWith("[FAIL] 240 source lines changed"), r.getFindings().get(2).getMessage());
+        assertTrue(r.getFindings().get(2).getMessage().startsWith("[FAIL] 241 source lines changed"), r.getFindings().get(2).getMessage());
         assertTrue(r.getFindings().stream().anyMatch(f -> f.getMessage().equals("[POLICY-OVERRIDE] lockfile-change by label deps-ok")));
         assertFalse(rules.contains("policy.formatting-churn"));
         Finding note = r.getFindings().get(r.getFindings().size() - 1);
         assertEquals(ChangePolicyGate.FACTS_RULE, note.getRuleId());
-        assertTrue(note.getMessage().startsWith("{\"files.changed\":17,\"files.reviewable\":13,"), note.getMessage());
+        assertTrue(note.getMessage().startsWith("{\"files.changed\":18,\"files.reviewable\":14,"), note.getMessage());
         assertTrue(note.getMessage().contains("\"meta.labels\":[\"large-change-approved\",\"deps-ok\"]"));
         assertEquals("change-policy.override", rules.get(1), "small-intent-large-diff is overridable in the pack");
-        assertEquals("policy.infra-with-source", rules.get(3), "not overridable: the project-wide label does not apply");
-        assertTrue(r.getMessage().startsWith("7 change policies matched (1 blocking)"), r.getMessage());
+        assertEquals("change-policy.override", rules.get(3), "external-unlinked-source-change is overridable in the pack");
+        assertEquals("policy.public-surface-small-intent", rules.get(4), "not overridable: the project-wide label does not apply");
+        assertEquals("policy.infra-with-source", rules.get(6), "not overridable: the project-wide label does not apply");
+        assertTrue(r.getMessage().startsWith("9 change policies matched (1 blocking)"), r.getMessage());
         assertFalse(r.getAdvisoryRules().contains("policy.untested-source-change"));
         assertTrue(r.getAdvisoryRules().containsAll(List.of("policy.infra-with-source", ChangePolicyGate.OVERRIDE_RULE,
                 ChangePolicyGate.FACTS_RULE)), r.getAdvisoryRules().toString());
+    }
+
+    @Test
+    void linkedIssueOrMaintainerSkipsUnlinkedSourcePolicy() {
+        Change c = new Change().mod("src/a.py", 220);
+        Map<String, Object> external = new HashMap<>();
+        external.put("pr_title", "Fix retry");
+        external.put("pr_body", "The retry state was retained.");
+        external.put("pr_author_association", "CONTRIBUTOR");
+        GateResult unlinked = run(Map.of(), c, external, (ws, a) -> Optional.empty());
+        assertTrue(rules(unlinked).contains("policy.external-unlinked-source-change"), rules(unlinked).toString());
+        Map<String, Object> linked = new HashMap<>(external);
+        linked.put("pr_body", "Fixes #12. The retry state was retained.");
+        GateResult withIssue = run(Map.of(), c, linked, (ws, a) -> Optional.empty());
+        assertFalse(rules(withIssue).contains("policy.external-unlinked-source-change"));
+        Map<String, Object> maintainer = new HashMap<>(external);
+        maintainer.put("pr_author_association", "MEMBER");
+        GateResult member = run(Map.of(), c, maintainer, (ws, a) -> Optional.empty());
+        assertFalse(rules(member).contains("policy.external-unlinked-source-change"));
     }
 
     @Test
@@ -6020,6 +6193,7 @@ class ChangePolicyGateTest {
         assertEquals(true, f.get("meta.linked_issue"));
         assertEquals("none missing", f.get("template.missing_list"));
         assertEquals(false, f.get("claims.ai_disclosure_mismatch"));
+        assertEquals(false, f.get("claims.verification_mentioned"));
         assertEquals("feature", f.get("intent.class"));
 
         Map<String, Object> within = facts(Map.of(), new Change().mod("src/a.py", 1), Map.of("pr_body", "no claims"), GIT);
@@ -6075,6 +6249,12 @@ class ChangePolicyGateTest {
         assertEquals(0, f.get("code.large_new_files"), "171 lines is under the 500-line threshold");
         assertEquals(160, f.get("code.max_function_lines"));
         assertEquals(2, f.get("code.stub_functions"));
+        assertEquals(3, f.get("code.public_api_added"));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("def public_entry():", "def _private():")));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("public static void run() {")));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("export function start() {")));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("func Start() {")));
+        assertEquals(1, FactCollector.publicApiAdded(List.of("pub fn start() {")));
         Change big = new Change().mod("src/a.py", 0);
         big.files.clear();
         big.file("src/huge.py", ChangedFile.ChangeType.ADDED, java.util.Collections.nCopies(500, "y = 1"), List.of())
@@ -6310,7 +6490,7 @@ public final class CorpusCalibrationRunner {
 
 ### `aiv-plugin-change-policy/README.md`
 
-Component J: module README. 126 lines, sha256 `099f6bb8ea9c635b`.
+Component J: module README. 130 lines, sha256 `8e2cf5c95d16f396`.
 
 ````markdown
 # Module: `aiv-plugin-change-policy` (gate `change-policy`)
@@ -6392,10 +6572,14 @@ Facts and operators are listed in the design doc section 4. Unknown facts or ope
 
 ## Built-in policies
 
-`oss-maintainer` ships 14 policies. All are `warn` except `mega-diff` (1,000+ changed files, `fail`,
+`oss-maintainer` ships 17 policies. All are `warn` except `mega-diff` (1,000+ changed files, `fail`,
 overridable), which never flagged a merged PR in the Airflow calibration. Size and shape policies:
 `mega-diff`, `over-budget`, `small-fix-huge-diff` (small-change title, 5,000+ total lines),
-`small-intent-large-diff`, `untested-source-change`, `large-new-code-unit` (new 500+ line file, 150+
+`small-intent-large-diff`, `untested-source-change`, `external-unlinked-source-change` (external author,
+200+ source lines, no linked issue; a link is not treated as proof the issue was accepted),
+`public-surface-small-intent` (small-intent title that adds public surface; ranks cost, does not decide worth),
+`missing-verification-note` (source change of 50+ lines with no verification language; a note is not a mutation check),
+`large-new-code-unit` (new 500+ line file, 150+
 line function or stub bodies). The `airflow` pack adds `commit-hygiene`; `strict-agent` makes the size
 and test policies blocking.
 
@@ -8341,7 +8525,7 @@ stored patches are included, and the proxy still over-counts slop (section 7).
 
 ### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/TriageCommand.java`
 
-Component K: offline deterministic PR triage replay command. 693 lines, sha256 `39215cfaa01854e1`.
+Component K: offline deterministic PR triage replay command. 776 lines, sha256 `504acb2161988f43`.
 
 ```java
 /*
@@ -8394,7 +8578,8 @@ public final class TriageCommand {
             "author", "checks", "review", "branch", "issue", "ci", "files", "outcome");
     private static final Set<String> AUTHOR_KEYS = Set.of("login", "association", "prior_merged_prs", "open_prs",
             "failing_open_prs", "last_activity_at");
-    private static final Set<String> CHECK_KEYS = Set.of("required_failed", "required_missing", "conflicts");
+    private static final Set<String> CHECK_KEYS = Set.of("required_failed", "required_missing", "observed_failed",
+            "observed_pending", "conflicts");
     private static final Set<String> REVIEW_KEYS = Set.of("unresolved_threads", "maintainer_engaged");
     private static final Set<String> BRANCH_KEYS = Set.of("commits_behind_base");
     private static final Set<String> ISSUE_KEYS = Set.of("linked", "accepted");
@@ -8404,18 +8589,27 @@ public final class TriageCommand {
     private static final Set<String> LABEL_KEYS = Set.of("ready", "needs_permission", "ci_safety");
     private static final Set<String> THRESHOLD_KEYS = Set.of("external_associations", "newcomer_prior_merged_prs",
             "newcomer_large_change_lines", "max_open_prs", "max_failing_open_prs", "stale_draft_days",
-            "behind_base_commits");
+            "behind_base_commits", "max_recent_prs", "recent_prs_hours");
     private static final Set<String> RULE_KEYS = Set.of("id", "enabled");
     private static final Set<String> RULE_IDS = Set.of("close-author-quality-violations", "hold-open-pr-limit", "close-stale-draft",
             "draft-required-ci-failure", "rebase-conflicted-or-stale-branch", "hold-unresolved-review",
             "hold-external-ci-definition-change", "hold-large-newcomer-without-accepted-issue",
-            "ready-for-maintainer-review");
+            "ready-for-maintainer-review", "hold-author-burst");
 
     private TriageCommand() {
     }
 
-    /** Executes {@code aiv triage replay}; exit code 0 means replay completed, never that a PR is ready. */
+    /** Executes {@code aiv triage replay} or {@code aiv triage snapshot}. Replay never claims a PR is ready. */
     public static int run(String[] args) {
+        if (args.length > 0 && "snapshot".equals(args[0])) {
+            return TriageSnapshotCommand.run(args, Main.GITHUB_ENV);
+        }
+        if (args.length > 0 && "readiness".equals(args[0])) {
+            return TriageReadinessCommand.run(args);
+        }
+        if (args.length > 0 && "apply".equals(args[0])) {
+            return TriageApplyCommand.run(args, Main.GITHUB_ENV);
+        }
         try {
             Args parsed = Args.parse(args);
             Snapshot snapshot = Snapshot.parse(readJson(parsed.input()));
@@ -8438,19 +8632,20 @@ public final class TriageCommand {
 
     static Result replay(Snapshot snapshot, Policy policy, Instant asOf) {
         List<Decision> decisions = new ArrayList<>();
+        Map<Long, Long> recent = recentCounts(snapshot, policy.recentPrsHours());
         for (PullRequest pr : snapshot.pullRequests()) {
-            decisions.add(evaluate(pr, policy, asOf));
+            decisions.add(evaluate(pr, policy, asOf, recent.get(pr.number())));
         }
         return new Result(snapshot, policy, asOf, decisions);
     }
 
-    private static Decision evaluate(PullRequest pr, Policy policy, Instant asOf) {
+    private static Decision evaluate(PullRequest pr, Policy policy, Instant asOf, Long recentPrs) {
         List<String> skipped = new ArrayList<>();
         List<Proposal> proposals = new ArrayList<>();
         boolean external = pr.author().association() != null && policy.externalAssociations().contains(pr.author().association());
         boolean newcomer = pr.author().priorMergedPrs() != null
                 && pr.author().priorMergedPrs() <= policy.newcomerPriorMergedPrs();
-        Map<String, Object> facts = facts(pr, external, newcomer, asOf);
+        Map<String, Object> facts = facts(pr, external, newcomer, asOf, recentPrs);
 
         if (!external) {
             return new Decision(pr.number(), facts, List.of(), List.of("external-contributor scope (author.association)"));
@@ -8478,6 +8673,18 @@ public final class TriageCommand {
             }
         }
 
+        if (enabled(policy, "hold-author-burst")) {
+            if (missing(recentPrs, "author.recent_prs", skipped, "hold-author-burst")) {
+                // skipped recorded
+            } else if (recentPrs > policy.maxRecentPrs()) {
+                proposals.add(proposal("hold-author-burst", "hold-author-burst", 2, "author.recent_prs",
+                        recentPrs, "<= " + policy.maxRecentPrs(),
+                        "Hold this PR because the author opened more pull requests than the burst window allows. "
+                                + "This is a queue fact, not an authorship verdict."));
+                return new Decision(pr.number(), facts, proposals, skipped);
+            }
+        }
+
         if (enabled(policy, "close-stale-draft")) {
             if (missing(pr.draft(), "pr.draft", skipped, "close-stale-draft")
                     || missing(pr.review().maintainerEngaged(), "review.maintainer_engaged", skipped, "close-stale-draft")
@@ -8493,12 +8700,15 @@ public final class TriageCommand {
         }
 
         if (enabled(policy, "draft-required-ci-failure")) {
-            if (missing(pr.checks().requiredFailed(), "checks.required_failed", skipped, "draft-required-ci-failure")
-                    || missing(pr.checks().requiredMissing(), "checks.required_missing", skipped, "draft-required-ci-failure")) {
+            if (missing(pr.checks().requiredFailed(), pr.checks().failedFact(), skipped, "draft-required-ci-failure")
+                    || missing(pr.checks().requiredMissing(), pr.checks().pendingFact(), skipped, "draft-required-ci-failure")) {
                 // skipped recorded
             } else if (pr.checks().requiredFailed() > 0 || pr.checks().requiredMissing() > 0) {
-                proposals.add(proposal("draft-required-ci-failure", "draft-pr", 3, "checks.required_failed",
-                        pr.checks().requiredFailed(), "> 0", "Draft until required checks are present and passing."));
+                proposals.add(proposal("draft-required-ci-failure", "draft-pr", 3, pr.checks().failedFact(),
+                        pr.checks().requiredFailed(), "> 0", pr.checks().observed()
+                                ? "Draft until failing or pending check runs clear. These are all observed check runs; "
+                                + "branch protection was not read, so an optional check counts too."
+                                : "Draft until required checks are present and passing."));
                 proposals.add(labelProposal("draft-required-ci-failure", "remove-label", 3, policy.readyLabel(),
                         "Remove the ready label while required CI is not clear."));
                 proposals.add(proposal("draft-required-ci-failure", "update-status", 3, "status", "ci-failure", "set",
@@ -8584,8 +8794,8 @@ public final class TriageCommand {
     private static List<String> readinessMissing(PullRequest pr) {
         List<String> missing = new ArrayList<>();
         if (pr.draft() == null) missing.add("pr.draft");
-        if (pr.checks().requiredFailed() == null) missing.add("checks.required_failed");
-        if (pr.checks().requiredMissing() == null) missing.add("checks.required_missing");
+        if (pr.checks().requiredFailed() == null) missing.add(pr.checks().failedFact());
+        if (pr.checks().requiredMissing() == null) missing.add(pr.checks().pendingFact());
         if (pr.checks().conflicts() == null) missing.add("checks.conflicts");
         if (pr.branch().commitsBehindBase() == null) missing.add("branch.commits_behind_base");
         if (pr.review().unresolvedThreads() == null) missing.add("review.unresolved_threads");
@@ -8614,7 +8824,39 @@ public final class TriageCommand {
         return new Proposal(rule, action, priority, Map.of("label", label), message);
     }
 
-    private static Map<String, Object> facts(PullRequest pr, boolean external, boolean newcomer, Instant asOf) {
+    static Map<Long, Long> recentCounts(Snapshot snapshot, long hours) {
+        Map<Long, Long> out = new LinkedHashMap<>();
+        long window = Duration.ofHours(hours).toSeconds();
+        List<PullRequest> prs = snapshot.pullRequests();
+        for (PullRequest pr : prs) {
+            String login = pr.author().login();
+            if (login == null || pr.createdAt() == null) {
+                continue;
+            }
+            boolean incomplete = false;
+            long count = 0;
+            for (PullRequest other : prs) {
+                if (!login.equals(other.author().login())) {
+                    continue;
+                }
+                if (other.createdAt() == null) {
+                    incomplete = true;
+                    break;
+                }
+                long delta = Duration.between(other.createdAt(), pr.createdAt()).getSeconds();
+                if (delta >= 0 && delta <= window) {
+                    count++;
+                }
+            }
+            if (!incomplete) {
+                out.put(pr.number(), count);
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, Object> facts(PullRequest pr, boolean external, boolean newcomer, Instant asOf,
+                                            Long recentPrs) {
         Map<String, Object> facts = new LinkedHashMap<>();
         facts.put("pr.number", pr.number());
         facts.put("pr.draft", pr.draft());
@@ -8623,12 +8865,13 @@ public final class TriageCommand {
         facts.put("author.newcomer", newcomer);
         facts.put("author.prior_merged_prs", pr.author().priorMergedPrs());
         facts.put("author.open_prs", pr.author().openPrs());
+        facts.put("author.recent_prs", recentPrs);
         facts.put("author.failing_open_prs", pr.author().failingOpenPrs());
         if (pr.author().lastActivityAt() != null) {
             facts.put("author.days_since_activity", Duration.between(pr.author().lastActivityAt(), asOf).toDays());
         }
-        facts.put("checks.required_failed", pr.checks().requiredFailed());
-        facts.put("checks.required_missing", pr.checks().requiredMissing());
+        facts.put(pr.checks().failedFact(), pr.checks().requiredFailed());
+        facts.put(pr.checks().pendingFact(), pr.checks().requiredMissing());
         facts.put("checks.conflicts", pr.checks().conflicts());
         facts.put("review.unresolved_threads", pr.review().unresolvedThreads());
         facts.put("review.maintainer_engaged", pr.review().maintainerEngaged());
@@ -8692,8 +8935,7 @@ public final class TriageCommand {
     record Args(Path input, Path policy, Path jsonOutput, Path markdownOutput, String asOf) {
         static Args parse(String[] args) {
             if (args.length == 0 || !"replay".equals(args[0])) {
-                throw new IllegalArgumentException("Usage: aiv triage replay --input <snapshot.json> --policy <policy.yaml> "
-                        + "--output-json <result.json> --output-markdown <result.md> [--as-of <RFC-3339>]");
+                throw new IllegalArgumentException(TriageSnapshotCommand.usage());
             }
             Path input = null, policy = null, json = null, markdown = null;
             String asOf = null;
@@ -8736,7 +8978,6 @@ public final class TriageCommand {
             String repository = nonBlank(root.get("repository"), "snapshot.repository");
             Instant capturedAt = parseInstant(nonBlank(root.get("captured_at"), "snapshot.captured_at"), "snapshot.captured_at");
             List<Object> values = requiredList(root.get("pull_requests"), "snapshot.pull_requests");
-            if (values.isEmpty()) throw new IllegalArgumentException("snapshot.pull_requests must not be empty");
             List<PullRequest> prs = new ArrayList<>();
             Set<Long> ids = new LinkedHashSet<>();
             for (int i = 0; i < values.size(); i++) {
@@ -8779,13 +9020,32 @@ public final class TriageCommand {
         }
     }
 
-    record Checks(Long requiredFailed, Long requiredMissing, Boolean conflicts) {
+    /**
+     * {@code required_*} counts come from a source that knows the required contexts (branch protection or a
+     * hand-built snapshot). {@code observed_*} counts are every check run seen on the head commit, as written by
+     * {@code triage snapshot}, which does not read branch protection.
+     */
+    record Checks(Long requiredFailed, Long requiredMissing, Boolean conflicts, boolean observed) {
         static Checks parse(Object raw, String path) {
             Map<String, Object> m = optionalMap(raw, path);
             rejectUnknown(m, CHECK_KEYS, path);
-            return new Checks(optionalNonNegativeLong(m.get("required_failed"), path + ".required_failed"),
-                    optionalNonNegativeLong(m.get("required_missing"), path + ".required_missing"),
-                    optionalBoolean(m.get("conflicts"), path + ".conflicts"));
+            boolean observed = m.containsKey("observed_failed") || m.containsKey("observed_pending");
+            if (observed && (m.containsKey("required_failed") || m.containsKey("required_missing"))) {
+                throw new IllegalArgumentException(path + " must use either required_* or observed_* counts, not both");
+            }
+            String failed = observed ? "observed_failed" : "required_failed";
+            String pending = observed ? "observed_pending" : "required_missing";
+            return new Checks(optionalNonNegativeLong(m.get(failed), path + "." + failed),
+                    optionalNonNegativeLong(m.get(pending), path + "." + pending),
+                    optionalBoolean(m.get("conflicts"), path + ".conflicts"), observed);
+        }
+
+        String failedFact() {
+            return observed ? "checks.observed_failed" : "checks.required_failed";
+        }
+
+        String pendingFact() {
+            return observed ? "checks.observed_pending" : "checks.required_missing";
         }
     }
 
@@ -8834,7 +9094,7 @@ public final class TriageCommand {
     record Policy(String name, String readyLabel, String needsPermissionLabel, String ciSafetyLabel,
                   Set<String> externalAssociations, long newcomerPriorMergedPrs, long newcomerLargeChangeLines,
                   long maxOpenPrs, long maxFailingOpenPrs, long staleDraftDays, long behindBaseCommits,
-                  Set<String> enabledRules, Object original) {
+                  long maxRecentPrs, long recentPrsHours, Set<String> enabledRules, Object original) {
         static Policy parse(Object raw) {
             Map<String, Object> root = requiredMap(raw, "policy");
             rejectUnknown(root, POLICY_KEYS, "policy");
@@ -8867,7 +9127,14 @@ public final class TriageCommand {
                     positiveLong(thresholds.get("max_open_prs"), "policy.thresholds.max_open_prs", false),
                     positiveLong(thresholds.get("max_failing_open_prs"), "policy.thresholds.max_failing_open_prs", false),
                     positiveLong(thresholds.get("stale_draft_days"), "policy.thresholds.stale_draft_days", false),
-                    positiveLong(thresholds.get("behind_base_commits"), "policy.thresholds.behind_base_commits", false), Set.copyOf(enabled), raw);
+                    positiveLong(thresholds.get("behind_base_commits"), "policy.thresholds.behind_base_commits", false),
+                    optionalPositive(thresholds.get("max_recent_prs"), "policy.thresholds.max_recent_prs", 8),
+                    optionalPositive(thresholds.get("recent_prs_hours"), "policy.thresholds.recent_prs_hours", 24),
+                    Set.copyOf(enabled), raw);
+        }
+
+        private static long optionalPositive(Object raw, String path, long dflt) {
+            return raw == null ? dflt : positiveLong(raw, path, false);
         }
 
         private static String label(Map<String, Object> labels, String key, String defaultValue) {
@@ -9041,7 +9308,7 @@ public final class TriageCommand {
 
 ### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/TriageCommandTest.java`
 
-Component K: triage replay action, safety, schema and reproducibility tests. 373 lines, sha256 `93e1c3ff426e8d14`.
+Component K: triage replay action, safety, schema and reproducibility tests. 505 lines, sha256 `474e808fe467ee95`.
 
 ```java
 /*
@@ -9196,6 +9463,8 @@ class TriageCommandTest {
     @Test
     void directParsersRejectBadNestedTypesAndRuleDefinitions() {
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of()));
+        assertEquals(0, TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
+                "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of())).pullRequests().size());
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
                 "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of(Map.of("number", 0)))));
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Policy.parse(Map.of("schema_version", TriageCommand.POLICY_SCHEMA,
@@ -9206,6 +9475,53 @@ class TriageCommandTest {
                 "name", "x", "thresholds", Map.of("external_associations", "NONE"), "rules", List.of())));
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Args.parse(new String[]{"replay", "--input", "x", "--policy", "y",
                 "--output-json", "z", "--output-markdown", "m", "--as-of", ""}));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void scheduledTriagePresetProposesByDefaultAndAppliesLabelsOnlyWhenOptedIn() throws Exception {
+        Path preset = Path.of("..", "presets", "triage", "aiv-triage-schedule.yml");
+        Map<String, Object> wf = (Map<String, Object>) new org.yaml.snakeyaml.Yaml(
+                new org.yaml.snakeyaml.constructor.SafeConstructor(new org.yaml.snakeyaml.LoaderOptions()))
+                .load(Files.readString(preset, StandardCharsets.UTF_8));
+        assertEquals(Main.cliVersion(), ((Map<String, Object>) wf.get("env")).get("AIV_VERSION"),
+                "run scripts/sync-action-version after a version bump");
+        assertEquals(Map.of("contents", "read", "pull-requests", "write"), wf.get("permissions"));
+        List<Map<String, Object>> steps = (List<Map<String, Object>>)
+                ((Map<String, Object>) ((Map<String, Object>) wf.get("jobs")).get("triage")).get("steps");
+        List<String> triageRuns = new ArrayList<>();
+        for (Map<String, Object> step : steps) {
+            String run = String.valueOf(step.getOrDefault("run", ""));
+            if (!run.contains("aiv-cli.jar triage")) continue;
+            triageRuns.add(run);
+            if (run.contains("triage apply")) {
+                assertEquals("vars.AIV_TRIAGE_APPLY_LABELS == 'true'", step.get("if"));
+                assertTrue(run.contains("--approve-labels"));
+            } else {
+                assertFalse(step.containsKey("if"), "snapshot and replay always run");
+            }
+        }
+        assertEquals(3, triageRuns.size());
+        assertTrue(triageRuns.get(0).contains("triage snapshot"));
+        assertTrue(triageRuns.get(1).contains("triage replay") && triageRuns.get(1).contains("--policy .aiv/triage-policy.yaml"));
+        assertTrue(triageRuns.get(2).contains("triage apply"));
+    }
+
+    @Test
+    void shippedOssMaintainerPolicyReplaysWithoutSideEffects(@TempDir Path dir) throws Exception {
+        Path policy = Path.of("..", "presets", "triage", "oss-maintainer.yaml");
+        Path input = write(dir.resolve("snapshot.json"), snapshot(List.of(
+                pr(1, Map.of()), pr(2, Map.of("open_prs", 9)), pr(3, Map.of("required_failed", 2)))));
+        Path json = dir.resolve("triage-result.json");
+        Path md = dir.resolve("triage-result.md");
+        assertEquals(0, Main.run(command(input, policy, json, md)));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = (Map<String, Object>) JsonLite.parse(Files.readString(json));
+        assertEquals(List.of(), result.get("side_effects"));
+        @SuppressWarnings("unchecked")
+        List<Object> decisions = (List<Object>) result.get("decisions");
+        assertEquals(3, decisions.size());
+        assertTrue(Files.readString(md).contains("PR #2"));
     }
 
     @SuppressWarnings("unchecked")
@@ -9287,12 +9603,51 @@ class TriageCommandTest {
                 case "linked", "accepted" -> issue.put(e.getKey(), e.getValue());
                 case "definition_touched" -> ci.put(e.getKey(), e.getValue());
                 case "changed", "lines_changed" -> files.put(e.getKey(), e.getValue());
-                case "draft", "labels" -> pr.put(e.getKey(), e.getValue());
+                case "draft", "labels", "created_at" -> pr.put(e.getKey(), e.getValue());
+                case "login" -> author.put("login", e.getValue());
                 case "remove" -> ((List<?>) e.getValue()).forEach(k -> pr.remove(String.valueOf(k)));
                 default -> throw new IllegalArgumentException("test change key " + e.getKey());
             }
         }
         return pr;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> observedChecks(Map<String, Object> pr, Map<String, Object> observed) {
+        Map<String, Object> checks = (Map<String, Object>) pr.get("checks");
+        checks.remove("required_failed");
+        checks.remove("required_missing");
+        checks.putAll(observed);
+        return pr;
+    }
+
+    @Test
+    void observedCheckCountsAreWordedAsObservedNotRequired(@TempDir Path dir) throws Exception {
+        Map<String, Object> failing = observedChecks(pr(30, Map.of()), Map.of("observed_failed", 1, "observed_pending", 0));
+        Map<String, Object> clean = observedChecks(pr(31, Map.of()), Map.of("observed_failed", 0, "observed_pending", 0));
+        Map<String, Object> unknownPending = observedChecks(pr(32, Map.of()), Map.of("observed_failed", 0));
+        Path input = write(dir.resolve("observed.json"), snapshot(List.of(failing, clean, unknownPending)));
+        Path policy = write(dir.resolve("policy.yaml"), policy(allRules()));
+        Path json = dir.resolve("out.json");
+        Path md = dir.resolve("out.md");
+        assertEquals(0, Main.run(command(input, policy, json, md)));
+        @SuppressWarnings("unchecked")
+        List<Object> decisions = (List<Object>) ((Map<String, Object>) JsonLite.parse(Files.readString(json))).get("decisions");
+        assertAction(decisions, 30, "draft-pr", "draft-required-ci-failure");
+        assertAction(decisions, 31, "mark-ready", "ready-for-maintainer-review");
+        assertNoActions(decisions, 32);
+        String result = Files.readString(json);
+        assertTrue(result.contains("checks.observed_failed"), result);
+        assertTrue(result.contains("branch protection was not read"), result);
+        assertTrue(Files.readString(md).contains("checks.observed_pending"));
+        assertFalse(result.contains("checks.required_failed"), result);
+
+        Map<String, Object> mixed = observedChecks(pr(33, Map.of()), Map.of("observed_failed", 0, "required_missing", 0));
+        Path mixedInput = write(dir.resolve("mixed.json"), snapshot(List.of(mixed)));
+        assertEquals(2, Main.run(command(mixedInput, policy, dir.resolve("m.json"), dir.resolve("m.md"))));
+        Map<String, Object> mixedFailed = observedChecks(pr(34, Map.of()), Map.of("observed_pending", 0, "required_failed", 0));
+        Path mixedFailedInput = write(dir.resolve("mixed2.json"), snapshot(List.of(mixedFailed)));
+        assertEquals(2, Main.run(command(mixedFailedInput, policy, dir.resolve("m2.json"), dir.resolve("m2.md"))));
     }
 
     @Test
@@ -9345,8 +9700,8 @@ class TriageCommandTest {
         assertEquals(2, Main.run(command(input, listPolicy, json, md)));
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
                 "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of(pr(1, Map.of()), pr(1, Map.of())))));
-        assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
-                "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of())));
+        assertEquals(0, TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
+                "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of())).pullRequests().size());
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
                 "repository", "x", "captured_at", "2026-10-24T00:00:00Z", "pull_requests", List.of("not-map"))));
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Snapshot.parse(Map.of("schema_version", TriageCommand.SNAPSHOT_SCHEMA,
@@ -9416,12 +9771,56 @@ class TriageCommandTest {
         assertThrows(IllegalArgumentException.class, () -> TriageCommand.Args.parse(new String[]{"replay", "--input", "x", "--policy", "y",
                 "--output-json", "z", "--output-markdown", "m", "--as-of", "a", "--as-of", "b"}));
     }
+
+    @Test
+    void burstHoldUsesSnapshotTimestampsAndSkipsIncompleteCreatedAt(@TempDir Path dir) throws Exception {
+        Map<String, Object> first = pr(40, Map.of("created_at", "2026-10-23T00:00:00Z"));
+        Map<String, Object> second = pr(41, Map.of("created_at", "2026-10-23T02:00:00Z"));
+        Map<String, Object> other = pr(42, Map.of("login", "someone-else", "created_at", "2026-10-23T02:00:00Z"));
+        Map<String, Object> later = pr(43, Map.of("created_at", "2026-10-25T00:00:00Z"));
+        Path input = write(dir.resolve("burst.json"), snapshot(List.of(first, second, other, later)));
+        String yaml = policy(List.of("hold-author-burst")).replace("behind_base_commits: 100",
+                "behind_base_commits: 100\n  max_recent_prs: 1\n  recent_prs_hours: 24");
+        Path policy = write(dir.resolve("burst.yaml"), yaml);
+        Path json = dir.resolve("burst-out.json");
+        Path md = dir.resolve("burst.md");
+        assertEquals(0, Main.run(command(input, policy, json, md)));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = (Map<String, Object>) JsonLite.parse(Files.readString(json));
+        @SuppressWarnings("unchecked")
+        List<Object> decisions = (List<Object>) result.get("decisions");
+        assertNoActions(decisions, 40);
+        assertAction(decisions, 41, "hold-author-burst", "hold-author-burst");
+        assertNoActions(decisions, 42);
+        assertNoActions(decisions, 43);
+        assertTrue(Files.readString(md).contains("author.recent_prs"));
+
+        Map<String, Object> incomplete = pr(45, Map.of());
+        incomplete.remove("created_at");
+        Map<String, Object> sibling = pr(46, Map.of());
+        Path incompleteInput = write(dir.resolve("incomplete.json"), snapshot(List.of(incomplete, sibling)));
+        assertEquals(0, Main.run(command(incompleteInput, policy, dir.resolve("incomplete-out.json"), dir.resolve("incomplete.md"))));
+        assertTrue(Files.readString(dir.resolve("incomplete.md")).contains("author.recent_prs"));
+
+        Map<String, Object> thresholds = new LinkedHashMap<>();
+        thresholds.put("external_associations", List.of("NONE"));
+        thresholds.put("newcomer_prior_merged_prs", 0);
+        thresholds.put("newcomer_large_change_lines", 1);
+        thresholds.put("max_open_prs", 1);
+        thresholds.put("max_failing_open_prs", 1);
+        thresholds.put("stale_draft_days", 1);
+        thresholds.put("behind_base_commits", 1);
+        thresholds.put("max_recent_prs", 0);
+        assertThrows(IllegalArgumentException.class, () -> TriageCommand.Policy.parse(Map.of(
+                "schema_version", TriageCommand.POLICY_SCHEMA, "name", "x", "thresholds", thresholds,
+                "rules", List.of(Map.of("id", "hold-author-burst", "enabled", false)))));
+    }
 }
 ```
 
 ### `presets/triage/oss-maintainer.yaml`
 
-Component K: portable starter triage policy. 25 lines, sha256 `79c954ebbeb09071`.
+Component K: portable starter triage policy. 29 lines, sha256 `057aa1c611f7ff5a`.
 
 ```yaml
 # AIV Triage starter policy. Replay it against saved PR history before a project ever enables live actions.
@@ -9439,6 +9838,8 @@ thresholds:
   max_failing_open_prs: 3
   stale_draft_days: 7
   behind_base_commits: 100
+  max_recent_prs: 8
+  recent_prs_hours: 24
 rules:
   - { id: close-author-quality-violations, enabled: true }
   - { id: hold-open-pr-limit, enabled: true }
@@ -9449,6 +9850,8 @@ rules:
   - { id: hold-external-ci-definition-change, enabled: true }
   - { id: hold-large-newcomer-without-accepted-issue, enabled: true }
   - { id: ready-for-maintainer-review, enabled: true }
+  # Off until replay on this repository shows the burst hold agrees with maintainer outcomes.
+  - { id: hold-author-burst, enabled: false }
 ```
 
 ### `demos/triage/airflow-like-snapshot.json`
@@ -9515,7 +9918,7 @@ Component K: offline triage replay demonstration snapshot. 55 lines, sha256 `38f
 
 ### `docs/TRIAGE-PRODUCT.md`
 
-Component K: triage product contract. 179 lines, sha256 `a1ab8f5c6968cf40`.
+Component K: triage product contract. 200 lines, sha256 `779aa62ae52cb0d3`.
 
 ````markdown
 # AIV Triage: product contract
@@ -9561,11 +9964,18 @@ explicit GitHub permissions, human approval and replay precision evidence.
 ## CLI
 
 ```text
+aiv triage snapshot --repo <owner/name> --output <snapshot.json>
 aiv triage replay --input <snapshot.json> --policy <policy.yaml> \
   --output-json <result.json> --output-markdown <result.md> [--as-of <RFC-3339>]
+aiv triage readiness --input <aiv-report.json> --output-json <readiness.json>
+aiv triage apply --input <aiv-triage-result.json> --repo <owner/name> --approve-labels
 ```
 
-It accepts no gate-run or publication option. Any unknown option, missing required argument, duplicate
+To run this on a schedule, copy `presets/triage/aiv-triage-schedule.yml` into `.github/workflows/`. It proposes only, unless the repository variable `AIV_TRIAGE_APPLY_LABELS` is `true`.
+
+Replay accepts no gate-run or publication option. Snapshot is read-only GitHub capture and never applies
+an action. Readiness writes a local label set from a gate report. Apply requires `--approve-labels` and
+applies only label proposals. Close and draft proposals are skipped. Any unknown option, missing required argument, duplicate
 argument, unsupported subcommand or invalid input returns exit code 2. A successful replay returns 0 even
 when it proposes a draft or close action, because it never changes a PR.
 
@@ -9604,7 +10014,18 @@ when it proposes a draft or close action, because it never changes a PR.
 ```
 
 Only these fields are supported in the MVP. `files` values are pre-captured metadata, not a fresh Git
-calculation. Snapshot generation is deliberately out of scope for the offline command.
+calculation.
+
+`checks` takes one of two forms. `required_failed` / `required_missing` are for a source that knows the required
+status checks (branch protection or rulesets). `aiv triage snapshot` does not read branch protection, so it writes
+`observed_failed` / `observed_pending`: every check run seen on the head commit, including optional ones. The
+`draft-required-ci-failure` rule accepts either form, and its proposal says when the counts were observed rather than
+required. A snapshot may not mix the two forms in one PR. When the head commit has a full page of 100 or more check
+runs, the snapshot omits a zero count because more runs may exist.
+
+`author.open_prs` and `author.failing_open_prs` must be repository-wide. `aiv triage snapshot` writes them only for
+`--state open` when the capture holds every open PR (fewer than `--limit`). A capture cut off at `--limit` omits them,
+so `hold-open-pr-limit` and `close-author-quality-violations` are skipped rather than evaluated on a subset. Snapshot generation is deliberately out of scope for the offline command.
 
 ## Policy schema: `aiv-triage-policy/1`
 
@@ -9664,6 +10085,9 @@ The evaluator processes each PR in this order. A terminal proposal suppresses lo
 | 7 | `hold-external-ci-definition-change` | external author changed CI definition | `require-maintainer-ci-approval` |
 | 8 | `hold-large-newcomer-without-accepted-issue` | newcomer, large change, no accepted issue | `require-maintainer-permission` |
 | 9 | `ready-for-maintainer-review` | external author and every readiness fact is supplied and clear | `mark-ready` |
+| 2 | `hold-author-burst` | external author, recent PR count above the burst window | `hold-author-burst` |
+
+`hold-author-burst` runs after the open-PR hold. The starter policy disables it until replay on that repository agrees with later maintainer outcomes. A burst hold is a queue fact. It is not an authorship verdict.
 
 An action is only a proposal. The Markdown output tells a maintainer what would happen but never sends it
 anywhere.
@@ -9701,7 +10125,7 @@ starting threshold is 95% precision for draft/close automation and 99% for any i
 
 ### `docs/TRIAGE-REPLAY.md`
 
-Component K: triage replay guide. 112 lines, sha256 `dbb3ca66331571f2`.
+Component K: triage replay guide. 146 lines, sha256 `79352f0ef73b7c5a`.
 
 ````markdown
 # Triage replay
@@ -9711,8 +10135,9 @@ before a repository enables automation:
 
 > What would this policy have proposed for our saved PR history, and why?
 
-It does not call GitHub, use a model, read environment variables, comment, label, draft, close, assign,
-or rerun CI. Every result says `mode: dry-run` and `side_effects: []`.
+Replay does not call GitHub, use a model, read environment variables, comment, label, draft, close, assign,
+or rerun CI. Every replay result says `mode: dry-run` and `side_effects: []`. Capture is a separate
+read-only command, `aiv triage snapshot`, that writes the snapshot file replay consumes.
 
 For the product model, evidence and non-goals, see [TRIAGE-PRODUCT.md](TRIAGE-PRODUCT.md).
 
@@ -9727,7 +10152,7 @@ mvn -q -pl aiv-cli -am package
 Replay the included demonstration snapshot using the starter policy:
 
 ```bash
-java -jar aiv-cli/target/aiv-cli-1.0.4.jar triage replay \
+java -jar aiv-cli/target/aiv-cli-3.0.4.jar triage replay \
   --input demos/triage/airflow-like-snapshot.json \
   --policy presets/triage/oss-maintainer.yaml \
   --output-json triage-result.json \
@@ -9743,11 +10168,24 @@ The demonstration proposes three different outcomes:
 ## Command contract
 
 ```text
+aiv triage snapshot --repo <owner/name> --output <snapshot.json> \
+  [--token-env GITHUB_TOKEN] [--api-base <url>] [--state open|closed|all] \
+  [--limit N] [--as-of <RFC-3339>] [--accepted-label <name>]
+
 aiv triage replay --input <snapshot.json> --policy <policy.yaml> \
   --output-json <result.json> --output-markdown <result.md> [--as-of <RFC-3339>]
+
+aiv triage readiness --input <aiv-report.json> --output-json <readiness.json>
+
+aiv triage apply --input <aiv-triage-result.json> --repo <owner/name> \
+  --approve-labels [--token-env GITHUB_TOKEN] [--api-base <url>]
 ```
 
-All four file options are required. `--as-of` replaces the snapshot capture time for deterministic stale
+`readiness` is local. It maps gate findings to `aiv:review-ready`, `aiv:needs-intent`, `aiv:needs-tests`, `aiv:needs-issue`, or `aiv:needs-fix`. A report with no findings that says `fully_checked: false` gets `aiv:review-ready-with-gaps` instead of `aiv:review-ready`: something AIV could not verify (an unverified file, a missing external tool, an unreachable registry) still needs a human. The readiness JSON copies `fully_checked` and the report's `not_checked` list.
+
+`apply` requires `--approve-labels` and writes only label actions. It skips close, draft, rebase, and hold proposals.
+
+Replay requires `--input`, `--policy`, `--output-json`, and `--output-markdown`. `--as-of` replaces the snapshot capture time for deterministic stale
 draft evaluation. The command rejects every normal gate option, including GitHub publication options.
 
 Exit code 0 means replay completed. It does not mean a PR is ready or that an action was performed. Exit
@@ -9755,8 +10193,16 @@ code 2 means the command, input schema or policy schema was invalid.
 
 ## Snapshot requirements
 
-The root schema must be `aiv-triage-snapshot/1`. Snapshot data is supplied by a separate capture step,
-not fetched during replay. The MVP understands the following data:
+The root schema must be `aiv-triage-snapshot/1`. Snapshot data is supplied by a separate capture step
+(`aiv triage snapshot`), not fetched during replay. Capture fills identity, size, observed check-run
+counts, merge conflict, commits behind base, CI-definition paths, and whether the body links an issue.
+It omits review-thread and maintainer-engagement facts (those need GraphQL) and omits `issue.accepted`
+unless `--accepted-label` is set. An unreadable issue is left unset rather than recorded as unaccepted.
+`author.prior_merged_prs` is filled from GitHub search when that call succeeds; a failed search leaves
+the fact unset so newcomer rules skip instead of guessing.
+A missing optional field is skipped, never guessed. Capture of a repository with no matching pull
+requests writes an empty `pull_requests` list; replay accepts that snapshot and proposes no actions.
+The snapshot understands the following data:
 
 | Area | Fields | Why it matters |
 |---|---|---|
@@ -9787,6 +10233,7 @@ report names the unavailable fact.
 | External PR changes CI definitions | require maintainer CI approval |
 | Newcomer change of 500+ lines without accepted issue | require maintainer permission |
 | All supplied readiness facts clear | mark ready proposal |
+| Author opened more PRs than `max_recent_prs` inside `recent_prs_hours` | hold proposal; starter policy leaves this rule disabled |
 
 Change thresholds and labels for the repository. Replay before a team enables any live workflow.
 
@@ -9804,15 +10251,26 @@ The JSON result uses `aiv-triage-result/1` and contains:
 The Markdown output is derived from the same result. It is intended for maintainer review, not as a bot
 comment.
 
+## Run on a schedule
+
+[`presets/triage/aiv-triage-schedule.yml`](../presets/triage/aiv-triage-schedule.yml) runs capture and
+replay every Monday (and on manual dispatch) with the released CLI from Maven Central:
+
+1. Copy `presets/triage/oss-maintainer.yaml` to `.aiv/triage-policy.yaml` on the default branch.
+2. Copy the workflow to `.github/workflows/aiv-triage.yml`.
+3. Read the proposals in the run's job summary, or download the `aiv-triage` artifact.
+4. Only after reviewing several runs, set the repository variable `AIV_TRIAGE_APPLY_LABELS` to `true` to
+   apply the label subset. Close, draft, rebase, and hold proposals are still never applied.
+
 ## What comes next
 
-The MVP deliberately does not capture GitHub data or execute actions. A later live integration must be a
-separate opt-in capability with:
+Replay still does not execute actions. Capture is read-only. `aiv triage apply --approve-labels` can
+apply the label subset after a human approves that file. Close and draft stay unapplied. A later live
+integration for those actions must still be a separate opt-in capability with:
 
-1. a read-only capture action that writes versioned snapshots
-2. historical replay and action-precision evidence
-3. a human approval queue for draft, close, label and status actions
-4. explicit GitHub write permissions only after a project enables them
+1. historical replay and action-precision evidence
+2. a human approval queue for draft, close, label and status actions
+3. explicit GitHub write permissions only after a project enables them
 
 This separation lets a team prove policy behaviour before it grants automation the ability to affect
 contributors.
@@ -9964,126 +10422,53 @@ raise SystemExit(1 if bad else 0)
 
 ### `docs/pipeline-aiv-copilot.md`
 
-Component all: user guide. 142 lines, sha256 `6f7776b28c38c4db`.
+Component all: user guide. 60 lines, sha256 `025bcbc3fdde8a1b`.
 
 ````markdown
-# Deterministic AIV gate followed by advisory Copilot code review
+# Deterministic AIV gate followed by advisory model review
 
-Use deterministic evidence first, then spend model and human judgement on a change that cleared the objective boundary.
+Use deterministic evidence first, then spend model/human judgement on a change that cleared the objective boundary.
 
-![AIV deployment topology](../images/aiv-deployment-map.svg)
+![AIV deployment topology](images/aiv-deployment-map.svg)
 
-**Figure 1: CI is the trust boundary.** AIV pins and freezes policy, runs objective gates, and publishes machine evidence. A successful run can trigger an advisory GitHub Copilot code review. The model never changes the AIV verdict.
+**Figure 1: CI is the trust boundary.** AIV pins/freeze policy, runs objective gates, and publishes machine evidence. A successful workflow can trigger an advisory model review. The model never changes the AIV verdict.
 
 ## Workflow
 
 ```text
 Pull request
-  -> AIV strict gate (required status check)
-       -> syntax/invariant/dependency/test/security/design/rules
+  -> AIV gate, 23 gates as configured
+       -> hard findings can fail the check
+       -> advisory findings stay on the receipt
+       -> optional labels: aiv:findings and aiv:review-<tier>
        -> JSON/SARIF/GitHub/audit evidence
-  -> decision script (.github/scripts/copilot-review/decide.js)
-       -> AIV passed on the head commit?  review label set?  no instruction edits?
-  -> Copilot code review (advisory "Comment" review)
+  -> success event
+       -> Copilot or another model review (advisory)
+       -> default: a writer applies ai-review-requested
+       -> AIV_COPILOT_MODE=auto reviews every passing pull request
   -> human merge decision
 ```
 
 ## Why this order
 
-- Deterministic defects do not need model credits or judgement. Copilot reviews run on GitHub Actions minutes and AI credits, so a PR with a merge conflict block should be fixed before anyone pays for a review.
-- Copilot then focuses on intent, logic, API existence, test value and security. `.github/skills/code-review/SKILL.md` tells it what AIV already proved so it does not repeat those findings.
+- Deterministic defects do not need model tokens or judgement.
+- A model can focus on intent, architecture, maintainability, and surprising interactions.
 - Branch protection receives a reproducible hard result.
+- Advisory findings/model comments remain visible without pretending to be objective blockers.
 
-## How a review is triggered
+## Required AIV command
 
-The design follows the safeguards the Apache Spark community asked for when it trialled an automated AI reviewer on apache/spark (dev@spark.apache.org, "[DISCUSS] Automated AI code review on new Spark PRs (trial)", October 2026): review on explicit request, a label only committers can apply, a per-PR opt-out, no review of drafts, re-review only after new commits, waiting while humans are still discussing, and never approving.
-
-| Event | What happens |
-|---|---|
-| A user with write access adds `ai-review-requested` | Request Copilot if AIV passed on the head commit |
-| Author pushes, AIV Gate completes with success, label still set | One re-review of the new head commit |
-| Draft marked ready for review, label set | Request Copilot if AIV passed |
-| `no-ai-review` label | Never requested |
-| AIV failed, pending or missing on head | Not requested; fix deterministic defects first |
-| PR edits AI review instruction files | Not requested; a maintainer reviews those by hand |
-| Copilot already reviewed this commit, or a request is pending | Not requested again |
-| Humans commented after the head commit (automatic re-review only) | Wait for the author to push |
-| Label removed | No further requests |
-
-Set repository variable `AIV_COPILOT_MODE=auto` to review every PR that passes AIV without the label. Other variables: `AIV_COPILOT_REQUEST_LABEL`, `AIV_COPILOT_OPT_OUT_LABEL`, `AIV_CHECK_NAME` (default `aiv`, the AIV job name), `AIV_REVIEW_INSTRUCTION_PATHS` (comma or newline separated).
-
-### Optional: review tiers chosen by AIV
-
-Enable the default-off `review-routing` gate and run AIV with `--label-review-tier` (Action input
-`label-review-tier: true`). AIV then labels each PR `aiv:review-<tier>` from deterministic facts:
-
-```yaml
-- id: review-routing
-  enabled: true
-  config:
-    default_tier: lite
-    tiers:                       # first match wins; every condition in a rule must hold
-      - tier: none               # no AI review at all
-        paths: [".github/workflows/**", "SECURITY.md", "**/security/**"]
-      - tier: balanced
-        min_lines_changed: 400
-      - tier: balanced
-        min_files_changed: 20
+```bash
+java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
+  --require-trusted-config --output-json aiv-report.json --output-sarif aiv-results.sarif
 ```
 
-The gate never fails. The decision script skips tier `none` (and any tier in `AIV_NO_REVIEW_TIERS`),
-and sends the request with `COPILOT_REVIEW_TOKEN_<TIER>` when that secret exists. Copilot picks the
-review effort from the requesting account, so a Lite account's token and a Balanced account's token are
-how a tier becomes an effort level. Set `AIV_COPILOT_REQUIRE_TIER=true` to wait until a tier label exists.
+## Repository workflows
 
-### Token
+- `.github/workflows/aiv.yml`: builds source, runs strict gate, records report, fails closed.
+- `.github/workflows/copilot-review.yml`: listens for successful AIV workflow completion and requests advisory Copilot review. Default `AIV_COPILOT_MODE` is `label`. `ai-review-requested` starts the review. Removing the label stops later re-reviews. `AIV_COPILOT_MODE=auto` reviews every pull request that passes AIV. A live request needs a licensed repository token. The AIV verdict does not depend on that call.
 
-Copilot review requests are attributed to the token owner. A request made with the default `GITHUB_TOKEN` (as `github-actions[bot]`) can return success and never start a review. Store a fine-grained token for a user or machine account that has Copilot code review as secret `COPILOT_REVIEW_TOKEN` with repository permissions Pull requests: read and write, Checks: read, Contents: read. That account's personal Copilot review effort setting (Lite or Balanced) decides cost for these requests. Without the secret the workflow still runs and logs a warning.
-
-### Do not combine with an automatic Copilot ruleset
-
-If a branch ruleset already has "Automatically request Copilot code review" and "Review new pushes" enabled, Copilot reviews every PR whether or not AIV passed, and this workflow would pay for a second request. Use one owner for "when does Copilot look": either this workflow (recommended, AIV first) or the ruleset.
-
-## Review instruction tampering
-
-Copilot code review reads `.github/copilot-instructions.md`, `.github/instructions/**`, `.github/skills/**`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `REVIEW.md` from the PR head branch, not the base branch. A pull request can therefore change the instructions its own reviewer follows. AIV handles this at two layers:
-
-1. **AIV rule `invariant.review-instruction-change`.** Opt-in with `review_instruction_paths` in the invariant gate config. It flags any added, modified, deleted or renamed file on those paths, including files that `exclude_paths` would otherwise hide (the Airflow preset excludes `*.md`, which would hide a root `AGENTS.md`). It is off in every shipped preset (the Airflow preset carries a commented snippet). With the invariant gate at `severity: warn` it reports as advisory; set `invariant.review-instruction-change: fail` in `rule_actions` to require a separate maintainer-only PR for instruction changes.
-2. **Workflow refusal.** The decision script refuses to request a Copilot review when the PR changes those files (and the workflow and script themselves), even if the AIV rule is not configured.
-
-The workflow runs on `pull_request_target` and `workflow_run`, which carry a write token, so it never checks out PR code. It checks out only `.github/scripts/copilot-review` from the default branch.
-
-Hidden instructions are a second, content-level risk (Pillar Security "Rules File Backdoor"). Opt in with
-`hidden_unicode: instruction_files` (or `all_files`) in the invariant gate config: AIV then flags zero-width,
-bidi control and Unicode tag characters on the added lines of those files as `invariant.hidden-unicode`.
-For broader content scanning of agent configuration files, run a dedicated scanner such as `agentcheck`
-through AIV's `external` gate, which reads its SARIF output.
-
-## When AIV blocks: the fix brief and AI-DLC
-
-Run AIV with `--output-fix-brief aiv-fix-brief.md` (Action input `output-fix-brief`) and upload the file as
-an artifact. The brief lists each blocking finding with file, line, a fixed remediation hint, and whether it
-is `mechanical` or needs `judgement`. Text quoted from the PR is fenced, stripped of invisible characters and
-labelled as data. The contributor decides what to do with it, for example:
-
-```text
-/aidlc --scope bugfix "Fix every blocking AIV finding in aiv-fix-brief.md"
-```
-
-AIV never posts or applies the brief. Contributors who use AI-DLC before opening a PR can also run AIV as an
-AI-DLC sensor (`integrations/aidlc/`), so the same checks run at AI-DLC's code-generation gate.
-
-## Apache Magpie and the review ledger
-
-- `integrations/magpie/`: three config rows make Magpie triage treat the AIV check as real CI and route AIV
-  failures to its `static-check-failure` code-fix comment instead of a rerun. Verified against Magpie's own
-  classifier.
-- `integrations/review-ledger/`: records AIV findings and AI review outcomes per PR and proposes rule
-  promotions or demotions with confidence intervals, for a maintainer to decide.
-
-## Copilot approvals
-
-Copilot can be configured to submit approving reviews that count toward merge requirements. Keep that off, or restrict it with file globs, in repositories that use this pipeline. The instructions Copilot follows come from the PR branch, and the AIV Gate should stay the required status check. Copilot's own approval assessment in its overview comment is fine to read; it does not count by itself.
+All third-party Actions are pinned to immutable commit SHAs. The model-review workflow catches permission/configuration failures as advisory warnings rather than merge blockers.
 
 ## Separation of responsibilities
 
@@ -10091,29 +10476,20 @@ Copilot can be configured to submit approving reviews that count toward merge re
 |---------|-------|
 | parse/import/package/test/security/design facts | AIV or trusted analyzer |
 | policy immutability and evidence digest | AIV CLI |
-| whether and when to ask for a model review | decision script (deterministic, unit tested) |
-| contextual judgement | Copilot or another reviewer, advisory |
-| final acceptance | maintainers and branch protection |
-
-## Files
-
-- `.github/workflows/aiv.yml`: builds the CLI, runs the strict gate, records the report, fails closed.
-- `.github/workflows/copilot-review.yml`: label, ready-for-review and AIV-completed triggers; calls the decision script.
-- `.github/scripts/copilot-review/decide.js` and `decide.test.js`: the rules and their tests (`node --test .github/scripts/copilot-review/decide.test.js`).
-- `.github/skills/code-review/SKILL.md` and `.github/copilot-instructions.md`: what Copilot should and should not comment on.
-
-All third-party Actions are pinned to immutable commit SHAs. Every API failure in the review workflow becomes a warning; it never blocks a PR.
+| contextual judgement | Copilot/other reviewer |
+| workflow ordering | GitHub Actions/orchestrator |
+| final acceptance | maintainers/branch protection |
 
 ## What to measure
 
-Track Copilot comments acted on, comments dismissed as wrong, reviews skipped because AIV failed first, and reviewer time spent on basic facts. Do not claim a savings percentage without a measured labeled cohort.
+Track findings acted on, false-positive labels, review time spent on basic facts, and model comments that found non-deterministic issues. Do not claim a savings percentage without a measured labeled cohort.
 
 **Author:** Viquar Khan
 ````
 
 ### `docs/AI-integration/MAGPIE-AND-AIV-TOGETHER.md`
 
-Component all: how Magpie and AIV complement each other. 185 lines, sha256 `fd6a459cfaf2b622`.
+Component all: how Magpie and AIV complement each other. 220 lines, sha256 `45ddeaeb1d28d1d1`.
 
 ````markdown
 # Apache Magpie and AIV: how they fit together
@@ -10139,6 +10515,41 @@ Foundation project; AIV is not, and nothing here implies endorsement by either.
 | Output | Pass or block, a JSON/SARIF receipt, optional labels and comments | Proposals: comments, labels, drafts, review drafts, closures, each confirmed by a maintainer |
 | Decides | Objective facts about the added lines: merge conflict blocks, parse errors, edit tool artifacts, placeholders, unapproved gitlinks, hidden Unicode, policy file changes | What a maintainer should do next with each PR or issue, and the wording of what gets said |
 | Never does | Call a model, judge intent or authorship | Merge, approve without a person, block a PR by itself |
+
+### 1.1 Four layers, one owner each
+
+| Layer | When it runs | What it reads | Owner | Can it stop a merge? |
+|---|---|---|---|---|
+| Agent action | In an agent session, before the agent runs a `git` or `gh` command | The command about to run | Magpie `agent-guard` (a deterministic pre-tool hook) and `vetted-ops` (fixed-shape GitHub operations) | No. It stops the agent's action, not the PR |
+| Change content | Pre-commit, `aiv verify` from an agent, and CI on every PR head | The diff bytes, checked against policy frozen from the protected base branch | AIV | Yes, when the AIV check is required in branch protection |
+| Triage and review judgement | On demand, in a maintainer's agent session | PR state, CI results (including AIV), threads, contributor history | Magpie skills with a model | No. Every output is a proposal a maintainer confirms |
+| Merge decision | Last | All of the above | Maintainers, through branch protection | Yes |
+
+Magpie guards what an agent does. AIV checks what a change contains. Magpie then helps a person decide what to do about it. No layer is covered twice by a blocking check.
+
+### 1.2 Why they do not conflict
+
+- **Different inputs.** The agent guard reads commands, AIV reads diffs, and Magpie triage reads PR state. None of them re-checks another's input.
+- **Data flows one way.** Magpie reads the AIV check as real CI (section 4.1). AIV never reads Magpie output, so a model verdict cannot change an AIV verdict.
+- **Different outputs.** AIV writes one check, a JSON/SARIF receipt, and only the labels named in its own policy (default `aiv:` prefix). Magpie writes proposals that a maintainer posts.
+- **Commit trailers agree.** Magpie's `commit-trailer` rule is about attribution in commit messages. AIV's `invariant.ai-provenance` only flags trailers pasted into source files and explicitly allows disclosure in commit messages.
+- **No rerun loops.** AIV is deterministic, so the Magpie config routes an AIV failure to a code-fix comment instead of a rerun.
+- **Neither merges.** Branch protection and a maintainer do.
+
+### 1.3 Why a gate, and not only a GitHub workflow
+
+A GitHub workflow is where AIV runs. It is not a substitute for it. A workflow that runs linters and tests leaves these gaps:
+
+| Need | Plain workflow | AIV |
+|---|---|---|
+| Policy a PR cannot weaken | GitHub runs the PR's own copy of the workflow and linter config, so the PR can relax them | Policy is read from the protected base ref and frozen; an edit to `.aiv/` on the PR is reported as `[CONFIG-CHANGE]` and not used |
+| Report only what the PR added | Many linters report on whole files, so legacy code fails new PRs unless a baseline is kept | Gates read the added lines of the diff |
+| Edit-tool and paste defects | Not a linter category | Conflict markers, elision comments, SEARCH/REPLACE blocks, placeholders, assertion-free tests, unresolved imports, hidden Unicode, unapproved submodule pointers, edits to agent instruction files |
+| One reviewable receipt | Logs per tool | One JSON/SARIF report with per-gate findings, policy and evidence digests, and a list of what was not checked |
+| Same answer everywhere | The CI result only | The same jar gives the same result in pre-commit, in CI, and to an agent through `aiv verify` |
+| No model in the verdict | Depends on the steps added | Always; no model and no network in gate evaluation |
+
+Why not Magpie alone: it has no merge-blocking check, and its review outputs come from a model, so they can differ between runs. Why not a model reviewer such as Copilot alone: its comments are advisory and not reproducible, so they cannot sit in branch protection. Each of these is useful after AIV, not instead of it.
 
 ## 2. Why the order is AIV first, Magpie second
 
@@ -10288,7 +10699,7 @@ evidence (`PRINCIPLES.md` section 8).
 | Claim | Status |
 |---|---|
 | Magpie's classifier routes an AIV failure to a code-fix comment and counts a green AIV as real CI | verified by `integrations/magpie/test_magpie_with_aiv.py` against Magpie `ccb53a3` |
-| AIV blocks conflict blocks, unapproved gitlinks and the configured artifact classes on the Airflow fixtures and structural suites | verified by the AIV benchmark (35/35 fixtures, 2/2 structural, Airflow #59957) |
+| AIV blocks conflict blocks, unapproved gitlinks and the configured artifact classes on the Airflow fixtures and structural suites | verified by the AIV benchmark (35/35 expected blocks and 0/15 false positives on the 50-case fixture suite, re-run with `aiv-cli 3.0.3` on 2026-12-22; 2/2 structural; Airflow #59957) |
 | The combination reduces maintainer time per PR | not measured; record it with the ledger and Magpie's session summaries before claiming it |
 | Magpie end to end on a live repository with AIV configured | not run |
 
@@ -10305,7 +10716,7 @@ See also: `integrations/magpie/README.md`, `docs/pipeline-aiv-copilot.md`,
 
 ### `scripts/generate-ai-review-source-appendix.py`
 
-Component all: this generator. 305 lines, sha256 `7873377c153b7a82`.
+Component all: this generator. 305 lines, sha256 `fd8d938a319758b3`.
 
 ```python
 #!/usr/bin/env python3
@@ -10451,7 +10862,7 @@ EXCERPTS = [
             "pass excluded files to gates (inserted right after `filteredDiff` is built)",
             r"List<ChangedFile> excluded = diff\.getChangedFiles", r"Map\.of\(AIVContext\.EXCLUDED_CHANGED_FILES"),
     Excerpt("C", "aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java",
-            "review-routing and change-policy are default-off", r"DEFAULT_OFF_GATES =", r'"change-policy"\);'),
+            "review-routing and change-policy are default-off", r"DEFAULT_OFF_GATES =", r'\);\s*$'),
     Excerpt("J", "aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java",
             "rule actions honour gate-rated advisory rules inside a blocking result",
             r"for \(Finding finding : raw\.getFindings\(\)\) \{", r"String action = config\.getRuleAction"),
@@ -10516,12 +10927,12 @@ EXCERPTS = [
             start_offset=-1, end_inclusive=False, end_offset=-1),
     Excerpt("D", "aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java",
             "CLI end-to-end tier label test against a fake GitHub API",
-            r"void reviewRoutingGateTierIsPublishedAsALabel", r"void aiSlopLabelAndCommentPublishAgainstGithubApi",
+            r"void reviewRoutingGateTierIsPublishedAsALabel", r"void deterministicFindingsLabelAndCommentPublishAgainstGithubApi",
             start_offset=-1, end_inclusive=False, end_offset=-1),
     Excerpt("D, E", "action.yml", "new inputs", r"^  label-review-tier:", r"^    default: ''"),
-    Excerpt("D, E", "action.yml", "new run-step flags", r'inputs\.label-review-tier \}\}" = "true"', r"^        fi$",
+    Excerpt("D, E", "action.yml", "new run-step flags", r'"\$IN_LABEL_REVIEW_TIER" = "true"', r"^        fi$",
             end_offset=0),
-    Excerpt("D, E", "action.yml", "fix brief flag", r'BRIEF_OUT="\$\{\{ inputs\.output-fix-brief \}\}"', r"^        fi$"),
+    Excerpt("D, E", "action.yml", "fix brief flag", r'BRIEF_OUT="\$IN_FIX_BRIEF"', r"^        fi$"),
     Excerpt("A, B", "presets/airflow/config.yaml", "commented opt-in snippet (presets stay off by default)",
             r"# Optional, off by default", r"# hidden_unicode:"),
 ]
@@ -10695,14 +11106,15 @@ Component A: pass excluded files to gates (inserted right after `filteredDiff` i
                 Map.of(AIVContext.EXCLUDED_CHANGED_FILES, excluded));
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 318 to 320
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 318 to 321
 
 Component C: review-routing and change-policy are default-off.
 
 ```java
     private static final java.util.Set<String> DEFAULT_OFF_GATES =
             java.util.Set.of("doc-integrity", "security", "license-header", "pr-metadata", "external", "rules", "jev",
-                    "review-routing", "change-policy");
+                    "review-routing", "change-policy", "deadcode", "build-smell", "tangled-change",
+                    "review-effort", "change-category");
 ```
 
 ### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 194 to 196
@@ -10794,7 +11206,7 @@ Component J: GateResult test.
 
 ```
 
-### `pom.xml` lines 68 to 68
+### `pom.xml` lines 70 to 70
 
 Component J: register the change-policy module.
 
@@ -10802,7 +11214,7 @@ Component J: register the change-policy module.
         <module>aiv-plugin-change-policy</module>
 ```
 
-### `pom.xml` lines 170 to 174
+### `pom.xml` lines 177 to 181
 
 Component J: change-policy dependency management entry.
 
@@ -10825,7 +11237,7 @@ Component J: CLI depends on the change-policy gate.
         </dependency>
 ```
 
-### `action.yml` lines 140 to 143
+### `action.yml` lines 206 to 211
 
 Component J: PR metadata for the change-policy gate.
 
@@ -10833,6 +11245,8 @@ Component J: PR metadata for the change-policy gate.
         # Read only by the opt-in change-policy gate.
         AIV_PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
         AIV_PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        # Read by pr-metadata to skip description checks for bot authors.
+        AIV_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         AIV_PR_DRAFT: ${{ github.event.pull_request.draft }}
 ```
 
@@ -10855,7 +11269,7 @@ Component A: existing exclude-paths test now also asserts the excluded file reac
                                 "expected_excluded_paths", "[src/generated/Foo.java]"
 ```
 
-### `pom.xml` lines 67 to 67
+### `pom.xml` lines 69 to 69
 
 Component C: register the module.
 
@@ -10863,7 +11277,7 @@ Component C: register the module.
         <module>aiv-plugin-review-routing</module>
 ```
 
-### `pom.xml` lines 165 to 169
+### `pom.xml` lines 172 to 176
 
 Component C: dependency management entry.
 
@@ -10893,7 +11307,7 @@ Component D: label creation takes description and color; addLabel, removeLabel, 
 ```java
     private static void ensureLabelExists(String owner, String name, String label, String token,
             Function<String, String> env) throws IOException, InterruptedException {
-        ensureLabelExists(owner, name, label, "AIV found advisory AI-slop signals (non-blocking)", "FBCA04", token, env);
+        ensureLabelExists(owner, name, label, "AIV found advisory findings (non-blocking)", "FBCA04", token, env);
     }
 
     static void ensureLabelExists(String owner, String name, String label, String description, String color,
@@ -10979,7 +11393,7 @@ Component D, E: import.
 import io.github.vaquarkhan.aiv.adapter.github.GithubReviewTierLabelPublisher;
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 131 to 133
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 135 to 137
 
 Component D, E: new option variables.
 
@@ -10989,7 +11403,7 @@ Component D, E: new option variables.
         Path fixBriefPath = null;
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 180 to 186
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 186 to 192
 
 Component D, E: argument parsing (inserted before the --warnings-exit-code branch).
 
@@ -11003,7 +11417,7 @@ Component D, E: argument parsing (inserted before the --warnings-exit-code branc
                 fixBriefPath = Paths.get(gateArgs[++i]).toAbsolutePath();
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 321 to 333
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 332 to 344
 
 Component D, E: publication (after the SARIF writer, around the existing GitHub checks call).
 
@@ -11023,7 +11437,7 @@ Component D, E: publication (after the SARIF writer, around the existing GitHub 
                     }
 ```
 
-### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 684 to 716
+### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 720 to 752
 
 Component D, E: CLI tests for both flags.
 
@@ -11063,7 +11477,7 @@ Component D, E: CLI tests for both flags.
 
 ```
 
-### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 390 to 458
+### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 408 to 476
 
 Component D: CLI end-to-end tier label test against a fake GitHub API.
 
@@ -11139,7 +11553,7 @@ Component D: CLI end-to-end tier label test against a fake GitHub API.
 
 ```
 
-### `action.yml` lines 69 to 76
+### `action.yml` lines 96 to 103
 
 Component D, E: new inputs.
 
@@ -11154,22 +11568,22 @@ Component D, E: new inputs.
     default: ''
 ```
 
-### `action.yml` lines 167 to 169
+### `action.yml` lines 268 to 270
 
 Component D, E: new run-step flags.
 
 ```yaml
-        if [ "${{ inputs.label-review-tier }}" = "true" ] && [ "${{ github.event_name }}" = "pull_request" ]; then
+        if [ "$IN_LABEL_REVIEW_TIER" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
           EXTRA+=(--label-review-tier)
         fi
 ```
 
-### `action.yml` lines 170 to 174
+### `action.yml` lines 271 to 275
 
 Component D, E: fix brief flag.
 
 ```yaml
-        BRIEF_OUT="${{ inputs.output-fix-brief }}"
+        BRIEF_OUT="$IN_FIX_BRIEF"
         if [ -n "$BRIEF_OUT" ]; then
           [[ "$BRIEF_OUT" = /* ]] || BRIEF_OUT="$WORKSPACE/$BRIEF_OUT"
           EXTRA+=(--output-fix-brief "$BRIEF_OUT")
