@@ -98,7 +98,7 @@ The separate **15,575** Airflow count is a metadata census with no patch bytes, 
   <a class="aiv-card hot" href="gates/index.html"><span class="step">Gates</span><h3>All 23 gates</h3><p>What each gate checks, and a config you can copy.</p></a>
   <a class="aiv-card" href="DEMOS/"><span class="step">Demos</span><h3>Airflow and Iceberg</h3><p>Ready configs and a sample run.</p></a>
   <a class="aiv-card" href="ARCHITECTURE/"><span class="step">Design</span><h3>Architecture</h3><p>One engine, the delivery surfaces, and how policy is pinned.</p></a>
-  <a class="aiv-card" href="benchmark/index.html"><span class="step">Measured</span><h3>2,098-file run</h3><p>Every stored patch file scored by AIV.</p></a>
+  <a class="aiv-card" href="benchmark/index.html"><span class="step">Measured</span><h3>Benchmarks</h3><p>Iceberg 1-year, Airflow 6-month, 2,098-file corpus, and Bench Lab.</p></a>
   <a class="aiv-card" href="airflow-benchmark/index.html"><span class="step">Story</span><h3>Walkthrough</h3><p>Problem, dataset, method, catches, and proof.</p></a>
   <a class="aiv-card" href="slides/index.html"><span class="step">Slides</span><h3>Presentation deck</h3><p>The earlier 18-gate deck, plus the addendum for the five later gates.</p></a>
   <a class="aiv-card" href="guide/index.html"><span class="step">Docs</span><h3>All documentation</h3><p>Gates, config, deployment, and architecture.</p></a>
