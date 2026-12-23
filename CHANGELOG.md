@@ -2,6 +2,12 @@
 
 All notable changes to **AIV Integrity Gate** are documented here. Version numbers follow the Maven reactor (`aiv-gate` parent POM).
 
+## Unreleased
+
+### User-facing
+
+- **Findings comment ([#75](https://github.com/vaquarkhan/aiv-integrity-gate/issues/75)):** `comment-deterministic-findings` now updates AIV's existing comment instead of posting a new one on every run, and removes it when the findings clear. Earlier releases could not read the comment id from real GitHub responses. The publisher now reads every page of comments and deletes duplicate AIV comments left by earlier runs. A malformed comments response fails the publish step instead of posting another comment.
+
 ## 3.0.4
 
 ### User-facing
