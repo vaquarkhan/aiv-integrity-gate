@@ -201,11 +201,13 @@ class GithubPrDeterministicFindingsPublisherTest {
             GithubPrDeterministicFindingsPublisher.publish(new AIVResult(true, List.of()), null, null, env);
             assertEquals(1, calls.size());
 
-            // 5) marker present but malformed listing without an id -> treated as absent
+            // 5) malformed listing -> fail instead of posting a duplicate; marker comment without an id -> absent
             listing[0] = "[" + GithubPrDeterministicFindingsPublisher.MARKER + "]";
             calls.clear();
-            GithubPrDeterministicFindingsPublisher.publish(sample(), null, null, env);
-            assertTrue(calls.get(1).startsWith("POST"));
+            IOException bad = assertThrows(IOException.class,
+                    () -> GithubPrDeterministicFindingsPublisher.publish(sample(), null, null, env));
+            assertTrue(bad.getMessage().startsWith("GitHub issue comments response is not valid JSON"), bad.getMessage());
+            assertEquals(1, calls.size());
             listing[0] = "[{\"body\":\"" + GithubPrDeterministicFindingsPublisher.MARKER + "\"}]";
             calls.clear();
             GithubPrDeterministicFindingsPublisher.publish(sample(), null, null, env);
@@ -217,6 +219,105 @@ class GithubPrDeterministicFindingsPublisherTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    /** One issue comment in the shape GitHub returns: id, then a user object with URL templates, then body. */
+    private static String githubComment(long id, long userId, String body) {
+        return "{\"url\":\"https://api.github.com/repos/o/r/issues/comments/" + id + "\","
+                + "\"html_url\":\"https://github.com/o/r/pull/12#issuecomment-" + id + "\","
+                + "\"issue_url\":\"https://api.github.com/repos/o/r/issues/12\",\"id\":" + id + ","
+                + "\"node_id\":\"IC_x\",\"user\":{\"login\":\"github-actions[bot]\",\"id\":" + userId + ","
+                + "\"following_url\":\"https://api.github.com/users/x/following{/other_user}\","
+                + "\"gists_url\":\"https://api.github.com/users/x/gists{/gist_id}\","
+                + "\"events_url\":\"https://api.github.com/users/x/events{/privacy}\",\"type\":\"Bot\"},"
+                + "\"created_at\":\"2026-12-23T00:00:00Z\",\"updated_at\":\"2026-12-23T00:00:00Z\","
+                + "\"body\":\"" + GithubPrDeterministicFindingsPublisher.escapeJson(body) + "\","
+                + "\"author_association\":\"NONE\",\"reactions\":{\"total_count\":0}}";
+    }
+
+    private static String page(List<String> comments) {
+        return "[" + String.join(",", comments) + "]";
+    }
+
+    @Test
+    void publishUsesRealCommentIdsAcrossPagesAndRemovesDuplicates() throws Exception {
+        List<String> calls = new ArrayList<>();
+        Map<String, String> pages = new java.util.HashMap<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            ex.getRequestBody().readAllBytes();
+            String query = ex.getRequestURI().getQuery() == null ? "" : ex.getRequestURI().getQuery();
+            calls.add(ex.getRequestMethod() + " " + ex.getRequestURI().getPath() + (query.isEmpty() ? "" : "?" + query));
+            int code = switch (ex.getRequestMethod()) {
+                case "GET" -> 200;
+                case "POST" -> 201;
+                case "PATCH" -> 200;
+                default -> 204;
+            };
+            String page = query.replaceAll(".*page=(\\d+)$", "$1");
+            byte[] out = ("GET".equals(ex.getRequestMethod()) ? pages.getOrDefault(page, "[]") : "{}")
+                    .getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(code, code == 204 ? -1 : out.length);
+            if (code != 204) {
+                ex.getResponseBody().write(out);
+            }
+            ex.close();
+        });
+        server.start();
+        try {
+            Function<String, String> env = envWith(Map.of("AIV_GITHUB_FINDINGS_API_BASE",
+                    "http://127.0.0.1:" + server.getAddress().getPort()));
+            String marker = GithubPrDeterministicFindingsPublisher.MARKER;
+
+            // Real GitHub shape: the marker comment's id, not the author's user id, is patched.
+            pages.put("1", page(List.of(githubComment(101, 41898282, "LGTM"),
+                    githubComment(202, 41898282, marker + "\n## AIV deterministic findings"))));
+            GithubPrDeterministicFindingsPublisher.publish(sample(), null, null, env);
+            assertEquals(List.of("GET /repos/o/r/issues/12/comments?per_page=100&page=1",
+                    "PATCH /repos/o/r/issues/comments/202"), calls);
+
+            // The marker comment is on page 2 of a long thread; a quoted marker in a human comment is ignored.
+            List<String> full = new ArrayList<>();
+            for (int i = 0; i < GithubPrDeterministicFindingsPublisher.COMMENTS_PER_PAGE; i++) {
+                full.add(githubComment(1000 + i, 7, i == 0 ? "quoting " + marker : "comment " + i));
+            }
+            pages.put("1", page(full));
+            pages.put("2", page(List.of(githubComment(303, 41898282, marker + " old"),
+                    githubComment(404, 41898282, marker + " duplicate"))));
+            calls.clear();
+            GithubPrDeterministicFindingsPublisher.publish(sample(), null, null, env);
+            assertEquals(List.of("GET /repos/o/r/issues/12/comments?per_page=100&page=1",
+                    "GET /repos/o/r/issues/12/comments?per_page=100&page=2",
+                    "PATCH /repos/o/r/issues/comments/303",
+                    "DELETE /repos/o/r/issues/comments/404"), calls);
+
+            // Findings cleared: every marker comment is removed.
+            calls.clear();
+            GithubPrDeterministicFindingsPublisher.publish(new AIVResult(true, List.of(GateResult.pass("syntax"))), null, null, env);
+            assertEquals(List.of("DELETE /repos/o/r/issues/comments/303", "DELETE /repos/o/r/issues/comments/404"),
+                    calls.subList(2, calls.size()));
+
+            // Paging stops at the cap even if every page is full.
+            for (int p = 1; p <= GithubPrDeterministicFindingsPublisher.MAX_COMMENT_PAGES + 1; p++) {
+                pages.put(String.valueOf(p), page(full));
+            }
+            calls.clear();
+            GithubPrDeterministicFindingsPublisher.publish(sample(), null, null, env);
+            assertEquals(GithubPrDeterministicFindingsPublisher.MAX_COMMENT_PAGES,
+                    calls.stream().filter(c -> c.startsWith("GET ")).count());
+            assertTrue(calls.get(calls.size() - 1).startsWith("POST /repos/o/r/issues/12/comments"), calls.toString());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void markerCommentIdsIgnoresNonObjectsAndNonNumericIds() throws Exception {
+        String marker = GithubPrDeterministicFindingsPublisher.MARKER;
+        List<Object> comments = GithubPrDeterministicFindingsPublisher.parseComments(
+                "[1, {\"id\":\"9\",\"body\":\"" + marker + "\"}, {\"id\":8,\"body\":null}, {\"id\":7,\"body\":\"" + marker + "\"}]");
+        assertEquals(List.of(7L), GithubPrDeterministicFindingsPublisher.markerCommentIds(comments));
+        assertTrue(GithubPrDeterministicFindingsPublisher.parseComments("{}").isEmpty());
     }
 
     @Test
