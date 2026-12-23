@@ -83,6 +83,16 @@ for stale in ("aiv-demo-fail.svg", "aiv-demo-pass.svg"):
         if stale in doc.read_text(encoding="utf-8"):
             errors.append(f"{doc.relative_to(ROOT)}: stale image reference {stale}")
 
+slides_page = ROOT / "docs" / "slides" / "index.html"
+if slides_page.is_file():
+    for link in re.findall(r'<a [^>]*class="thumb"[^>]*>', slides_page.read_text(encoding="utf-8")):
+        if not re.search(r'aria-label="Slide \d+: [^"]+"', link):
+            errors.append(f"docs/slides/index.html: thumbnail link without a 'Slide N: title' aria-label: {link[:80]}")
+
+pipeline_flow = ROOT / "docs" / "images" / "fig-pipeline-flow.svg"
+if pipeline_flow.is_file() and "#667085" in pipeline_flow.read_text(encoding="utf-8").lower():
+    errors.append("docs/images/fig-pipeline-flow.svg: #667085 text is below 4.5:1 contrast on #E6F4F1")
+
 if errors:
     print("Documentation validation failed:")
     for error in errors:
