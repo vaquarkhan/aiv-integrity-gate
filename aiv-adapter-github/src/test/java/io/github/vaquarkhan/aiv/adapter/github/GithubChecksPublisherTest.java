@@ -345,6 +345,30 @@ class GithubChecksPublisherTest {
         }
     }
 
+    @Test
+    void titleAndSummaryNameWhatWasNotChecked() {
+        List<Finding> unverified = new ArrayList<>();
+        for (int i = 0; i < GithubChecksPublisher.MAX_NOT_CHECKED + 1; i++) {
+            unverified.add(Finding.atLine("syntax.unverified", "f" + i + ".tsx", 1, "not verifiable"));
+        }
+        var partial = new AIVResult(true, List.of(new GateResult("syntax", true, "x", false, unverified)));
+        assertEquals("AIV passed; 21 files unverified (syntax)", GithubChecksPublisher.buildTitle(partial));
+        String summary = GithubChecksPublisher.buildSummary(partial, "1.0");
+        assertTrue(summary.startsWith("aiv-cli 1.0\n\n**Not checked:** 21 files unverified (syntax). "
+                + "A pass does not cover these.\n\n- syntax f0.tsx: not verifiable\n"), summary);
+        assertTrue(summary.contains("- ... 1 more in the JSON report\n"), summary);
+        assertTrue(!summary.contains("f20.tsx"), summary);
+
+        var clean = new AIVResult(false, List.of(GateResult.fail("invariant", "marker")));
+        assertEquals("AIV failed", GithubChecksPublisher.buildTitle(clean));
+        assertTrue(!GithubChecksPublisher.buildSummary(clean, "1.0").contains("Not checked"));
+
+        var one = new AIVResult(true, List.of(new GateResult("jev", true, "SKIPPED jev: key not set", false, List.of())));
+        String oneSummary = GithubChecksPublisher.buildSummary(one, "1.0");
+        assertTrue(oneSummary.contains("- jev: key not set\n\n"), oneSummary);
+        assertTrue(!oneSummary.contains("more in the JSON report"), oneSummary);
+    }
+
     private static Function<String, String> env(Map<String, String> map) {
         Map<String, String> m = new HashMap<>(map);
         return m::get;

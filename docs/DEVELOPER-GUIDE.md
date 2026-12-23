@@ -160,7 +160,7 @@ Expected findings (exit code 1):
 | test-adequacy | `test-adequacy.assertion-free-test` | `formats()` calls code but asserts nothing |
 | package-existence | `package-existence.unknown-package` | `ghost-tensor-utils` does not exist on PyPI (requires network; offline runs report `UNVERIFIED` instead) |
 
-Open `aiv-report.json` to see the same findings with file and line numbers. Run `java -jar aiv-cli.jar explain invariant` for the offline help of any gate.
+Open `aiv-report.json` to see the same findings with file and line numbers. If a gate skipped anything (for example an offline `package-existence` run), `fully_checked` is `false` and `not_checked` lists the gate, file, and reason. Run `java -jar aiv-cli.jar explain invariant` for the offline help of any gate.
 
 ### Step 6: fix, re-run, and see the gate clear
 
@@ -236,7 +236,7 @@ jobs:
           comment-deterministic-findings: 'true'
 ```
 
-When selected findings exist, the PR receives the `aiv:findings` label and one comment that lists each finding with its rule, location, severity and a fixed remediation hint. When the next push clears the findings, the label and the comment are removed. The comment text states that AIV reports deterministic evidence and does not determine authorship. Configure which findings qualify with `deterministic_findings_label_gates` and `deterministic_findings_label_rules`. To try AIV without blocking anyone first, add `mode: shadow` (see [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md)).
+When selected findings exist, the PR receives the `aiv:findings` label and one comment that lists each finding with its rule, location, severity and a fixed remediation hint. The comment opens with a short summary (blocked or not, the advisory count, what was not checked, and the next step) and keeps the full table in a collapsed section. When the next push clears the findings, the label and the comment are removed. The comment text states that AIV reports deterministic evidence and does not determine authorship. Configure which findings qualify with `deterministic_findings_label_gates` and `deterministic_findings_label_rules`. To try AIV without blocking anyone first, add `mode: shadow` (see [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md)).
 
 ### Step 10: run it before every commit
 

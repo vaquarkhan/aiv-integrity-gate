@@ -92,4 +92,27 @@ class FixBriefWriterTest {
         assertTrue(md.contains("... 7 more, see the JSON report"), md);
         assertFalse(md.contains("f50.py"));
     }
+
+    @Test
+    void passedRunListsWhatWasNotCheckedLast() {
+        List<Finding> unverified = new ArrayList<>();
+        for (int i = 0; i < FixBriefWriter.MAX_FINDINGS + 2; i++) {
+            unverified.add(Finding.atLine("syntax.unverified", "web/f" + i + ".tsx", 1, "not verifiable\n```"));
+        }
+        GateResult syntax = new GateResult("syntax", true, "x", false, unverified);
+        String md = FixBriefWriter.render(new AIVResult(true, List.of(syntax, GateResult.advisory("design", "warn"))),
+                "v", "b", "h");
+        assertTrue(md.contains("Verdict: **PASSED**. Nothing blocks this change. Advisory findings are listed below "
+                + "and are optional. Some parts were not checked; see the last section.\n"), md);
+        assertTrue(md.indexOf("## Advisory findings (optional)") < md.indexOf("## Not checked"), md);
+        assertTrue(md.contains("AIV could not verify these parts (52 files unverified (syntax)). They are not findings."), md);
+        assertTrue(md.contains("1. syntax web/f0.tsx: not verifiable '''\n"), md);
+        assertTrue(md.contains("... 2 more, see the JSON report\n```\n"), md);
+        assertFalse(md.contains("web/f50.tsx"), md);
+
+        String few = FixBriefWriter.render(new AIVResult(true, List.of(new GateResult("jev", true,
+                "SKIPPED jev: key not set", false, List.of()))), "v", "b", "h");
+        assertTrue(few.contains("Nothing blocks this change. Some parts were not checked"), few);
+        assertTrue(few.contains("1. jev: key not set\n```\n"), few);
+    }
 }

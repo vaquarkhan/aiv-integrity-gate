@@ -8,6 +8,13 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 - **Blocking policy (defaults & presets):** `test-adequacy` and `design` are now advisory (`severity: warn`) by default in zero-config runs and in the `agent-paste-strict` and `java-ci` presets. Only objective, near-zero-FP gates (`syntax`, `invariant`, `dependency`, `package-existence`, `security`) block by default.
 - **`test-adequacy`:** `assertion-free-test` now recognizes explicit "does-not-raise" test idioms (`does_not_raise`, `doesNotThrow`, `# must not raise` / `must not throw`, `no exception`, and waiter `.wait(` calls).
+- **Not-checked reporting ([#40](https://github.com/vaquarkhan/aiv-integrity-gate/issues/40)):** a pass no longer hides what AIV could not verify. Files a gate reports as unverified (rule ids ending `.unverified`, for example TypeScript that `node --experimental-strip-types` cannot check, or a package whose registry was unreachable) and checks a gate skipped (`SKIPPED ...` notes such as a missing external tool or an unset `jev` key, and change-policy facts that were unavailable) are listed in every output:
+  - `--output-json`: new top-level `fully_checked` (boolean) and `not_checked` (array of `gate`, `rule_id`, `file` or `null`, `reason`). Additive; `schema_version` stays `3`.
+  - `--output-sarif`: run properties `fullyChecked`, `notCheckedCount` and `notCheckedSummary`.
+  - Terminal report: a `Not checked:` line under the unchanged `Overall:` line, with up to 20 items.
+  - `--publish-github-checks`: the title reads, for example, `AIV passed; 2 files unverified (syntax)`, and the summary lists the items first.
+  - `--output-fix-brief`: a final "Not checked" section.
+- **Deterministic findings comment ([#41](https://github.com/vaquarkhan/aiv-integrity-gate/issues/41)):** the comment now opens with a short summary (blocked or not blocked, hard and advisory counts per gate, what was not checked, the next step) and puts the findings table inside a collapsed `<details>` block. The comment is still created, updated in place and deleted as before, and still says it does not determine AI authorship.
 
 False positives found by re-running every blocked Apache Airflow PR:
 

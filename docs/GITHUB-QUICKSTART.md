@@ -117,6 +117,8 @@ Add `pull-requests: write` only if needed. Then add these Action inputs:
           label-review-tier: "true"
 ```
 
+The findings comment opens with a summary: whether the change is blocked and by which gates, the advisory count, anything AIV did not check, and the next step. The full findings table is collapsed below it. A passing Check also names what was not checked in its title, so a green check never implies full coverage.
+
 ## Try it first in shadow mode
 
 To see what AIV would report before anyone depends on it, add `pull-requests: write` and set one input (Action 3.0.2 and later):

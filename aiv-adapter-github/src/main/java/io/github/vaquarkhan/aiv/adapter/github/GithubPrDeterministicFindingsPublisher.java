@@ -8,6 +8,7 @@ package io.github.vaquarkhan.aiv.adapter.github;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.NotChecked;
 
 import java.io.IOException;
 import java.net.URI;
@@ -40,6 +41,7 @@ public final class GithubPrDeterministicFindingsPublisher {
     /** Override base URL for tests, GitHub Enterprise, or an API proxy. */
     public static final String API_BASE_PROPERTY = "aiv.github.findings.api.base";
     private static final int MAX_FINDINGS = 40;
+    static final int MAX_NOT_CHECKED = 20;
     private static final Pattern COMMENT_ID = Pattern.compile("\\\"id\\\"\\s*:\\s*(\\d+)");
 
     private GithubPrDeterministicFindingsPublisher() {
@@ -111,7 +113,7 @@ public final class GithubPrDeterministicFindingsPublisher {
             }
             return;
         }
-        String body = render(selected, result.getNotices());
+        String body = render(selected, result.getNotices(), NotChecked.of(result));
         if (existing == null) {
             createComment(client, base, owner, name, prNumber, body, token);
         } else {
@@ -125,7 +127,12 @@ public final class GithubPrDeterministicFindingsPublisher {
      * {@code aiv audit verify --expect-head} can be checked against.
      */
     public static String render(List<SelectedFinding> selected, List<String> notices) {
-        String body = render(selected);
+        return render(selected, notices, List.of());
+    }
+
+    /** Rendering with the audit anchor and the parts of the change the run did not check. */
+    public static String render(List<SelectedFinding> selected, List<String> notices, List<NotChecked.Item> notChecked) {
+        String body = renderBody(selected, notChecked);
         for (String n : notices) {
             if (n.startsWith("[AUDIT]")) {
                 return body + "\n_Audit anchor:_ `" + n.substring("[AUDIT]".length()).trim() + "`\n";
@@ -136,10 +143,39 @@ public final class GithubPrDeterministicFindingsPublisher {
 
     /** Stable Markdown rendering, deliberately free of AI-authorship claims and model output. */
     public static String render(List<SelectedFinding> selected) {
+        return renderBody(selected, List.of());
+    }
+
+    /**
+     * A short summary a reviewer can read without scrolling (verdict, what was not checked, next step), then
+     * every finding inside a collapsed {@code <details>} block.
+     */
+    static String renderBody(List<SelectedFinding> selected, List<NotChecked.Item> notChecked) {
+        List<SelectedFinding> hard = selected.stream().filter(SelectedFinding::blocksCi).toList();
+        List<SelectedFinding> advisory = selected.stream().filter(s -> !s.blocksCi()).toList();
         StringBuilder out = new StringBuilder(MARKER).append("\n")
-                .append("## AIV deterministic findings\n\n")
-                .append("AIV found the configured evidence below. This comment does **not** determine whether AI authored the change. ")
-                .append("Hard findings block CI; advisory findings require review according to repository policy.\n\n")
+                .append("## AIV deterministic findings\n\n");
+        if (hard.isEmpty()) {
+            out.append("**Not blocked.**");
+        } else {
+            out.append("**Blocked** by ").append(count(hard.size(), "hard finding")).append(" in ")
+                    .append(gates(hard)).append('.');
+        }
+        if (!advisory.isEmpty()) {
+            out.append(' ').append(count(advisory.size(), "advisory finding")).append(" in ").append(gates(advisory))
+                    .append(" need review under repository policy.");
+        }
+        out.append("\n\n");
+        if (!notChecked.isEmpty()) {
+            out.append("**Not checked:** ").append(NotChecked.summary(notChecked))
+                    .append(". Review these parts by hand; a pass does not cover them.\n\n");
+        }
+        out.append("**Next step:** ")
+                .append(hard.isEmpty() ? "review the advisory findings" : "fix the hard findings and push again")
+                .append(", or apply an approved repository-specific exception with a reason. ")
+                .append("Run `aiv explain <gate-or-rule-id>` for local help.\n\n")
+                .append("_Evidence only: this comment does **not** determine whether AI authored the change._\n\n")
+                .append("<details>\n<summary>All ").append(count(selected.size(), "finding")).append("</summary>\n\n")
                 .append("| Severity | Rule | Location | Evidence |\n")
                 .append("|---|---|---|---|\n");
         int count = 0;
@@ -158,9 +194,27 @@ public final class GithubPrDeterministicFindingsPublisher {
             out.append("\nShowing the first ").append(MAX_FINDINGS).append(" of ").append(selected.size())
                     .append(" findings. Download AIV JSON or SARIF output for the complete result.\n");
         }
-        out.append("\n**Next step:** fix the listed evidence, or apply an approved repository-specific exception with a reason. ")
-                .append("Run `aiv explain <gate-or-rule-id>` for local help.\n");
+        if (!notChecked.isEmpty()) {
+            out.append("\nNot checked:\n\n");
+            int shown = Math.min(notChecked.size(), MAX_NOT_CHECKED);
+            for (int i = 0; i < shown; i++) {
+                out.append("- ").append(escapeCell(NotChecked.describe(notChecked.get(i)))).append('\n');
+            }
+            if (notChecked.size() > shown) {
+                out.append("- ... ").append(notChecked.size() - shown).append(" more in the JSON report\n");
+            }
+        }
+        out.append("\n</details>\n");
         return out.toString();
+    }
+
+    private static String count(int n, String noun) {
+        return n + " " + noun + (n == 1 ? "" : "s");
+    }
+
+    private static String gates(List<SelectedFinding> findings) {
+        return findings.stream().map(SelectedFinding::gateId).distinct().sorted()
+                .map(GithubPrDeterministicFindingsPublisher::code).collect(java.util.stream.Collectors.joining(", "));
     }
 
     private static Long findExistingCommentId(HttpClient client, String base, String owner, String name, int pr,

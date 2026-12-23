@@ -52,6 +52,23 @@ class JsonReportWriterTest {
         assertTrue(s.contains("\"aiv_cli_version\": \"9.9.9\""));
         assertTrue(s.contains("\"id\": \"density\""));
         assertTrue(s.contains("notice one"));
+        assertTrue(s.contains("\"fully_checked\": true"), s);
+        assertTrue(s.contains("\"not_checked\": []"), s);
+    }
+
+    @Test
+    void writesNotCheckedFilesAndSkippedChecks(@TempDir Path dir) throws Exception {
+        Path out = dir.resolve("not-checked.json");
+        var syntax = new GateResult("syntax", true, "a.tsx SKIPPED", false, List.of(
+                Finding.atLine("syntax.unverified", "web\\a.tsx", 1, "a.tsx SKIPPED: \"strip-types\"")));
+        var jev = new GateResult("jev", true, "SKIPPED jev: key not set", false, List.of());
+        JsonReportWriter.write(new AIVResult(true, List.of(syntax, jev)), out, "1.0.0");
+        String s = Files.readString(out);
+        assertTrue(s.contains("\"fully_checked\": false"), s);
+        assertTrue(s.contains("{\"gate\": \"syntax\", \"rule_id\": \"syntax.unverified\", \"file\": \"web\\\\a.tsx\", "
+                + "\"reason\": \"a.tsx SKIPPED: \\\"strip-types\\\"\"},\n"), s);
+        assertTrue(s.contains("{\"gate\": \"jev\", \"rule_id\": \"jev.skipped\", \"file\": null, "
+                + "\"reason\": \"key not set\"}\n  ]"), s);
     }
 
     @Test

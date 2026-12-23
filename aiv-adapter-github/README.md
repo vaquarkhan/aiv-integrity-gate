@@ -18,11 +18,11 @@ It depends on `aiv-api` and Java HTTP facilities. It does not compute diffs, loa
 
 ### `StdoutReportPublisher`
 
-Prints overall status, notices, gate status/severity, messages, and structured findings. Quiet mode suppresses the human report for machine-only calls. Doctor mode is clearly labeled. Logging belongs on stderr; machine JSON remains clean stdout in `aiv verify`.
+Prints overall status, notices, gate status/severity, messages, and structured findings. When a gate skipped files or checks, a `Not checked:` summary follows the `Overall:` line with up to 20 items (the rest are counted and stay in the JSON report). Quiet mode suppresses the human report for machine-only calls. Doctor mode is clearly labeled. Logging belongs on stderr; machine JSON remains clean stdout in `aiv verify`.
 
 ### `GithubChecksPublisher`
 
-Creates a completed GitHub Check with success/failure conclusion, summary, notices, and up to 50 file annotations. Requires token, `owner/repo`, and SHA. The cap follows the single-request API bound; the result summary remains complete even when annotation count is capped.
+Creates a completed GitHub Check with success/failure conclusion, summary, notices, and up to 50 file annotations. Requires token, `owner/repo`, and SHA. The cap follows the single-request API bound; the result summary remains complete even when annotation count is capped. A passing run that skipped files gets the title `AIV passed; <what was not checked>`, and the summary lists those items first.
 
 ### `GithubPrReviewCommentsPublisher`
 
@@ -39,7 +39,7 @@ The selected label describes findings only and never infers authorship. Labels a
 
 ### `GithubPrDeterministicFindingsPublisher`
 
-Creates or updates one marker comment containing selected findings, stable ordering, severity, locations, remediation hints, and any `[AUDIT]` anchor. It renders at most 40 findings in the comment and removes the managed comment when the result clears.
+Creates or updates one marker comment containing selected findings, stable ordering, severity, locations, remediation hints, and any `[AUDIT]` anchor. The comment opens with a short summary: whether the change is blocked and by which gates, the advisory count, what was not checked, and the next step. The full findings table and the not-checked list sit in a collapsed section below. It renders at most 40 findings in the comment and removes the managed comment when the result clears.
 
 ## Required environment
 
@@ -99,11 +99,11 @@ Implement `ReportPublisher` for a whole-result surface or add a focused static p
 
 ## Tests and build
 
-- `StdoutReportPublisherTest`: pass/fail/advisory/doctor/quiet/notices.
-- `GithubChecksPublisherTest`: payloads, annotations, caps, errors.
+- `StdoutReportPublisherTest`: pass/fail/advisory/doctor/quiet/notices/not-checked.
+- `GithubChecksPublisherTest`: payloads, annotations, caps, errors, not-checked title.
 - `GithubPrReviewCommentsPublisherTest`: paths, hints, metadata, permissions.
 - `GithubPrLabelPublisherTest`: add/remove/selection.
-- `GithubPrDeterministicFindingsPublisherTest`: managed comment lifecycle, sorting, audit anchors.
+- `GithubPrDeterministicFindingsPublisherTest`: managed comment lifecycle, summary, sorting, audit anchors, not-checked list.
 
 ```bash
 mvn -pl aiv-adapter-github test

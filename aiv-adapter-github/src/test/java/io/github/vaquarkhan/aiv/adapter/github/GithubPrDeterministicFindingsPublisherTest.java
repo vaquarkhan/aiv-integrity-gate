@@ -100,6 +100,52 @@ class GithubPrDeterministicFindingsPublisherTest {
     }
 
     @Test
+    void renderLeadsWithShortSummaryAndCollapsesTheFindings() {
+        String body = GithubPrDeterministicFindingsPublisher.render(
+                GithubPrDeterministicFindingsPublisher.select(sample(), null, null));
+        assertTrue(body.contains("## AIV deterministic findings\n\n**Blocked** by 3 hard findings in `invariant`, "
+                + "`security`. 1 advisory finding in `duplication` need review under repository policy.\n\n"), body);
+        assertTrue(body.contains("**Next step:** fix the hard findings and push again"), body);
+        assertFalse(body.contains("Not checked"), body);
+        int details = body.indexOf("<details>\n<summary>All 4 findings</summary>\n\n| Severity |");
+        assertTrue(details > body.indexOf("**Next step:**"), body);
+        assertTrue(body.indexOf("| hard |") > details, body);
+        assertTrue(body.endsWith("\n</details>\n"), body);
+
+        var advisoryOnly = GithubPrDeterministicFindingsPublisher.select(sample(), List.of("duplication"), null);
+        String soft = GithubPrDeterministicFindingsPublisher.render(advisoryOnly);
+        assertTrue(soft.contains("**Not blocked.** 1 advisory finding in `duplication`"), soft);
+        assertTrue(soft.contains("**Next step:** review the advisory findings"), soft);
+        assertTrue(soft.contains("<summary>All 1 finding</summary>"), soft);
+
+        var hardOnly = GithubPrDeterministicFindingsPublisher.select(sample(), List.of("security"), null);
+        String hard = GithubPrDeterministicFindingsPublisher.render(hardOnly);
+        assertTrue(hard.contains("**Blocked** by 1 hard finding in `security`.\n\n"), hard);
+    }
+
+    @Test
+    void renderNamesWhatWasNotCheckedInSummaryAndDetails() {
+        List<io.github.vaquarkhan.aiv.model.NotChecked.Item> notChecked = new ArrayList<>();
+        for (int i = 0; i < GithubPrDeterministicFindingsPublisher.MAX_NOT_CHECKED + 3; i++) {
+            notChecked.add(new io.github.vaquarkhan.aiv.model.NotChecked.Item(
+                    "syntax", "syntax.unverified", "web/f" + i + ".tsx", "a | b"));
+        }
+        String body = GithubPrDeterministicFindingsPublisher.render(
+                GithubPrDeterministicFindingsPublisher.select(sample(), null, null),
+                List.of("[AUDIT] head abc"), notChecked);
+        assertTrue(body.contains("**Not checked:** 23 files unverified (syntax). Review these parts by hand; "
+                + "a pass does not cover them.\n\n**Next step:**"), body);
+        assertTrue(body.contains("\nNot checked:\n\n- syntax web/f0.tsx: a \\| b\n"), body);
+        assertFalse(body.contains("web/f20.tsx"), body);
+        assertTrue(body.contains("- ... 3 more in the JSON report\n\n</details>\n"), body);
+        assertTrue(body.endsWith("\n_Audit anchor:_ `head abc`\n"), body);
+
+        String few = GithubPrDeterministicFindingsPublisher.render(
+                GithubPrDeterministicFindingsPublisher.select(sample(), null, null), List.of(), notChecked.subList(0, 1));
+        assertFalse(few.contains("more in the JSON report"), few);
+    }
+
+    @Test
     void publishCreatesUpdatesAndDeletesMarkerComment() throws Exception {
         List<String> calls = new ArrayList<>();
         String[] listing = {"[]"};

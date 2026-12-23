@@ -8,11 +8,13 @@ package io.github.vaquarkhan.aiv.cli;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.NotChecked;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * Writes a versioned JSON report for CI and dashboard consumers.
@@ -41,6 +43,11 @@ public final class JsonReportWriter {
         json.append("  \"aiv_cli_version\": \"").append(escape(cliVersion)).append("\",\n");
         json.append("  \"doctor_mode\": ").append(isDoctorRun(result)).append(",\n");
         json.append("  \"passed\": ").append(result.isPassed()).append(",\n");
+        List<NotChecked.Item> notChecked = NotChecked.of(result);
+        json.append("  \"fully_checked\": ").append(notChecked.isEmpty()).append(",\n");
+        json.append("  \"not_checked\": ");
+        appendNotChecked(json, notChecked);
+        json.append(",\n");
         json.append("  \"notices\": ");
         appendStringArray(json, result.getNotices());
         json.append(",\n");
@@ -126,6 +133,22 @@ public final class JsonReportWriter {
             json.append("        }");
         }
         json.append("\n      ]");
+    }
+
+    private static void appendNotChecked(StringBuilder json, List<NotChecked.Item> items) {
+        if (items.isEmpty()) {
+            json.append("[]");
+            return;
+        }
+        json.append("[\n");
+        for (int i = 0; i < items.size(); i++) {
+            NotChecked.Item item = items.get(i);
+            json.append(i > 0 ? ",\n" : "").append("    {\"gate\": \"").append(escape(item.gateId()))
+                    .append("\", \"rule_id\": \"").append(escape(item.ruleId()))
+                    .append("\", \"file\": ").append(item.file() == null ? "null" : "\"" + escape(item.file()) + "\"")
+                    .append(", \"reason\": \"").append(escape(item.reason())).append("\"}");
+        }
+        json.append("\n  ]");
     }
 
     private static void appendStringArray(StringBuilder json, java.util.List<String> items) {

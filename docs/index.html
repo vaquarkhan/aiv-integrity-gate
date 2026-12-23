@@ -211,6 +211,7 @@
         <li><strong>The queue is labeled.</strong> Findings, review effort, and change category are visible before the diff is opened. Fast-track changes can be read first. High-effort changes can wait for a longer slot.</li>
         <li><strong>Long pull requests are named as long.</strong> The reviewer sees the band and the mixed-area signal. They can ask for a split. AIV does not decide that the change is unworthy.</li>
         <li><strong>The remaining review is the human part.</strong> Intent, design, and whether the change belongs in the project stay with the maintainer. Optional Copilot review can add comments on that part.</li>
+        <li><strong>A pass says what it did not check.</strong> If a gate skipped a file or could not reach a registry, the check title, the findings comment, and the JSON report name it. A green check is never read as full coverage.</li>
         <li><strong>The same facts are available later.</strong> JSON and SARIF keep the receipt. A reviewer can reopen why a check failed without reconstructing the run.</li>
       </ol>
       <h3 id="queue">How the queue can get shorter before a person opens the diff</h3>
