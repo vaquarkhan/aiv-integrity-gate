@@ -46,7 +46,7 @@
       <a class="aiv-btn" href="../benchmark/index.html">2,098-file run</a>
     </div>
     <div class="aiv-kpis">
-      <div class="aiv-kpi"><div class="num">23</div><div class="lbl">gates (9 on by default, 14 opt-in)</div></div>
+      <div class="aiv-kpi"><div class="num">23</div><div class="lbl">gates (10 on with no config, 13 opt-in)</div></div>
       <div class="aiv-kpi orange"><div class="num">5</div><div class="lbl">new slop/triage gates added</div></div>
       <div class="aiv-kpi purple"><div class="num">100%</div><div class="lbl">recall · 0 FP on the 50-case fixture proof</div></div>
       <div class="aiv-kpi green"><div class="num">0</div><div class="lbl">models on the blocking path</div></div>
@@ -92,7 +92,8 @@ curl -fsSL -o aiv-cli.jar \
         <span class="pill off">default off</span> opt-in ·
         <span class="pill hard">hard</span> can block ·
         <span class="pill adv">advisory</span> never blocks ·
-        <span class="pill new">new</span> added after the 18-gate release. Open a single gate from <a href="../GATES/">the gate map</a>.</p>
+        <span class="pill new">new</span> added after the 18-gate release. Open a single gate from <a href="../GATES/">the gate map</a>.
+        <strong>Default</strong> is what runs with no <code>.aiv/config.yaml</code>; there, <code>test-adequacy</code>, <code>design</code>, <code>density</code>, <code>cohesion</code> and <code>duplication</code> run as advisory (<code>severity: warn</code>). A config file that omits a gate uses a different fallback, in which <code>security</code> is off: <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/docs/DEVELOPER-CONFIGURATION.md#default-gates">which gates run by default</a>.</p>
       <figure><img src="../images/aiv-gate-catalog.svg" alt="All 23 AIV gates grouped by evidence job"/><figcaption>All 23 gates, grouped by the evidence job each gate does.</figcaption></figure>
       <div class="note"><strong>Want the detail?</strong> <a href="reference.html">Every gate explained</a>: one block per gate with a plain-language description, a fail/pass example, and the exact config to turn it on and tune it.</div>
 
@@ -104,7 +105,7 @@ curl -fsSL -o aiv-cli.jar \
         <tr><td><code>package-existence</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>New deps checked against PyPI / npm / Maven Central; unverified reported.</td></tr>
         <tr><td><code>test-adequacy</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span>+<span class="pill adv">adv</span></td><td>Assertion-free added tests (hard); production change with no test, tests that never mention the changed code, weakened tests (advisory). Comment-only changes need no test.</td></tr>
         <tr><td><code>dependency</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>Imports backed by the project manifest / stdlib / first-party.</td></tr>
-        <tr><td><code>security</code></td><td><span class="pill off">off</span></td><td><span class="pill hard">hard</span></td><td>High-precision secret tripwire on added lines: vendor keys, private keys, keyword-bound high-entropy values.</td></tr>
+        <tr><td><code>security</code></td><td><span class="pill on">on</span></td><td><span class="pill hard">hard</span></td><td>High-precision secret tripwire on added lines: vendor keys, private keys, keyword-bound high-entropy values.</td></tr>
         <tr><td><code>deadcode</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Commented-out code blocks added by the change (ignores prose, TODOs, shebangs, URLs).</td></tr>
         <tr><td><code>build-smell</code> <span class="pill new">new</span></td><td><span class="pill off">off</span></td><td><span class="pill adv">advisory</span></td><td>Hardcoded paths/URLs and unpinned <code>:latest</code> container base images on build files; CI changes that hide failing tests (<code>ci-weakened</code>).</td></tr>
       </table>
@@ -145,7 +146,7 @@ curl -fsSL -o aiv-cli.jar \
   - { id: review-effort,   enabled: true, config: { high_lines: 400, high_files: 20, small_lines: 20, small_files: 3 } }
   - { id: change-category, enabled: true, config: { review_categories: [feature, fix, perf] } }
   - { id: security,        enabled: true, config: { entropy_threshold: 4.5, allow_patterns: ["EXAMPLE_KEY_"] } }
-  - { id: test-adequacy,   enabled: true, config: { severity: fail } }   <span class="c"># advisory → blocking</span></pre>
+  - { id: test-adequacy,   enabled: true, severity: fail }   <span class="c"># assertion-free tests block; missing tests stay advisory</span></pre>
       <div class="note"><strong>Local runs:</strong> the category title path (<code>feat:</code> → feature) reads the PR title from <code>AIV_PR_TITLE</code> (the GitHub Action sets it in CI). Locally: <code>AIV_PR_TITLE="feat: add export" java -jar aiv-cli.jar …</code>. Without a title it classifies by file-composition.</div>
     </section>
 

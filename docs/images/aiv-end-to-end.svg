@@ -88,7 +88,7 @@
   <text x="28" y="536" font-size="14" fill="#334155">The pull request cannot replace the policy that judges it. CI reads .aiv from the protected branch, not from the change.</text>
 
   <text x="28" y="572" font-size="18" font-weight="700" fill="#0f172a">What the 23 gates do</text>
-  <text x="28" y="596" font-size="14" fill="#475569">Nine gates are on unless the config turns them off. Fourteen stay off until the repository enables them.</text>
+  <text x="28" y="596" font-size="14" fill="#475569">With no config, ten gates run (five block). Thirteen stay off until the repository enables them.</text>
 
   <rect x="28" y="614" width="450" height="292" rx="16" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
   <text x="48" y="644" font-size="17" font-weight="700" fill="#115e59">Change integrity · 4 gates</text>
@@ -108,7 +108,7 @@
   <text x="522" y="726" font-size="14" fill="#0f172a"><tspan font-weight="700">design</tspan> — repository call rules</text>
   <text x="522" y="752" font-size="14" fill="#0f172a"><tspan font-weight="700">rules</tspan> — project YAML checks</text>
   <text x="522" y="792" font-size="13" fill="#1e3a8a">On by default: test-adequacy and design.</text>
-  <text x="522" y="812" font-size="13" fill="#1e3a8a">Off until enabled: security and rules.</text>
+  <text x="522" y="812" font-size="13" fill="#1e3a8a">No config: security blocks. Rules stays off.</text>
   <text x="522" y="844" font-size="13" fill="#1e3a8a">An added test with no assertion can block.</text>
   <text x="522" y="878" font-size="13" fill="#475569">A missing test is advisory, not a hard fail.</text>
 

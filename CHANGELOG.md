@@ -20,6 +20,14 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 - **Security policy ([#81](https://github.com/vaquarkhan/aiv-integrity-gate/issues/81)):** `SECURITY.md` lists 3.x as the supported line (it still said 2.x), states response targets, and adds an end-of-life rule for older major lines.
 - **GitHub Checks annotations ([#83](https://github.com/vaquarkhan/aiv-integrity-gate/issues/83)):** when a run has more than 50 findings (GitHub's limit per request), the check summary now says "Showing 50 of N annotations" and points to the JSON report instead of dropping the rest silently. Annotations use the finding's end line when it has one; they previously always ended on the start line.
 
+### Docs
+
+- **Zero-config defaults ([#55](https://github.com/vaquarkhan/aiv-integrity-gate/issues/55)):** the pages, gate tables and diagrams now say that with no config file ten gates run, five blocking (including `security`) and five advisory. `docs/DEVELOPER-CONFIGURATION.md#default-gates` explains once how this differs from a config file that omits a gate. The `index.html` claim that `design` blocks by default is corrected.
+- **Severity placement ([#57](https://github.com/vaquarkhan/aiv-integrity-gate/issues/57)):** gate examples put `severity` beside `id` instead of inside `config`, say which `test-adequacy` findings can block, and use `severity: fail` instead of `block`.
+- **Dependency exceptions ([#58](https://github.com/vaquarkhan/aiv-integrity-gate/issues/58)):** dependency docs use `whitelist`, the key the gate reads, instead of `allow`, explain the matching rule, and drop the unread `file_extensions` option.
+- **Demo workflows ([#59](https://github.com/vaquarkhan/aiv-integrity-gate/issues/59)):** the Airflow and Iceberg demo workflows pass `GITHUB_TOKEN` to the AIV step so `--label-review-tier` works.
+- **Output paths ([#85](https://github.com/vaquarkhan/aiv-integrity-gate/issues/85)):** the CLI reference states that `--output-json`, `--output-sarif` and `--output-fix-brief` resolve against the current directory while `--diff-json`, `--baseline` and `--audit-log` resolve against `--workspace`. Behavior is unchanged.
+
 ### Maintainer-facing
 
 - **Python suites in CI ([#82](https://github.com/vaquarkhan/aiv-integrity-gate/issues/82)):** a new `Python suites` job in `aiv.yml` runs the appendix, review-ledger, JEV Bedrock adapter, AI-DLC sensor and external-checkout integration tests (the last skips itself without its root variable) and `scripts/validate-docs.py`. Appendix freshness is reported as a warning so a change to an embedded source file does not fail CI.

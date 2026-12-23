@@ -131,7 +131,7 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 <tr><td>Import of a package the project does not declare</td>
 <td class="n">No</td><td class="p">Needs the full environment installed</td><td class="p">Only if a test imports the module</td><td class="p">Sometimes</td><td class="p">Through CI results</td><td class="y"><code>dependency</code>, hard block; <code>package-existence</code> for names not on the registry</td></tr>
 <tr><td>Hard-coded credential</td>
-<td class="y">Push protection for supported provider patterns</td><td class="y">gitleaks, semgrep</td><td class="n">No</td><td class="p">Sometimes</td><td class="p">Through CI results</td><td class="y"><code>security</code> (opt-in), keyword and entropy rules on added lines</td></tr>
+<td class="y">Push protection for supported provider patterns</td><td class="y">gitleaks, semgrep</td><td class="n">No</td><td class="p">Sometimes</td><td class="p">Through CI results</td><td class="y"><code>security</code> (on with no config file), keyword and entropy rules on added lines</td></tr>
 <tr><td>Hidden Unicode (zero-width or bidi characters)</td>
 <td class="p">Warns on bidirectional text in the file view; not a check</td><td class="p">Some linters, if enabled</td><td class="n">No</td><td class="n">Rarely visible to a model</td><td class="n">No</td><td class="y"><code>invariant.hidden-unicode</code> (opt-in), hard block</td></tr>
 <tr><td>Empty or boilerplate PR description</td>
