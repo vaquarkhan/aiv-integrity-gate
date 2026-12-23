@@ -31,6 +31,7 @@ These operations are intentionally manual and require explicit authorization:
 5. Verify the Central JAR download, checksum, CLI version, and capability handshake.
 6. Update the protected floating major Action reference only after the immutable release works.
 7. Update the pinned CLI version and full Action commit SHA in [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md) to the verified release values.
+8. Publish the release to GitHub Marketplace as described in [MARKETPLACE.md](MARKETPLACE.md).
 
 Do not change a published tag or overwrite a release asset. Publish a follow-up version for fixes.
 
