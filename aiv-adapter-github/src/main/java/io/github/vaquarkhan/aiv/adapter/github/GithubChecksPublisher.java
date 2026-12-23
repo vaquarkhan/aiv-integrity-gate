@@ -28,7 +28,8 @@ import java.util.function.Function;
  */
 public final class GithubChecksPublisher {
 
-    private static final int MAX_ANNOTATIONS = 50;
+    /** GitHub accepts at most 50 annotations per Checks API request. */
+    static final int MAX_ANNOTATIONS = 50;
     static final int MAX_NOT_CHECKED = 20;
 
     /**
@@ -135,13 +136,28 @@ public final class GithubChecksPublisher {
                 sb.append("\n").append(g.getMessage()).append("\n\n");
             }
         }
+        int annotated = annotationCount(result);
+        if (annotated > MAX_ANNOTATIONS) {
+            sb.append("\n**Showing ").append(MAX_ANNOTATIONS).append(" of ").append(annotated)
+                    .append(" annotations.** The rest are in the JSON report (`--output-json`, for example aiv-report.json).\n");
+        }
         for (String n : result.getNotices()) {
             sb.append("\n_Warning:_ ").append(n);
         }
         return sb.toString();
     }
 
-    private static String buildAnnotationsJson(AIVResult result) {
+    static int annotationCount(AIVResult result) {
+        int count = 0;
+        for (GateResult g : result.getGateResults()) {
+            if (!g.isPassed()) {
+                count += g.getFindings().size();
+            }
+        }
+        return count;
+    }
+
+    static String buildAnnotationsJson(AIVResult result) {
         List<Annotation> list = new ArrayList<>();
         for (GateResult g : result.getGateResults()) {
             if (g.isPassed()) {
@@ -151,9 +167,11 @@ public final class GithubChecksPublisher {
                 if (list.size() >= MAX_ANNOTATIONS) {
                     break;
                 }
+                Integer end = f.getEndLine();
                 list.add(new Annotation(
                         f.getFilePath().replace('\\', '/'),
                         f.getStartLine(),
+                        end == null ? f.getStartLine() : Math.max(f.getStartLine(), end),
                         f.getMessage(),
                         g.blocksCi() ? "failure" : "warning"));
             }
@@ -171,7 +189,7 @@ public final class GithubChecksPublisher {
             sb.append("{")
                     .append("\"path\":\"").append(escapeJson(a.path)).append("\",")
                     .append("\"start_line\":").append(a.startLine).append(",")
-                    .append("\"end_line\":").append(a.startLine).append(",")
+                    .append("\"end_line\":").append(a.endLine).append(",")
                     .append("\"annotation_level\":\"").append(a.level).append("\",")
                     .append("\"message\":\"").append(escapeJson(a.message)).append("\"")
                     .append("}");
@@ -180,7 +198,7 @@ public final class GithubChecksPublisher {
         return sb.toString();
     }
 
-    private record Annotation(String path, int startLine, String message, String level) {
+    private record Annotation(String path, int startLine, int endLine, String message, String level) {
     }
 
     static String firstNonBlank(String a, String b) {
