@@ -105,19 +105,20 @@ The checked-in [`jev-bedrock-review.yml`](../../.github/workflows/jev-bedrock-re
 1. runs only when `JEV_BEDROCK_ENABLED` is explicitly enabled;
 2. checks out the protected base commit, not the pull request head;
 3. fetches the pull request head only as Git objects, then passes its diff to AIV;
-4. configures short-lived OIDC credentials after the trusted checkout;
+4. downloads the AIV JAR and checks it against `AIV_CLI_SHA256` (or the published `.sha256` next to `AIV_CLI_URL`), installs the adapter dependency, and only then configures short-lived OIDC credentials;
 5. starts and health-checks the loopback adapter;
 6. writes a strict JSON evidence receipt, preserves the deterministic AIV exit code, and terminates the adapter.
 
-Before enabling it, create a protected GitHub environment named `jev-review` and configure these non-secret environment variables:
+Before enabling it, create a protected GitHub environment named `jev-review` and configure these non-secret variables:
 
-| Variable | Value |
-|---|---|
-| `JEV_BEDROCK_ENABLED` | `true` after review |
-| `JEV_BEDROCK_ROLE_ARN` | Terraform output `bedrock_role_arn` |
-| `JEV_BEDROCK_MODEL_ID` | Approved model or inference-profile ID/ARN |
-| `JEV_BEDROCK_REGION` | Approved invocation Region |
-| `AIV_CLI_URL` | Immutable released AIV CLI JAR URL |
+| Variable | Where | Value |
+|---|---|---|
+| `JEV_BEDROCK_ENABLED` | repository (or organization) | `true` after review. The job-level `if` is evaluated before the environment loads, so an environment-level value is never seen and the job is skipped. |
+| `JEV_BEDROCK_ROLE_ARN` | `jev-review` environment | Terraform output `bedrock_role_arn` |
+| `JEV_BEDROCK_MODEL_ID` | `jev-review` environment | Approved model or inference-profile ID/ARN |
+| `JEV_BEDROCK_REGION` | `jev-review` environment | Approved invocation Region |
+| `AIV_CLI_URL` | `jev-review` environment | Immutable released AIV CLI JAR URL |
+| `AIV_CLI_SHA256` | `jev-review` environment | Recommended: SHA-256 of that JAR. When unset, the job reads `<AIV_CLI_URL>.sha256`, which GitHub releases and Maven Central publish. Either way the job stops if the download differs or no digest is available. |
 
 The OIDC trust policy must limit access to the exact protected environment or immutable workflow identity. Do not use `pull_request_target` to check out or run pull-request source code. This workflow treats the proposed diff as data and runs only the protected-base adapter and policy. Do not enable the `external` gate in that credentialed JEV policy because it can start configured commands after AWS credentials are issued. Run external tools in the ordinary untrusted AIV workflow before this advisory JEV step.
 
@@ -127,7 +128,7 @@ The trusted JEV workflow produces a strict JSON evidence receipt instead of SARI
 
 The adapter sends the diff, up to 300 changed file names, PR title, PR body capped at 8,000 characters, and configured questions to the selected Bedrock model in the active AWS account and Region. It does not log request content, credentials, raw AWS errors, account identifiers or model/role ARNs in HTTP responses. Review data classification, retention, Region, model access, and spending controls before enabling it.
 
-`GET /stats` returns total calls, input tokens, output tokens, and model ID. Capture it as build evidence. The adapter does not store PR content or credentials.
+`GET /stats` returns total calls, input tokens, output tokens, and model ID. Capture it as build evidence. When the model is an ARN, `/stats`, the answer response and the startup log line show only its resource name followed by `(ARN redacted)`, without the account or Region. The adapter does not store PR content or credentials.
 
 ## Tests
 

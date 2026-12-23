@@ -66,6 +66,14 @@ def parse_answers(text, ids):
     return out
 
 
+def public_model_id(model):
+    """Model id safe to return or log: an ARN keeps only its resource name, not account or Region."""
+    if not model or not model.startswith("arn:"):
+        return model
+    resource = model.split(":", 5)[5] if model.count(":") >= 5 else ""
+    return (resource.rsplit("/", 1)[-1] or "model") + " (ARN redacted)"
+
+
 class Adapter:
     def __init__(self, model, region, max_tokens, connect_timeout_seconds=5,
                  request_timeout_seconds=20, retry_max_attempts=1):
@@ -138,7 +146,7 @@ class Adapter:
             self.calls += 1
             self.tokens_in += usage.get("inputTokens", 0)
             self.tokens_out += usage.get("outputTokens", 0)
-        return {"model": self.model, "answers": parse_answers(text, ids),
+        return {"model": public_model_id(self.model), "answers": parse_answers(text, ids),
                 "usage": {"input_tokens": usage.get("inputTokens", 0), "output_tokens": usage.get("outputTokens", 0)}}
 
 
@@ -185,7 +193,7 @@ def make_handler(adapter, expected_hosts, api_key=None, max_request_bytes=MAX_RE
                 return
             if self.path == "/stats":
                 self._send(200, {"calls": adapter.calls, "input_tokens": adapter.tokens_in,
-                                 "output_tokens": adapter.tokens_out, "model": adapter.model})
+                                 "output_tokens": adapter.tokens_out, "model": public_model_id(adapter.model)})
             else:
                 self._send(404, {"error": "not found"})
 
@@ -246,7 +254,7 @@ def main():
     expected_hosts = {f"127.0.0.1:{a.port}", f"localhost:{a.port}"}
     server = ThreadingHTTPServer(("127.0.0.1", a.port),
                                  make_handler(adapter, expected_hosts, api_key, a.max_request_bytes))
-    print(f"jev-bedrock-adapter on http://127.0.0.1:{a.port} using {a.model}", flush=True)
+    print(f"jev-bedrock-adapter on http://127.0.0.1:{a.port} using {public_model_id(a.model)}", flush=True)
     server.serve_forever()
 
 

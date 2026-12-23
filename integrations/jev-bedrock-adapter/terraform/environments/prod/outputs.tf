@@ -4,7 +4,7 @@ output "github_oidc_provider_arn" {
 }
 
 output "bedrock_role_arn" {
-  description = "Store this value as the protected GitHub environment variable AWS_ROLE_ARN."
+  description = "Store this value as the protected GitHub environment variable JEV_BEDROCK_ROLE_ARN."
   value       = module.github_jev_bedrock_role.bedrock_role_arn
 }
 

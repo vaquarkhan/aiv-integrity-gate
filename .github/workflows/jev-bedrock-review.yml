@@ -19,13 +19,15 @@ concurrency:
 
 jobs:
   review:
-    # Set this non-secret repository variable only after production setup is reviewed.
+    # A job-level if cannot read environment variables, so JEV_BEDROCK_ENABLED must be a repository
+    # (or organization) variable. Set it only after production setup is reviewed.
     if: vars.JEV_BEDROCK_ENABLED == 'true' && github.event.pull_request.draft == false
     environment: jev-review
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       AIV_CLI_URL: ${{ vars.AIV_CLI_URL }}
+      AIV_CLI_SHA256: ${{ vars.AIV_CLI_SHA256 }}
       JEV_BEDROCK_MODEL_ID: ${{ vars.JEV_BEDROCK_MODEL_ID }}
       JEV_BEDROCK_REGION: ${{ vars.JEV_BEDROCK_REGION || 'us-east-1' }}
       AIV_PR_TITLE: ${{ github.event.pull_request.title }}
@@ -49,8 +51,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$AIV_CLI_URL" || { echo "::error::Set the JEV_BEDROCK environment variable AIV_CLI_URL to an immutable AIV CLI release asset."; exit 1; }
+          test -n "$AIV_CLI_URL" || { echo "::error::Set the jev-review environment variable AIV_CLI_URL to an immutable AIV CLI release asset."; exit 1; }
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/aiv-cli.jar" "$AIV_CLI_URL"
+          expected="$AIV_CLI_SHA256"
+          if [ -z "$expected" ]; then
+            expected="$(curl --fail --location --silent --retry 3 "$AIV_CLI_URL.sha256" | cut -c1-64)" || {
+              echo "::error::Could not read $AIV_CLI_URL.sha256. Set the jev-review environment variable AIV_CLI_SHA256 to the published SHA-256 of that JAR."; exit 1; }
+          fi
+          [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "::error::The expected AIV CLI SHA-256 is not 64 hexadecimal characters."; exit 1; }
+          echo "$expected  $RUNNER_TEMP/aiv-cli.jar" | sha256sum -c -
           java -jar "$RUNNER_TEMP/aiv-cli.jar" verify --capabilities
 
       - name: Build an authoritative pull request diff request
@@ -85,15 +94,16 @@ jobs:
               json.dump(request, handle, ensure_ascii=False)
           PY
 
+      # Install before credentials exist so package install hooks never see them.
+      - name: Install the adapter dependency
+        shell: bash
+        run: python -m pip install --disable-pip-version-check --requirement integrations/jev-bedrock-adapter/requirements.txt
+
       - name: Configure short-lived AWS credentials
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
           role-to-assume: ${{ vars.JEV_BEDROCK_ROLE_ARN }}
           aws-region: ${{ env.JEV_BEDROCK_REGION }}
-
-      - name: Install the adapter dependency
-        shell: bash
-        run: python -m pip install --disable-pip-version-check --requirement integrations/jev-bedrock-adapter/requirements.txt
 
       - name: Start and verify the loopback JEV adapter
         shell: bash
