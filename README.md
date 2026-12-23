@@ -315,6 +315,7 @@ Start at the [documentation site](https://vaquarkhan.github.io/aiv-integrity-gat
 | [`integrations/jev-bedrock-adapter/`](integrations/jev-bedrock-adapter/README.md) | JEV System One adapter for Amazon Bedrock, including production GitHub OIDC Terraform |
 | [docs/GITHUB-QUICKSTART.md](docs/GITHUB-QUICKSTART.md) | five-minute released Action setup, strict policy, GitHub Check and SARIF upload |
 | [docs/RELEASE-CANDIDATE.md](docs/RELEASE-CANDIDATE.md) | hardened release conditions and post-release smoke test |
+| [docs/RELEASING.md](docs/RELEASING.md) | release runbook, failure recovery, and internal-build and rollback path for adopters |
 | [docs/MARKETPLACE.md](docs/MARKETPLACE.md) | publish a release to GitHub Marketplace (manual UI step) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Enable in a repo / CI |
 | [docs/MCP.md](docs/MCP.md) | `aiv verify` and MCP wiring |

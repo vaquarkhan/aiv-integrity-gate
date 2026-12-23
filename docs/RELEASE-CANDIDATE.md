@@ -1,6 +1,6 @@
 # Hardened release candidate checklist
 
-This is the local handoff for the first AIV release that supports the hardened composite Action. It does not publish artifacts, create tags, or update remote references.
+This is the local handoff for the first AIV release that supports the hardened composite Action. It does not publish artifacts, create tags, or update remote references. The commands, required access and failure recovery for each step are in [RELEASING.md](RELEASING.md).
 
 ## Release conditions
 
@@ -29,7 +29,7 @@ These operations are intentionally manual and require explicit authorization:
 3. Verify the GitHub release workflow builds the tag and attaches the shaded CLI JAR and its `.sha256`, that `gh attestation verify` passes for the JAR and for `oci://ghcr.io/vaquarkhan/aiv-cli:<version>`, and that the GHCR package is public (the first push creates it private).
 4. Run the Maven Central publish workflow against the same tag using approved publishing credentials.
 5. Verify the Central JAR download, checksum, CLI version, and capability handshake.
-6. Update the protected floating major Action reference only after the immutable release works.
+6. No floating major Action tag (such as `v3`) is published. If one is introduced later, move it only after the immutable release works.
 7. Update the pinned CLI version and full Action commit SHA in [GITHUB-QUICKSTART.md](GITHUB-QUICKSTART.md) to the verified release values.
 8. Publish the release to GitHub Marketplace as described in [MARKETPLACE.md](MARKETPLACE.md).
 

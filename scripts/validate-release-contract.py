@@ -42,6 +42,23 @@ if not (ROOT / "docs" / "GITHUB-QUICKSTART.md").is_file():
     errors.append("five-minute GitHub quickstart is missing")
 if not (ROOT / "docs" / "RELEASE-CANDIDATE.md").is_file():
     errors.append("release candidate handoff is missing")
+runbook_path = ROOT / "docs" / "RELEASING.md"
+if not runbook_path.is_file():
+    errors.append("release runbook docs/RELEASING.md is missing")
+else:
+    runbook = runbook_path.read_text(encoding="utf-8")
+    workflows = ROOT / ".github" / "workflows"
+    for name in ("release-github.yml", "publish-maven-central.yml", "publish-image.yml"):
+        if not (workflows / name).is_file():
+            errors.append(f"release workflow .github/workflows/{name} is missing")
+        elif name not in runbook:
+            errors.append(f"docs/RELEASING.md does not name the release workflow {name}")
+    for secret in sorted(set(re.findall(r"secrets\.([A-Z][A-Z0-9_]*)", central))):
+        if secret not in runbook:
+            errors.append(f"docs/RELEASING.md does not list the Maven Central secret {secret}")
+    for script in ("sync-action-version.sh", "sync-action-version.ps1"):
+        if script not in runbook:
+            errors.append(f"docs/RELEASING.md does not mention scripts/{script}")
 
 if errors:
     print("Release contract validation failed:")
