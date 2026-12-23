@@ -236,8 +236,8 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 <tr><td>Report only what the PR added</td><td>Many linters report on whole files, so legacy code fails new PRs unless a baseline is kept</td><td>Gates read the added lines of the diff</td></tr>
 <tr><td>Edit-tool and paste defects</td><td>Not a linter category</td><td>Conflict markers, elision comments, SEARCH/REPLACE blocks, placeholders, assertion-free tests, undeclared imports, hidden Unicode, unapproved submodule pointers, edits to agent instruction files</td></tr>
 <tr><td>One reviewable receipt</td><td>Separate logs per tool</td><td>One JSON/SARIF report with per-gate findings, digests, and a list of what was not checked</td></tr>
-<tr><td>Same answer everywhere</td><td>CI only</td><td>The same jar gives the same result in pre-commit, in CI, and to an agent through <code>aiv verify</code></td></tr>
-<tr><td>No model in the verdict</td><td>Depends on the steps added</td><td>Always; no model and no network in gate evaluation</td></tr>
+<tr><td>Same answer everywhere</td><td>CI only</td><td>The same jar and pinned inputs give the same result in pre-commit, in CI, and to an agent through <code>aiv verify</code>; registry lookups and external tools are declared as inputs that can change</td></tr>
+<tr><td>No model in the verdict</td><td>Depends on the steps added</td><td>Always; the one gate that calls a model (<code>jev</code>) is opt-in and can never block. <code>package-existence</code> queries package registries and <code>external</code> runs configured tools; every other gate reads only the diff and workspace</td></tr>
 </tbody>
 </table>
 <p>Why not Magpie alone: it has no merge-blocking check, and its reviews come from a model, so they can differ between runs. Why not a model reviewer alone: its comments are advisory and not reproducible, so they cannot sit in branch protection. Both are useful after AIV, not instead of it.</p>

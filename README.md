@@ -25,11 +25,13 @@ AI agents write code faster than anyone can review it. AIV sits at the point whe
 - **Verified dependency declarations.** Newly declared packages in supported manifests are checked against their registry; unavailable registries are reported as unverified.
 - **Tests with assertion evidence.** Added test functions must contain a recognized assertion, expectation, or verification call.
 - **Clean diffs.** Merge markers, elision lines (`... existing code ...`), and assistant chatter are caught on added lines.
-- **No leaked secrets.** Credential patterns and keyword-bound high-entropy strings are flagged before they ship.
-- **It parses.** Changed files are checked for syntax so you never burn a CI run on a guaranteed failure.
-- **A tamper-evident trail.** Every verdict can append to a SHA-256 hash chain you can verify later.
+- **Known secret patterns.** Added lines are checked for known credential formats and keyword-bound high-entropy strings before they ship. A secret in an unrecognized format can still pass.
+- **It parses, where a parser is available.** Java, Python, YAML and JSON are parsed in process; JavaScript, TypeScript and Go use `node` and `gofmt` when installed. Other files, or a missing toolchain, are reported as not checked rather than passed. See [aiv-plugin-syntax](aiv-plugin-syntax/README.md).
+- **A tamper-evident trail.** Every verdict can append to a SHA-256 hash chain you can verify later. Keep the latest head outside the log (for example in a CI artifact) and check it with `aiv audit verify --expect-head`; without that anchor, a rewrite of the whole chain is not detectable.
 
-With the local deterministic profile, the same request and resolved policy produce the same verdict. `aiv verify` reports the policy digest and declares when enabled gates depend on a package registry, an external tool, or the optional advisory decision model.
+**Network use.** Three gates can leave the machine: `package-existence` queries PyPI, npm or Maven (on by default; an unreachable registry is reported as unverified, which blocks only with `strict: true`), `jev` calls the configured decision model (opt-in, advisory, never blocks), and `external` runs the commands you configure. Every other gate reads only the diff and the workspace. Publishing checks, labels or comments to GitHub is an output step after the gates, not part of the verdict.
+
+With the local deterministic profile, the same request and resolved policy produce the same verdict. Registry lookups, external tools and `jev` are inputs that can change between runs, so the guarantee holds for pinned local inputs. `aiv verify` reports the policy digest and declares when enabled gates depend on a package registry, an external tool, or the optional advisory decision model.
 
 ## AIV Triage: test PR policy before automating it
 
