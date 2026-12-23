@@ -18,6 +18,8 @@ if not re.search(r"<project\.build\.outputTimestamp>[^<]+</project\.build\.outpu
     errors.append("pom.xml must set project.build.outputTimestamp so GitHub and Maven Central JARs are identical")
 if "release-checksum-base" not in action or 'IN_CHECKSUM_BASE/v$IN_VERSION/aiv-cli-$IN_VERSION.jar.sha256' not in action:
     errors.append("action.yml no longer verifies aiv-version downloads against the published release checksum")
+if not re.search(r"  skip-label:\n    description:[^\n]*\n    required: false\n    default: ''", action):
+    errors.append("action.yml skip-label must be opt-in and default to empty string")
 central = (ROOT / ".github" / "workflows" / "publish-maven-central.yml").read_text(encoding="utf-8")
 if "versions-maven-plugin" in central and "-DupdateBuildOutputTimestampPolicy=never" not in central:
     errors.append("publish-maven-central.yml must not let versions:set rewrite the build output timestamp")

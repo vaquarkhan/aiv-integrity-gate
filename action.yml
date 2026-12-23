@@ -101,6 +101,10 @@ inputs:
     description: 'Opt-in: path for a Markdown fix brief a contributor can hand to their own AI assistant or AI-DLC. Empty disables it.'
     required: false
     default: ''
+  skip-label:
+    description: 'Opt-in: PR label name (for example aiv:skip) that skips AIV on that pull request when applied by a maintainer with triage/write access. Empty (default) disables label-based skipping.'
+    required: false
+    default: ''
 
 outputs:
   json-report:
@@ -109,6 +113,9 @@ outputs:
   sarif-report:
     description: 'Path to the generated SARIF report.'
     value: ${{ steps.run.outputs.sarif-report }}
+  skipped:
+    description: 'true when the run was skipped via skip-label; false otherwise.'
+    value: ${{ steps.run.outputs.skipped }}
 
 runs:
   using: 'composite'
@@ -230,8 +237,21 @@ runs:
         IN_LABEL_REVIEW_TIER: ${{ inputs.label-review-tier }}
         IN_FIX_BRIEF: ${{ inputs.output-fix-brief }}
         IN_MODE: ${{ inputs.mode }}
+        IN_SKIP_LABEL: ${{ inputs.skip-label }}
       run: |
         set -euo pipefail
+        if [ -n "$IN_SKIP_LABEL" ] && [ "$EVENT_NAME" = "pull_request" ] && [ -n "${AIV_PR_LABELS:-}" ]; then
+          if printf '%s' "$AIV_PR_LABELS" | jq -e --arg lbl "$IN_SKIP_LABEL" 'type == "array" and index($lbl) != null' >/dev/null 2>&1; then
+            echo "::notice::AIV skipped by PR label ($IN_SKIP_LABEL)."
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              printf '### AIV Integrity Gate\n\nSkipped by PR label `%s`.\n' "$IN_SKIP_LABEL" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            echo "json-report=" >> "$GITHUB_OUTPUT"
+            echo "sarif-report=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+        fi
         case "$IN_BASE_REF" in
           ''|-*) echo "::error::base-ref must be a git ref and must not start with '-'."; exit 1 ;;
         esac
@@ -279,6 +299,7 @@ runs:
           --diff "$IN_BASE_REF" \
           --require-trusted-config \
           "${EXTRA[@]}" || RC=$?
+        echo "skipped=false" >> "$GITHUB_OUTPUT"
         echo "json-report=$JSON_OUT" >> "$GITHUB_OUTPUT"
         echo "sarif-report=$SARIF_OUT" >> "$GITHUB_OUTPUT"
         if [ "$RC" -eq 1 ] && [ "$IN_MODE" = "shadow" ]; then
