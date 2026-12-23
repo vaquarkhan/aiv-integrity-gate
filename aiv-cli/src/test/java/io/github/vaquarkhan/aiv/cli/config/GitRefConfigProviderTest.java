@@ -41,6 +41,8 @@ class GitRefConfigProviderTest {
 
     @Test
     void prefersBaseRefConfigOverWorkspace(@TempDir Path ws) throws Exception {
+        // An empty repository stops git from resolving origin/main in a repository above the temp dir.
+        git(ws, "init", "-q");
         Files.createDirectories(ws.resolve(".aiv"));
         Files.writeString(ws.resolve(".aiv/config.yaml"), HEAD_CFG, StandardCharsets.UTF_8);
         var p = new GitRefConfigProvider("origin/main", new YamlConfigProvider(),
