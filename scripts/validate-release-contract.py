@@ -24,6 +24,20 @@ if "versions-maven-plugin" in central and "-DupdateBuildOutputTimestampPolicy=ne
 deployment = (ROOT / "docs" / "DEPLOYMENT.md").read_text(encoding="utf-8")
 if "uses: vaquarkhan/aiv-integrity-gate@main" in deployment:
     errors.append("deployment guide still recommends a mutable Action branch")
+pinned = re.search(r"pin ([0-9][^ ]*) with `cli-jar-sha256: ([0-9a-f]{64})`", deployment)
+if not pinned:
+    errors.append("deployment guide no longer states the cli-jar-sha256 of the documented release")
+else:
+    documented = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md")), *sorted((ROOT / "demos").rglob("*.md"))]
+    digest_use = re.compile(r'cli-jar-sha256:\s*"?([0-9a-fA-F]{64})|echo "([0-9a-fA-F]{64})  aiv-cli\.jar"')
+    for path in documented:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for match in digest_use.finditer(line):
+                if (match.group(1) or match.group(2)).lower() != pinned.group(2):
+                    errors.append(f"{path.relative_to(ROOT).as_posix()}:{number} pins a different aiv-cli {pinned.group(1)} digest than docs/DEPLOYMENT.md")
+quickstart_path = ROOT / "docs" / "GITHUB-QUICKSTART.md"
+if quickstart_path.is_file() and "cli-jar-sha256:" not in quickstart_path.read_text(encoding="utf-8"):
+    errors.append("GitHub quickstart example no longer pins cli-jar-sha256")
 if not (ROOT / "docs" / "GITHUB-QUICKSTART.md").is_file():
     errors.append("five-minute GitHub quickstart is missing")
 if not (ROOT / "docs" / "RELEASE-CANDIDATE.md").is_file():

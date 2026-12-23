@@ -134,12 +134,13 @@ jobs:
         with:
           base-ref: origin/${{ github.base_ref }}
           aiv-version: "3.0.4"
+          cli-jar-sha256: 32906656c8baeb45c1cb8254d4785656cb5106bfa837092896ac28cd4726abd4   # aiv-cli-3.0.4.jar on Maven Central
           publish-github-checks: "true"
           label-pr-on-advisory: "true"
           mode: gate                    # or shadow: comment and label, never block
 ```
 
-   Prefer a release tag or an immutable commit SHA for `uses:`. `aiv-version: 3.0.4` pulls the Central jar. `mode: shadow` (3.0.2 and later) is useful for a trial period before the check is required.
+   Prefer a release tag or an immutable commit SHA for `uses:`. `aiv-version: 3.0.4` pulls the Central jar, and `cli-jar-sha256` makes the Action stop if its bytes differ from the published `.sha256`. `mode: shadow` (3.0.2 and later) is useful for a trial period before the check is required.
 
 The Action:
 

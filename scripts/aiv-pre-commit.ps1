@@ -1,6 +1,8 @@
 # AIV pre-commit / local shift-left runner (Windows PowerShell).
 # Default: gate only staged changes (index tree vs HEAD).
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 downloads far slower while drawing a progress bar.
+$ProgressPreference = "SilentlyContinue"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Root = Resolve-Path (Join-Path $ScriptDir "..")
@@ -12,6 +14,20 @@ if ($env:AIV_WORKSPACE) {
 
 $Version = if ($env:AIV_VERSION) { $env:AIV_VERSION } else { "3.0.4" }
 $Jar = $env:AIV_CLI_JAR
+$ExpectedSha256 = if ($env:AIV_CLI_JAR_SHA256) { $env:AIV_CLI_JAR_SHA256.Trim().ToLowerInvariant() } else { "" }
+
+function Test-AivSha256([string]$File, [string]$Expected) {
+    if ($Expected -notmatch '^[0-9a-f]{64}$') {
+        Write-Host "AIV: expected SHA-256 must be 64 hexadecimal characters (got '$Expected')"
+        return $false
+    }
+    $Actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $File).Hash.ToLowerInvariant()
+    if ($Actual -ne $Expected) {
+        Write-Host "AIV: SHA-256 mismatch for $File (expected $Expected, got $Actual)"
+        return $false
+    }
+    return $true
+}
 if (-not $Jar) {
     if (Test-Path ".\aiv-cli.jar") {
         $Jar = (Resolve-Path ".\aiv-cli.jar").Path
@@ -24,7 +40,30 @@ if (-not $Jar) {
         if (-not (Test-Path $Jar)) {
             $Url = "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/$Version/aiv-cli-$Version.jar"
             Write-Host "AIV: downloading CLI $Version from Maven Central..."
-            Invoke-WebRequest -Uri $Url -OutFile $Jar -UseBasicParsing
+            $Part = "$Jar.part"
+            Invoke-WebRequest -Uri $Url -OutFile $Part -UseBasicParsing
+            $DownloadSha256 = $ExpectedSha256
+            if (-not $DownloadSha256) {
+                $SumFile = "$Jar.sha256.part"
+                try {
+                    Invoke-WebRequest -Uri "$Url.sha256" -OutFile $SumFile -UseBasicParsing
+                    $Sum = (Get-Content -Raw -LiteralPath $SumFile).Trim()
+                    $DownloadSha256 = $Sum.Substring(0, [Math]::Min(64, $Sum.Length)).ToLowerInvariant()
+                } catch {
+                    Remove-Item -Force -ErrorAction SilentlyContinue $Part
+                    Write-Host "AIV: could not read $Url.sha256; set AIV_CLI_JAR_SHA256 to the expected digest"
+                    exit 1
+                } finally {
+                    Remove-Item -Force -ErrorAction SilentlyContinue $SumFile
+                }
+            }
+            if (-not (Test-AivSha256 $Part $DownloadSha256)) {
+                Remove-Item -Force $Part
+                exit 1
+            }
+            Move-Item -Force $Part $Jar
+        } elseif ($ExpectedSha256 -and -not (Test-AivSha256 $Jar $ExpectedSha256)) {
+            exit 1
         }
     }
 }
