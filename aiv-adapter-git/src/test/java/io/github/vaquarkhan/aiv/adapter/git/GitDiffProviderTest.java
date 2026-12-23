@@ -585,8 +585,11 @@ class GitDiffProviderTest {
     }
 
     @Test
-    void getDiffFailsClosedWhenNumstatTimesOut(@TempDir(cleanup = CleanupMode.NEVER) Path repo) throws Exception {
+    void numstatTimeoutFailsClosed(@TempDir(cleanup = CleanupMode.NEVER) Path repo) throws Exception {
         initRepo(repo);
+        // Pin the commit up front so the hanging numstat is the only git process under the 1s limit;
+        // getDiff would also run rev-parse and plain diff, which can exceed 1s on a loaded machine.
+        String head = runGit(repo, "rev-parse", "HEAD").trim();
         Path stub = writeDelegatingGitStub(repo, Map.of("hangOnNumstat", true));
         String prevGit = System.getProperty("aiv.git.executable");
         String prevTimeout = System.getProperty(TIMEOUT_PROP);
@@ -594,8 +597,8 @@ class GitDiffProviderTest {
             System.setProperty("aiv.git.executable", stub.toAbsolutePath().toString());
             System.setProperty(TIMEOUT_PROP, "1");
             IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
-                    new GitDiffProvider().getDiff(repo.toAbsolutePath(), "HEAD", "HEAD"));
-            assertTrue(ex.getMessage().contains("timed out"), ex::getMessage);
+                    new GitDiffProvider().parseNumStatStrict(repo.toAbsolutePath(), head, head));
+            assertEquals("git diff --numstat timed out", ex.getMessage());
         } finally {
             if (prevGit == null) {
                 System.clearProperty("aiv.git.executable");
@@ -611,8 +614,10 @@ class GitDiffProviderTest {
     }
 
     @Test
-    void getDiffFailsClosedWhenRawTimesOut(@TempDir(cleanup = CleanupMode.NEVER) Path repo) throws Exception {
+    void rawTimeoutFailsClosed(@TempDir(cleanup = CleanupMode.NEVER) Path repo) throws Exception {
         initRepo(repo);
+        // Same isolation as numstatTimeoutFailsClosed: only the hanging diff --raw runs under the 1s limit.
+        String head = runGit(repo, "rev-parse", "HEAD").trim();
         Path stub = writeDelegatingGitStub(repo, Map.of("hangOnRaw", true));
         String prevGit = System.getProperty("aiv.git.executable");
         String prevTimeout = System.getProperty(TIMEOUT_PROP);
@@ -620,8 +625,8 @@ class GitDiffProviderTest {
             System.setProperty("aiv.git.executable", stub.toAbsolutePath().toString());
             System.setProperty(TIMEOUT_PROP, "1");
             IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
-                    new GitDiffProvider().getDiff(repo.toAbsolutePath(), "HEAD", "HEAD"));
-            assertTrue(ex.getMessage().contains("timed out"), ex::getMessage);
+                    new GitDiffProvider().parseRawChanges(repo.toAbsolutePath(), head, head));
+            assertEquals("git diff --raw timed out", ex.getMessage());
         } finally {
             if (prevGit == null) {
                 System.clearProperty("aiv.git.executable");

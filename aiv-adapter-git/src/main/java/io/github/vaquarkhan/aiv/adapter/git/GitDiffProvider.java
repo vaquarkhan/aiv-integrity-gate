@@ -172,7 +172,10 @@ public final class GitDiffProvider implements DiffProvider {
             pb.directory(workspace.toFile());
             configureGitChild(pb);
             GitCapture cap = runGitCapture(pb, gitTimeoutSeconds());
-            if (cap.timedOut() || cap.exitCode() != 0 || cap.stdout() == null || cap.stdout().isBlank()) {
+            if (cap.timedOut()) {
+                throw new IllegalStateException("git rev-parse timed out resolving ref: " + ref);
+            }
+            if (cap.exitCode() != 0 || cap.stdout() == null || cap.stdout().isBlank()) {
                 throw new IllegalStateException("Cannot resolve git ref to commit: " + ref);
             }
             String oid = cap.stdout().trim();
