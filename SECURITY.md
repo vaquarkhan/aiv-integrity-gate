@@ -5,12 +5,15 @@ project. Please read this before reporting a vulnerability.
 
 ## Supported versions
 
-Security fixes land on the latest `2.x` release line. Older lines are not patched.
+Security fixes land on the latest `3.x` release. Upgrade to the newest 3.x patch release to receive a fix; earlier 3.x releases are not patched separately.
 
-| Version | Supported |
-| ------- | --------- |
-| 2.x     | Yes       |
-| < 2.0   | No        |
+| Version | Supported | Notes |
+| ------- | --------- | ----- |
+| 3.x (latest patch) | Yes | Fixes ship as a new 3.x release on GitHub Releases, Maven Central and GHCR. |
+| 2.x | No | End of life since 3.0.0. Upgrade to 3.x. |
+| < 2.0 | No | End of life. |
+
+**End-of-life rule:** when a new major line ships, the previous major line stops receiving security fixes. A major line that needs a longer support window will be announced in `CHANGELOG.md` before its release.
 
 ## Reporting a vulnerability
 
@@ -35,8 +38,11 @@ in the subject line.
 
 ### What to expect
 
-- Acknowledgement within a few days.
-- An assessment of severity and affected versions.
+AIV is maintained by one person, so these are targets, not contractual SLAs:
+
+- Acknowledgement within 5 business days.
+- An assessment of severity and affected versions within 14 days of acknowledgement.
+- For a confirmed high or critical issue, a fixed release as soon as one is ready, typically within 30 days.
 - A coordinated fix and release before public disclosure. Credit is given to the
   reporter unless you ask to stay anonymous.
 
