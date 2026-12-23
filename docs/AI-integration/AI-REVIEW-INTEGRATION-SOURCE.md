@@ -2652,7 +2652,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out trusted decision script from the default branch
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts/copilot-review
@@ -2660,7 +2660,7 @@ jobs:
           persist-credentials: false
 
       - name: Decide and request Copilot review
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           AIV_COPILOT_MODE: ${{ vars.AIV_COPILOT_MODE || 'label' }}
           AIV_COPILOT_REQUEST_LABEL: ${{ vars.AIV_COPILOT_REQUEST_LABEL || 'ai-review-requested' }}
@@ -3629,7 +3629,7 @@ Component H: example workflow (inactive). 79 lines, sha256 `d83629198d4b130f`.
 #   python integrations/review-ledger/aiv_review_ledger.py report --ledger <folder>
 #
 # Add this step to the AIV job so the report is available:
-#   - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+#   - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
 #     if: always()
 #     with: { name: aiv-report, path: aiv-report.json, if-no-files-found: ignore }
 #
@@ -3654,7 +3654,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: integrations/review-ledger
@@ -3662,7 +3662,7 @@ jobs:
 
       - name: Fetch the AIV report of this run
         if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
-        uses: actions/download-artifact@v4 # pin to a commit SHA in your repository
+        uses: actions/download-artifact@v8 # pin to a commit SHA in your repository
         with:
           name: aiv-report
           run-id: ${{ github.event.workflow_run.id }}
@@ -3692,7 +3692,7 @@ jobs:
           python integrations/review-ledger/aiv_review_ledger.py record-final \
             --ledger "ledger/final-$PR.jsonl" --pr "$PR" --sha "$SHA" --merged "$MERGED"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: aiv-ledger-${{ github.run_id }}
           path: ledger/
