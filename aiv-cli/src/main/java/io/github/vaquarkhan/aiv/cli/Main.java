@@ -69,6 +69,9 @@ public final class Main {
         if (args.length > 0 && "triage".equals(args[0])) {
             return TriageCommand.run(tail(args));
         }
+        if (args.length > 0 && "fp".equals(args[0])) {
+            return FpCommand.run(tail(args));
+        }
         if (args.length > 0 && "init".equals(args[0])) {
             InitCommand.Options init;
             try {
