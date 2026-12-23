@@ -82,7 +82,7 @@ One engine, many front doors. Call AIV wherever your change is produced.
 | **CI / GitHub Action** | Backstop on every pull request, with SARIF and Checks |
 | **`aiv verify` (MCP / agent)** | One JSON request in, one JSON verdict out - callable from any agent, orchestrator, or MCP server |
 | **AI-DLC sensor** | Deterministic evidence at an [AI-DLC](https://awslabs.github.io/aidlc-workflows/) phase boundary |
-| **Policy engine (OPA)** | Feed verdict facts into a Rego policy decision |
+| **Policy engines (JSON)** | Any engine that reads JSON, such as OPA, can consume the `--output-json` report. No Rego policy ships with AIV and none is tested here. |
 
 Languages: Java, Python, JavaScript, TypeScript, Go, Kotlin, Scala, Ruby, C, C++, and shell, plus YAML and JSON. Structural and policy checks apply to any path you configure.
 
@@ -324,7 +324,7 @@ Start at the [documentation site](https://vaquarkhan.github.io/aiv-integrity-gat
 | [Article](docs/blog/AIV-VERIFIABLE-CHANGE.md) | Long-form verification-gap and architecture narrative |
 | [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md) | Build and contribute |
 | [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md) | Audit log, report, proposal checks |
-| [Adversarial product review](docs/ADVERSARIAL-PRODUCT-REVIEW.md) | Hardening ledger and Critical 0 / High 0 certification |
+| [Adversarial product review](docs/ADVERSARIAL-PRODUCT-REVIEW.md) | Historical hardening ledger (2026-11-08, release 2.0); not a current certification |
 
 ## Roadmap
 

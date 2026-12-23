@@ -21,7 +21,7 @@ AIV does not deploy to a server. It runs on GitHub's machines when you push.
 
 1. You push from your computer to GitHub.
 2. GitHub runs the workflow defined in `.github/workflows/aiv.yml`.
-3. The workflow checks out the code, builds AIV, runs the CLI on the diff, and reports pass or fail.
+3. The workflow checks out the code, downloads the released AIV JAR from Maven Central, runs the CLI on the diff, and reports pass or fail.
 4. The temporary machine is destroyed when the run finishes.
 
 Your Java code stays in the GitHub repo. When you push, GitHub runs AIV on a temporary VM. No long-running server.

@@ -9921,12 +9921,12 @@ Component K: offline triage replay demonstration snapshot. 55 lines, sha256 `38f
 
 ### `docs/TRIAGE-PRODUCT.md`
 
-Component K: triage product contract. 200 lines, sha256 `779aa62ae52cb0d3`.
+Component K: triage product contract. 200 lines, sha256 `caf84f817496b688`.
 
 ````markdown
 # AIV Triage: product contract
 
-Status: MVP implemented as an offline replay command. Author: Viquar Khan.
+Status: implemented. `aiv triage snapshot` captures a read-only GitHub snapshot, `aiv triage replay` evaluates a policy offline, `aiv triage readiness` maps a gate report, and `aiv triage apply --approve-labels` applies labels live only with explicit approval. Author: Viquar Khan.
 
 ## Product statement
 
@@ -10428,7 +10428,7 @@ raise SystemExit(1 if bad else 0)
 
 ### `docs/pipeline-aiv-copilot.md`
 
-Component all: user guide. 60 lines, sha256 `025bcbc3fdde8a1b`.
+Component all: user guide. 63 lines, sha256 `571d4a313c25bae4`.
 
 ````markdown
 # Deterministic AIV gate followed by advisory model review
@@ -10447,7 +10447,8 @@ Pull request
        -> hard findings can fail the check
        -> advisory findings stay on the receipt
        -> optional labels: aiv:findings and aiv:review-<tier>
-       -> JSON/SARIF/GitHub/audit evidence
+       -> text report, job summary and PR comment (this repository's aiv.yml);
+          JSON, SARIF and audit outputs when the command adds them
   -> success event
        -> Copilot or another model review (advisory)
        -> default: a writer applies ai-review-requested
@@ -10462,7 +10463,9 @@ Pull request
 - Branch protection receives a reproducible hard result.
 - Advisory findings/model comments remain visible without pretending to be objective blockers.
 
-## Required AIV command
+## AIV command with machine-readable outputs
+
+This repository's own `aiv.yml` writes a text report, the job summary and a PR comment. To keep JSON and SARIF evidence for the model review or code scanning, run:
 
 ```bash
 java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
@@ -10471,7 +10474,7 @@ java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
 
 ## Repository workflows
 
-- `.github/workflows/aiv.yml`: builds source, runs strict gate, records report, fails closed.
+- `.github/workflows/aiv.yml`: builds source, runs the strict gate, uploads `aiv-report.txt`, writes the job summary and PR comment, and fails closed. It does not write JSON, SARIF or an audit log.
 - `.github/workflows/copilot-review.yml`: listens for successful AIV workflow completion and requests advisory Copilot review. Default `AIV_COPILOT_MODE` is `label`. `ai-review-requested` starts the review. Removing the label stops later re-reviews. `AIV_COPILOT_MODE=auto` reviews every pull request that passes AIV. A live request needs a licensed repository token. The AIV verdict does not depend on that call.
 
 All third-party Actions are pinned to immutable commit SHAs. The model-review workflow catches permission/configuration failures as advisory warnings rather than merge blockers.

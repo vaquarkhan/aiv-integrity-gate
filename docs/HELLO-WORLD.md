@@ -14,7 +14,7 @@ This tutorial builds the current source version of AIV, creates a small multi-la
 - Python 3 for Python syntax and the AI-DLC wrapper.
 - Node and Go only if you want to exercise those external syntax validators.
 
-This tutorial builds release 2.0 from source so the lab uses `aiv verify`, the policy snapshot, and the hardened Action.
+This tutorial builds AIV from source (3.0.4 at the time of writing) so the lab uses `aiv verify`, the policy snapshot, and the hardened Action. `aiv verify` has been available since release 2.0.
 
 ## 2. Build the current AIV jar
 

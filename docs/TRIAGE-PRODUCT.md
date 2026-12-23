@@ -1,6 +1,6 @@
 # AIV Triage: product contract
 
-Status: MVP implemented as an offline replay command. Author: Viquar Khan.
+Status: implemented. `aiv triage snapshot` captures a read-only GitHub snapshot, `aiv triage replay` evaluates a policy offline, `aiv triage readiness` maps a gate report, and `aiv triage apply --approve-labels` applies labels live only with explicit approval. Author: Viquar Khan.
 
 ## Product statement
 
