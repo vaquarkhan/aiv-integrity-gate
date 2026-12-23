@@ -134,6 +134,31 @@ class VerifyCommandTest {
         assertNotNull(policy.get("commit"));
     }
 
+    @Test
+    void protectedJevPolicyRunsOnlyJevUnderTrustedPolicy(@TempDir Path repo) throws Exception {
+        String policy = Files.readString(Path.of("..", ".github", "aiv-jev", "config.yaml"), StandardCharsets.UTF_8);
+        assertTrue(policy.contains("base_url: http://127.0.0.1:8787"));
+        runGit(repo, "init", "-q");
+        runGit(repo, "config", "user.email", "test@example.com");
+        runGit(repo, "config", "user.name", "Test");
+        Files.createDirectories(repo.resolve(".aiv"));
+        // Port 1 refuses at once, so the test never reaches a real adapter.
+        Files.writeString(repo.resolve(".aiv/config.yaml"),
+                policy.replace("http://127.0.0.1:8787", "http://127.0.0.1:1"), StandardCharsets.UTF_8);
+        runGit(repo, "add", ".aiv/config.yaml");
+        runGit(repo, "commit", "-q", "-m", "jev policy");
+        int[] exit = new int[1];
+        Map<String, Object> result = runVerify(new String[]{"--workspace", repo.toString(),
+                "--policy-ref", "HEAD", "--require-trusted-policy"}, REQUEST, exit);
+
+        assertEquals(0, exit[0], String.valueOf(result));
+        assertEquals(List.of("decision-model"), result.get("external_inputs"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> gates = (List<Map<String, Object>>) result.get("gates");
+        assertEquals(List.of("jev"), gates.stream().map(g -> g.get("id")).toList());
+        assertTrue(JsonLite.str(gates.get(0).get("message")).startsWith("SKIPPED jev: request failed"));
+    }
+
     private static void runGit(Path directory, String... args) throws Exception {
         List<String> command = new java.util.ArrayList<>();
         command.add("git");

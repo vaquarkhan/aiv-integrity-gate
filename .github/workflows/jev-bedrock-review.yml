@@ -1,5 +1,4 @@
 # Trusted, advisory JEV review. This workflow checks out the protected base only;
-# Trusted, advisory JEV review. This workflow checks out the protected base only;
 # it fetches the pull request head as Git objects and never executes contributor code.
 # Precondition: the protected base policy must not enable arbitrary external-tool commands in this
 # credentialed job. Use a dedicated JEV policy or run external tools before OIDC credentials are issued.
@@ -143,14 +142,49 @@ jobs:
           echo "exitcode=$code" >> "$GITHUB_OUTPUT"
           exit 0
 
+      # The base .aiv policy leaves jev off, so JEV runs under its own protected policy. The policy
+      # workspace holds only .aiv/config.yaml, copied from the base checkout and committed so
+      # --require-trusted-policy can bind the run to that exact tree.
+      - name: Run JEV under the protected JEV policy
+        id: jev
+        shell: bash
+        run: |
+          set -euo pipefail
+          policy="$GITHUB_WORKSPACE/.github/aiv-jev/config.yaml"
+          test -f "$policy" || { echo "::error::The protected base has no .github/aiv-jev/config.yaml JEV policy."; exit 1; }
+          ws="$RUNNER_TEMP/jev-policy"
+          mkdir -p "$ws/.aiv"
+          cp "$policy" "$ws/.aiv/config.yaml"
+          git -C "$ws" init -q
+          git -C "$ws" -c user.name=aiv -c user.email=aiv@localhost add .aiv/config.yaml
+          git -C "$ws" -c user.name=aiv -c user.email=aiv@localhost commit -q -m "JEV policy from ${{ github.event.pull_request.base.sha }}"
+          curl --fail --silent http://127.0.0.1:8787/stats > "$RUNNER_TEMP/jev-stats-before.json"
+          set +e
+          java -jar "$RUNNER_TEMP/aiv-cli.jar" verify \
+            --request "$RUNNER_TEMP/aiv-request.json" \
+            --workspace "$ws" \
+            --policy-ref HEAD \
+            --require-trusted-policy \
+            --audit-log "$RUNNER_TEMP/aiv-audit.jsonl" > "$RUNNER_TEMP/aiv-jev.json"
+          echo "exitcode=$?" >> "$GITHUB_OUTPUT"
+          set -e
+          curl --fail --silent http://127.0.0.1:8787/stats > "$RUNNER_TEMP/jev-stats-after.json"
+          python integrations/jev-bedrock-adapter/check_jev_invoked.py \
+            "$RUNNER_TEMP/jev-stats-before.json" "$RUNNER_TEMP/jev-stats-after.json" "$RUNNER_TEMP/aiv-jev.json"
+
       - name: Publish JEV and evidence receipt to the job summary
         if: always()
         shell: bash
         run: |
           {
-            echo "## AIV JEV evidence receipt"
+            echo "## AIV evidence receipt (protected base policy)"
             echo "\`\`\`json"
             cat "$RUNNER_TEMP/aiv-verify.json" 2>/dev/null || true
+            echo
+            echo "\`\`\`"
+            echo "## AIV JEV receipt (protected JEV policy)"
+            echo "\`\`\`json"
+            cat "$RUNNER_TEMP/aiv-jev.json" 2>/dev/null || true
             echo
             echo "\`\`\`"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -163,7 +197,8 @@ jobs:
             echo "## JEV Bedrock adapter"
             echo "\`\`\`json"
             cat "$RUNNER_TEMP/jev-stats-before.json" 2>/dev/null || true
-            curl --fail --silent http://127.0.0.1:8787/stats 2>/dev/null || true
+            echo
+            cat "$RUNNER_TEMP/jev-stats-after.json" 2>/dev/null || true
             echo
             echo "\`\`\`"
           } >> "$GITHUB_STEP_SUMMARY"

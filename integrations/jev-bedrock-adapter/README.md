@@ -107,7 +107,12 @@ The checked-in [`jev-bedrock-review.yml`](../../.github/workflows/jev-bedrock-re
 3. fetches the pull request head only as Git objects, then passes its diff to AIV;
 4. downloads the AIV JAR and checks it against `AIV_CLI_SHA256` (or the published `.sha256` next to `AIV_CLI_URL`), installs the adapter dependency, and only then configures short-lived OIDC credentials;
 5. starts and health-checks the loopback adapter;
-6. writes a strict JSON evidence receipt, preserves the deterministic AIV exit code, and terminates the adapter.
+6. runs the deterministic gates under the protected base `.aiv/config.yaml`;
+7. runs JEV alone under the protected [`.github/aiv-jev/config.yaml`](../../.github/aiv-jev/config.yaml) policy, bound with `--require-trusted-policy`. The base `.aiv/config.yaml` leaves `jev` off, so this separate policy is what makes the Bedrock request;
+8. reads `/stats` before and after the JEV run and fails the job unless the adapter saw exactly one new request and JEV returned an answer (`check_jev_invoked.py`). A run that never reached Bedrock cannot pass;
+9. writes both strict JSON evidence receipts to the job summary, preserves the deterministic AIV exit code, and terminates the adapter.
+
+Edit `.github/aiv-jev/config.yaml` on the protected base branch to change the JEV questions. Keep every other gate disabled there: no gate that starts commands or calls a registry should run after AWS credentials are issued.
 
 Before enabling it, create a protected GitHub environment named `jev-review` and configure these non-secret variables:
 
@@ -134,6 +139,7 @@ The adapter sends the diff, up to 300 changed file names, PR title, PR body capp
 
 ```bash
 python integrations/jev-bedrock-adapter/test_jev_bedrock_adapter.py
+python -m pytest integrations/jev-bedrock-adapter/test_check_jev_invoked.py
 python integrations/jev-bedrock-adapter/terraform/validate_security.py
 ```
 
