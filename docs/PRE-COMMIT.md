@@ -2,7 +2,7 @@
 
 Pre-commit gives developers and coding agents immediate feedback on staged change before CI/review.
 
-![AIV shift-left path](images/aiv-shift-left.png)
+![AIV shift-left path](images/aiv-shift-left.jpg)
 
 **Figure 1: Pre-commit is the first layer, not the only layer.** The earlier workflow picture shows the local hook, the pull-request Action, and the merge check. A hard finding fails the AIV check; it blocks merge only when branch protection or a ruleset requires that check. Local checks reduce avoidable CI and review work. Strict CI remains the trusted backstop because a local hook can be skipped and local policy is developer-controlled. A person still decides the merge.
 

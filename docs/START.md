@@ -29,7 +29,7 @@ AIV is a Java 17 command-line gate. The same engine runs locally, in CI, and fro
 
 Git supplies the change. The maintainer configures the 23 gates. AIV pins that policy, runs the enabled checks, and returns one verdict. A person decides the merge.
 
-![AIV value flow](images/aiv-value-flow.png)
+![AIV value flow](images/aiv-value-flow.jpg)
 
 **Figure 1: The short flow.** Changed files enter the gates. A pass continues CI. A hard finding fails the AIV check; it blocks merge only when branch protection or a ruleset requires that check. The five gates in this older picture are the example path. The current product has 23 gates, and a person still decides the merge.
 
