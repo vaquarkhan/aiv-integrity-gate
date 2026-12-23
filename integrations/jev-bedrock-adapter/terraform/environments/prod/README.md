@@ -48,7 +48,7 @@ Applying changes AWS resources and is intentionally not automated by this reposi
 terraform apply jev-prod.tfplan
 ```
 
-Store `bedrock_role_arn` as an environment-level GitHub variable such as `AWS_ROLE_ARN`. Store the selected model/profile ID and Region as non-secret environment variables. Configure the GitHub environment's required reviewers and deployment restrictions.
+Store `bedrock_role_arn` as the `jev-review` environment variable `JEV_BEDROCK_ROLE_ARN`, the name `.github/workflows/jev-bedrock-review.yml` reads. Store the selected model/profile ID and Region as non-secret environment variables. Configure the GitHub environment's required reviewers and deployment restrictions.
 
 ## GitHub workflow boundary
 

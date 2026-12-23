@@ -39,6 +39,29 @@ class JevBedrockAdapterTest(unittest.TestCase):
         self.assertNotIn("three", result)
         self.assertNotIn("missing", result)
 
+    def test_public_model_id_drops_account_and_region_from_arns(self):
+        arn = "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+        self.assertEqual("us.anthropic.claude-sonnet-4-5-20250929-v1:0 (ARN redacted)", ADAPTER.public_model_id(arn))
+        self.assertEqual("anthropic.claude-v2 (ARN redacted)",
+                         ADAPTER.public_model_id("arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-v2"))
+        self.assertEqual("model (ARN redacted)", ADAPTER.public_model_id("arn:aws:bedrock"))
+        self.assertEqual("us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+                         ADAPTER.public_model_id("us.anthropic.claude-sonnet-4-5-20250929-v1:0"))
+
+    def test_responses_never_return_the_model_arn(self):
+        arn = "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123"
+        adapter = ADAPTER.Adapter(arn, "us-east-1", 120)
+        client = FakeClient({"output": {"message": {"content": [{"text": "{}"}]}}, "usage": {}})
+        with patch.object(adapter, "_client", return_value=client):
+            result = adapter.answer({"questions": {}}, str(int((time.time() + 10) * 1000)))
+        self.assertEqual(arn, client.calls[0]["modelId"], "Bedrock still receives the full ARN")
+        self.assertEqual("abc123 (ARN redacted)", result["model"])
+        port = self.server(adapter)
+        status, body = self.request(port, "GET", "/stats")
+        self.assertEqual(200, status)
+        self.assertEqual("abc123 (ARN redacted)", body["model"])
+        self.assertNotIn("123456789012", json.dumps(body))
+
     def test_expired_deadline_is_rejected_before_bedrock_call(self):
         adapter = ADAPTER.Adapter("model", "us-east-1", 100)
         with self.assertRaisesRegex(TimeoutError, "already expired"):
