@@ -104,7 +104,7 @@ jobs:
 
       - name: Set project version
         shell: bash
-        run: mvn -B -ntp org.codehaus.mojo:versions-maven-plugin:2.16.2:set "-DnewVersion=${{ steps.ver.outputs.version }}" -DgenerateBackupPoms=false
+        run: mvn -B -ntp org.codehaus.mojo:versions-maven-plugin:2.16.2:set "-DnewVersion=${{ steps.ver.outputs.version }}" -DgenerateBackupPoms=false -DupdateBuildOutputTimestampPolicy=never
 
       - name: Deploy to Maven Central
         shell: bash

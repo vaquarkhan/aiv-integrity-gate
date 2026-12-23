@@ -38,9 +38,13 @@ inputs:
     required: false
     default: ''
   cli-jar-sha256:
-    description: 'Expected SHA-256 of the CLI jar (64 hex characters). Required with cli-jar-url; strongly recommended with aiv-version. The run stops when the downloaded jar does not match.'
+    description: 'Expected SHA-256 of the CLI jar (64 hex characters). Required with cli-jar-url. With aiv-version 3.0.5 or later and no value here, the Action checks the Maven Central jar against the .sha256 published with the GitHub release. The run stops when the jar does not match.'
     required: false
     default: ''
+  release-checksum-base:
+    description: 'Base URL of the GitHub release downloads that hold aiv-cli-<version>.jar.sha256. Used with aiv-version 3.0.5 or later when cli-jar-sha256 is empty.'
+    required: false
+    default: 'https://github.com/vaquarkhan/aiv-integrity-gate/releases/download'
   output-json:
     description: 'Path for the versioned JSON report, relative to the workspace unless absolute.'
     required: false
@@ -124,6 +128,7 @@ runs:
         IN_JAR_SHA256: ${{ inputs.cli-jar-sha256 }}
         IN_VERSION: ${{ inputs.aiv-version }}
         IN_CENTRAL: ${{ inputs.maven-central-base }}
+        IN_CHECKSUM_BASE: ${{ inputs.release-checksum-base }}
         IN_WORKSPACE: ${{ inputs.workspace }}
       run: |
         set -euo pipefail
@@ -156,7 +161,21 @@ runs:
             echo "::error::Could not download $URL. Set cli-jar-path for a source build or cli-jar-url for a release asset."
             exit 1
           }
-          [ -n "$IN_JAR_SHA256" ] || echo "::warning::No cli-jar-sha256 given; the downloaded jar is not pinned. Set cli-jar-sha256 to the published checksum."
+          if [ -z "$IN_JAR_SHA256" ]; then
+            # Releases from 3.0.5 on are reproducible: the Central jar matches the GitHub release checksum.
+            if [ "$(printf '%s\n%s\n' 3.0.5 "$IN_VERSION" | sort -V | head -n1)" = "3.0.5" ]; then
+              [[ "$IN_CHECKSUM_BASE" == https://* ]] || { echo "::error::release-checksum-base must use https."; exit 1; }
+              SUMS_URL="$IN_CHECKSUM_BASE/v$IN_VERSION/aiv-cli-$IN_VERSION.jar.sha256"
+              IN_JAR_SHA256="$(curl -fsSL --proto '=https' --tlsv1.2 "$SUMS_URL" | cut -d' ' -f1)" || IN_JAR_SHA256=""
+              [[ "$IN_JAR_SHA256" =~ ^[0-9a-fA-F]{64}$ ]] || {
+                echo "::error::Could not read the published checksum $SUMS_URL. Set cli-jar-sha256 to the release checksum."
+                exit 1
+              }
+              echo "Verifying the Maven Central jar against $SUMS_URL"
+            else
+              echo "::warning::No cli-jar-sha256 given; the downloaded jar is not pinned. Set cli-jar-sha256 to the published checksum."
+            fi
+          fi
         fi
         if [ -n "$IN_JAR_SHA256" ]; then
           ACTUAL="$(sha256sum "$DEST" | cut -d' ' -f1)"
