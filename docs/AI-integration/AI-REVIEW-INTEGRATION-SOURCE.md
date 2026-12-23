@@ -10495,7 +10495,7 @@ Track findings acted on, false-positive labels, review time spent on basic facts
 
 ### `docs/AI-integration/MAGPIE-AND-AIV-TOGETHER.md`
 
-Component all: how Magpie and AIV complement each other. 220 lines, sha256 `45ddeaeb1d28d1d1`.
+Component all: how Magpie and AIV complement each other. 220 lines, sha256 `a340300f08949d56`.
 
 ````markdown
 # Apache Magpie and AIV: how they fit together
@@ -10552,8 +10552,8 @@ A GitHub workflow is where AIV runs. It is not a substitute for it. A workflow t
 | Report only what the PR added | Many linters report on whole files, so legacy code fails new PRs unless a baseline is kept | Gates read the added lines of the diff |
 | Edit-tool and paste defects | Not a linter category | Conflict markers, elision comments, SEARCH/REPLACE blocks, placeholders, assertion-free tests, unresolved imports, hidden Unicode, unapproved submodule pointers, edits to agent instruction files |
 | One reviewable receipt | Logs per tool | One JSON/SARIF report with per-gate findings, policy and evidence digests, and a list of what was not checked |
-| Same answer everywhere | The CI result only | The same jar gives the same result in pre-commit, in CI, and to an agent through `aiv verify` |
-| No model in the verdict | Depends on the steps added | Always; no model and no network in gate evaluation |
+| Same answer everywhere | The CI result only | The same jar and pinned inputs give the same result in pre-commit, in CI, and to an agent through `aiv verify`; registry lookups and external tools are declared as inputs that can change |
+| No model in the verdict | Depends on the steps added | Always; the one gate that calls a model (`jev`) is opt-in and can never block. `package-existence` queries package registries and `external` runs configured tools; every other gate reads only the diff and workspace |
 
 Why not Magpie alone: it has no merge-blocking check, and its review outputs come from a model, so they can differ between runs. Why not a model reviewer such as Copilot alone: its comments are advisory and not reproducible, so they cannot sit in branch protection. Each of these is useful after AIV, not instead of it.
 

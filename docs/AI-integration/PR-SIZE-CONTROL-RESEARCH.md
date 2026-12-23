@@ -75,7 +75,7 @@ Two things the design document describes that I checked are **not** in the code 
 
 **Ceiling: it does not make a 50-file PR reviewable; it refuses it.** That is the right outcome for an external agent PR against a "small fix" title; the over-budget message already says "split it into smaller PRs", and the per-area split suggestion is the next thing to add. It is the wrong outcome for a maintainer's provider migration. Hence tiers.
 
-**Honest verdict:** AIV gives you a deterministic, tamper-proof, auditable size budget with per-tier and per-area limits and an override path. That is the PR-open layer, and it is built. It does not touch the generation layer (the agent must be told the cap), it only replays the triage layer offline today, and its tier budgets are not yet calibrated on real author data. On its own it will not stop oversized agent PRs from being created; it will stop them from reaching a reviewer unread, and it will tell the author why.
+**Honest verdict:** AIV gives you a deterministic, auditable size budget, recorded in a tamper-evident audit log when its head is anchored externally, with per-tier and per-area limits and an override path. That is the PR-open layer, and it is built. It does not touch the generation layer (the agent must be told the cap), it only replays the triage layer offline today, and its tier budgets are not yet calibrated on real author data. On its own it will not stop oversized agent PRs from being created; it will stop them from reaching a reviewer unread, and it will tell the author why.
 
 ## 5. Recommended rollout for a repository like Airflow
 
