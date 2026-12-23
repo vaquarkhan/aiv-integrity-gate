@@ -25,7 +25,7 @@ When an agent/file-only request has no raw diff, eligible checks use full conten
 | `invariant.placeholder` | configured TBD/FIXME/XXX-style placeholders inside a comment (`#`, `//`, `/*`, `*`, `<!--`) |
 | `invariant.ai-edit-artifact` | elision lines, SEARCH/REPLACE markers, assistant edit chatter |
 | `invariant.ai-provenance` | AI attribution/trailer text pasted into source |
-| `invariant.placeholder-test` | tautologies such as `assertTrue(true)` |
+| `invariant.placeholder-test` | tautologies such as `assertTrue(true)` in test files; string literals and comments are ignored, so `"assert true"` in a test name is not a finding |
 | configured extra rule | team-specific objective artifact regex |
 
 Prose/document files are excluded from agent-edit artifact matching to avoid treating quoted examples as source defects.
