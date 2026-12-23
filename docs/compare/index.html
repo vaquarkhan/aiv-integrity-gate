@@ -146,6 +146,8 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 <td class="p">Manual, or <code>actions/stale</code></td><td class="n">No</td><td class="n">No</td><td class="p">Comments only</td><td class="y">Drafts, closes, comments after maintainer confirmation</td><td class="n">Never acts; proposes</td></tr>
 <tr><td>Same input gives the same result; reproducible evidence</td>
 <td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">Model output varies</td><td class="p">Triage table is code; reviews are model-drafted</td><td class="y">Yes; JSON, SARIF and an evidence digest</td></tr>
+<tr><td>A PR weakens the rules that check it</td>
+<td class="p">Rulesets protect branches; PR workflows run from the PR's own files</td><td class="n">Config is read from the PR head</td><td class="n">Runs the PR's workflow</td><td class="n">Not a gate</td><td class="n">Not a gate</td><td class="y">Policy read from the protected base ref; <code>[CONFIG-CHANGE]</code> reported</td></tr>
 <tr><td>Runs on every PR with no model, seat, or API cost</td>
 <td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">Needs Copilot seats and credits</td><td class="n">Needs an agent subscription and a maintainer session</td><td class="y">Yes</td></tr>
 </tbody>
@@ -164,6 +166,27 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 <tr><td>Strength</td><td>Judgment, tone, and the full triage workflow</td><td>Repeatable evidence at file and line, the same on every run</td></tr>
 </tbody>
 </table>
+
+<h3 id="layers">Four layers, one owner each</h3>
+<table>
+<thead><tr><th>Layer</th><th>When it runs</th><th>What it reads</th><th>Owner</th><th>Can it stop a merge?</th></tr></thead>
+<tbody>
+<tr><td>Agent action</td><td>In an agent session, before the agent runs a <code>git</code> or <code>gh</code> command</td><td>The command about to run</td><td>Magpie <code>agent-guard</code> (a deterministic pre-tool hook) and <code>vetted-ops</code> (fixed-shape GitHub operations)</td><td>No. It stops the agent's action, not the PR</td></tr>
+<tr><td>Change content</td><td>Pre-commit, <code>aiv verify</code> from an agent, and CI on every PR head</td><td>The diff bytes, against policy frozen from the protected base branch</td><td>AIV</td><td>Yes, when the AIV check is required</td></tr>
+<tr><td>Triage and review judgement</td><td>On demand, in a maintainer's session</td><td>PR state, CI results (including AIV), threads, contributor history</td><td>Magpie skills with a model</td><td>No. Every output is a proposal a maintainer confirms</td></tr>
+<tr><td>Merge decision</td><td>Last</td><td>All of the above</td><td>Maintainers, through branch protection</td><td>Yes</td></tr>
+</tbody>
+</table>
+
+<h3>Why they do not conflict</h3>
+<ul>
+<li><strong>Different inputs.</strong> The agent guard reads commands, AIV reads diffs, and Magpie triage reads PR state. None re-checks another's input.</li>
+<li><strong>Data flows one way.</strong> Magpie reads the AIV check as CI evidence. AIV never reads Magpie output, so a model verdict cannot change an AIV verdict.</li>
+<li><strong>Different outputs.</strong> AIV writes one check, a JSON/SARIF receipt, and only the labels named in its own policy (default <code>aiv:</code> prefix). Magpie writes proposals a maintainer posts.</li>
+<li><strong>Commit trailers agree.</strong> Magpie's <code>commit-trailer</code> rule is about attribution in commit messages. AIV's <code>invariant.ai-provenance</code> only flags trailers pasted into source files and allows disclosure in commit messages.</li>
+<li><strong>No rerun loops.</strong> AIV is deterministic, so a failed AIV check should go to a code-fix comment, not a rerun.</li>
+<li><strong>Neither merges.</strong> Branch protection and a maintainer do.</li>
+</ul>
 <p><strong>Wiring them together.</strong> Magpie triage classifies PRs with a deterministic decision table over CI state and a project CI-check map (<code>pr-management-triage-ci-check-map.md</code>). Add the <code>aiv</code> check to that map so an AIV hard finding becomes a triage reason such as "request changes" or "convert to draft", and let its express-lane screener treat <code>aiv:review-lite</code> with no <code>aiv:findings</code> as a quick-merge candidate. Magpie then spends model time and maintainer attention only on PRs that already cleared the mechanical checks.</p>
 
 <figure class="diagram">
@@ -203,6 +226,21 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 </svg>
 <figcaption>Figure 2. How AIV CI signals feed Apache Magpie's triage map and express lane without overlapping responsibilities.</figcaption>
 </figure>
+
+<h2 id="workflow">Why a gate, and not only a GitHub workflow</h2>
+<p>A GitHub workflow is where AIV runs. It is not a substitute for it. A workflow that only runs linters and tests leaves these gaps:</p>
+<table>
+<thead><tr><th>Need</th><th>Plain workflow</th><th>AIV</th></tr></thead>
+<tbody>
+<tr><td>Rules the PR cannot weaken</td><td>GitHub runs the PR's own copy of the workflow and linter config, so the PR can relax them</td><td>Policy comes from the protected base ref and is frozen; an edit to <code>.aiv/</code> on the PR is reported as <code>[CONFIG-CHANGE]</code> and not used</td></tr>
+<tr><td>Report only what the PR added</td><td>Many linters report on whole files, so legacy code fails new PRs unless a baseline is kept</td><td>Gates read the added lines of the diff</td></tr>
+<tr><td>Edit-tool and paste defects</td><td>Not a linter category</td><td>Conflict markers, elision comments, SEARCH/REPLACE blocks, placeholders, assertion-free tests, undeclared imports, hidden Unicode, unapproved submodule pointers, edits to agent instruction files</td></tr>
+<tr><td>One reviewable receipt</td><td>Separate logs per tool</td><td>One JSON/SARIF report with per-gate findings, digests, and a list of what was not checked</td></tr>
+<tr><td>Same answer everywhere</td><td>CI only</td><td>The same jar gives the same result in pre-commit, in CI, and to an agent through <code>aiv verify</code></td></tr>
+<tr><td>No model in the verdict</td><td>Depends on the steps added</td><td>Always; no model and no network in gate evaluation</td></tr>
+</tbody>
+</table>
+<p>Why not Magpie alone: it has no merge-blocking check, and its reviews come from a model, so they can differ between runs. Why not a model reviewer alone: its comments are advisory and not reproducible, so they cannot sit in branch protection. Both are useful after AIV, not instead of it.</p>
 
 <h2>One pipeline, in order</h2>
 <ol class="flow">
