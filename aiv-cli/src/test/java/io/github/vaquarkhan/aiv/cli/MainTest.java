@@ -1086,11 +1086,10 @@ class MainTest {
     }
 
     @Test
-    void parseWorkspaceWithBareFlagOnlyUsesDefault() throws Exception {
-        Method parseWorkspace = Main.class.getDeclaredMethod("parseWorkspace", String[].class);
-        parseWorkspace.setAccessible(true);
-        Path w = (Path) parseWorkspace.invoke(null, (Object) new String[]{"--workspace"});
-        assertNotNull(w);
+    void initBareWorkspaceFlagIsASetupErrorNotTheCurrentDirectory() {
+        var e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> InitCommand.parseArgs(new String[]{"--workspace"}));
+        assertTrue(e.getMessage().contains("--workspace needs a value"), e.getMessage());
     }
 
     @Test
@@ -1111,19 +1110,18 @@ class MainTest {
     }
 
     @Test
-    void parseWorkspaceHonorsFlag(@TempDir Path dir) throws Exception {
-        Method parseWorkspace = Main.class.getDeclaredMethod("parseWorkspace", String[].class);
-        parseWorkspace.setAccessible(true);
-        Path w = (Path) parseWorkspace.invoke(null, (Object) new String[]{"--workspace", dir.toString()});
-        assertEquals(dir.toAbsolutePath().normalize(), w.normalize());
-    }
-
-    @Test
-    void parseWorkspaceDefaultsToDot() throws Exception {
-        Method parseWorkspace = Main.class.getDeclaredMethod("parseWorkspace", String[].class);
-        parseWorkspace.setAccessible(true);
-        Path w = (Path) parseWorkspace.invoke(null, (Object) new String[0]);
-        assertNotNull(w);
+    void initRejectsUnknownOptionsMissingValuesDuplicatesAndUnknownPresets(@TempDir Path dir) {
+        String ws = dir.toString();
+        assertEquals(2, Main.run(new String[]{"init", "--workspace", ws, "--presett", "minimal"}));
+        assertEquals(2, Main.run(new String[]{"init", "--workspace", ws, "extra"}));
+        assertEquals(2, Main.run(new String[]{"init", "--workspace"}));
+        assertEquals(2, Main.run(new String[]{"init", "--workspace", ws, "--preset"}));
+        assertEquals(2, Main.run(new String[]{"init", "--workspace", ws, "--preset", "--workflow"}));
+        assertEquals(2, Main.run(new String[]{"init", "--workspace", ws, "--preset", " "}));
+        assertEquals(2, Main.run(new String[]{"init", "--workspace", ws, "--workspace", ws}));
+        assertEquals(2, Main.run(new String[]{"init", "--workspace", ws, "--preset", "minimal", "--preset", "java-ci"}));
+        assertEquals(2, Main.run(new String[]{"init", "--workspace", ws, "--preset", "no-such-preset"}));
+        assertFalse(Files.exists(dir.resolve(".aiv")), "a rejected init writes nothing");
     }
 
     @Test

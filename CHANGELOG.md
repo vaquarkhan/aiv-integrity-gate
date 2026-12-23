@@ -11,6 +11,8 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 - **Findings comment ([#75](https://github.com/vaquarkhan/aiv-integrity-gate/issues/75)):** `comment-deterministic-findings` now updates AIV's existing comment instead of posting a new one on every run, and removes it when the findings clear. Earlier releases could not read the comment id from real GitHub responses. The publisher now reads every page of comments and deletes duplicate AIV comments left by earlier runs. A malformed comments response fails the publish step instead of posting another comment.
 
+- **Safe `aiv init` ([#56](https://github.com/vaquarkhan/aiv-integrity-gate/issues/56), [#77](https://github.com/vaquarkhan/aiv-integrity-gate/issues/77), [#84](https://github.com/vaquarkhan/aiv-integrity-gate/issues/84)):** the config written by `init` without a preset now marks `test-adequacy` and `design` as `severity: warn`, matching zero-config and the 3.0.4 presets; 3.0.4 wrote them as blocking. `init --workflow` writes a workflow in `mode: shadow` (one findings comment and the advisory label, never a failed build on findings) instead of enabling every label and comment writer; its header explains how to switch to `mode: gate`. `init` now rejects unknown options, missing values, a repeated `--workspace` or `--preset`, and unknown presets with exit code 2 before writing anything; earlier releases ignored typos such as `--presett` and wrote the default config.
+
 ## 3.0.4
 
 ### User-facing

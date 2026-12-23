@@ -55,7 +55,7 @@ An advisory rule-pack profile combining generic AIV rules with optional ruff AIR
 
 ## Starter GitHub workflow
 
-`init --workflow` (3.0.2 and later) also writes `.github/workflows/aiv.yml`, pinned to the running CLI version, with check annotations, the `aiv:advisory` and findings labels, and the findings comment turned on. It never overwrites an existing workflow. For production, replace the tag with the release's full commit SHA.
+`init --workflow` (3.0.2 and later) also writes `.github/workflows/aiv.yml`, pinned to the running CLI version, with check annotations on. From the release after 3.0.4 the workflow starts in `mode: shadow`: one findings comment and the `aiv:advisory` label, never a failed build on findings. Switch to `mode: gate` and make the check required once the findings match what reviewers ask for. It never overwrites an existing workflow. For production, replace the tag with the release's full commit SHA.
 
 ```bash
 java -jar aiv-cli.jar init --preset oss-maintainer --workflow --workspace .

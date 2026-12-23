@@ -170,6 +170,46 @@ class InitCommandTest {
         assertEquals("3.0.2", with.get("aiv-version"));
         assertEquals("true", with.get("publish-github-checks"));
         assertEquals("origin/${{ github.base_ref }}", with.get("base-ref"));
+        assertEquals("shadow", with.get("mode"), "a generated workflow starts in shadow mode");
+        for (String writer : List.of("label-pr-on-advisory", "label-deterministic-findings", "comment-deterministic-findings")) {
+            assertFalse(with.containsKey(writer), "PR writes beyond shadow mode are opt-in: " + writer);
+        }
+        var permissions = (java.util.Map<String, Object>) doc.get("permissions");
+        assertEquals("read", permissions.get("contents"));
+        assertEquals("write", permissions.get("pull-requests"));
+    }
+
+    @Test
+    void parseArgsReadsWorkspacePresetAndWorkflow(@TempDir Path root) {
+        var opts = InitCommand.parseArgs(new String[]{"--workflow", "--preset", "minimal", "--workspace", root.toString(), "--workflow"});
+        assertEquals(root.toAbsolutePath(), opts.workspace());
+        assertEquals("minimal", opts.preset());
+        assertTrue(opts.workflow());
+
+        var defaults = InitCommand.parseArgs(new String[0]);
+        assertEquals(java.nio.file.Paths.get(".").toAbsolutePath(), defaults.workspace());
+        assertEquals(null, defaults.preset());
+        assertFalse(defaults.workflow());
+
+        var bad = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> InitCommand.parseArgs(new String[]{"--preset", "nope"}));
+        assertTrue(bad.getMessage().contains("Known: agent-paste-strict"), bad.getMessage());
+        for (String preset : InitCommand.PRESETS) {
+            assertTrue(InitCommand.class.getResource("/presets/" + preset + "/config.yaml") != null, preset);
+        }
+    }
+
+    @Test
+    void noPresetConfigMatchesZeroConfigPostureForTestAdequacyAndDesign(@TempDir Path root) throws Exception {
+        assertEquals(0, InitCommand.run(root));
+        var parsed = new io.github.vaquarkhan.aiv.cli.config.YamlConfigProvider()
+                .parse(Files.readString(root.resolve(".aiv/config.yaml"), StandardCharsets.UTF_8));
+        for (String advisory : List.of("test-adequacy", "design", "density", "cohesion", "duplication")) {
+            assertEquals("warn", parsed.findGate(advisory).orElseThrow().getSeverity(), advisory);
+        }
+        for (String blocking : List.of("syntax", "invariant", "dependency", "package-existence", "security")) {
+            assertEquals("fail", parsed.findGate(blocking).orElseThrow().getSeverity(), blocking);
+        }
     }
 
     @Test
