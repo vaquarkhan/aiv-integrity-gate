@@ -6,6 +6,9 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ### User-facing
 
+- **Reproducible release JARs ([#76](https://github.com/vaquarkhan/aiv-integrity-gate/issues/76)):** the build sets `project.build.outputTimestamp`, so the GitHub Release and Maven Central builds of a tag produce identical bytes. The 3.0.4 JARs on the two channels differ; `docs/DEPLOYMENT.md` lists both checksums.
+- **Action checksum by default ([#76](https://github.com/vaquarkhan/aiv-integrity-gate/issues/76)):** with `aiv-version` 3.0.5 or later and no `cli-jar-sha256`, the Action verifies the Maven Central JAR against the `.sha256` published on the GitHub release (new input `release-checksum-base`) and stops on a mismatch or a missing checksum. Earlier versions keep the existing warning. An explicit `cli-jar-sha256` still takes precedence.
+
 - **Findings comment ([#75](https://github.com/vaquarkhan/aiv-integrity-gate/issues/75)):** `comment-deterministic-findings` now updates AIV's existing comment instead of posting a new one on every run, and removes it when the findings clear. Earlier releases could not read the comment id from real GitHub responses. The publisher now reads every page of comments and deletes duplicate AIV comments left by earlier runs. A malformed comments response fails the publish step instead of posting another comment.
 
 ## 3.0.4

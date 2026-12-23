@@ -10,16 +10,26 @@ AIV is a local/CI executable, not a long-running server. Deployment means placin
 
 ### Release 3.0.4
 
-Tag `v3.0.4` and the Action input `aiv-version: 3.0.4` are this release. Maven Central now serves `io.github.vaquarkhan:aiv-cli:3.0.4`. The GitHub release asset is the fallback. Verify the checksum before use:
+Tag `v3.0.4` and the Action input `aiv-version: 3.0.4` are this release. Maven Central serves `io.github.vaquarkhan:aiv-cli:3.0.4`, and the GitHub release carries the same version with a `.sha256` file and a provenance attestation.
+
+In 3.0.4 the two channels hold **different bytes** of the same source: the build did not yet fix archive timestamps. Verify the JAR against the checksum of the channel you downloaded from, and make the check fail on a mismatch:
 
 ```bash
-curl -fsSL -o aiv-cli.jar \
-  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.4/aiv-cli-3.0.4.jar"
-# Or: https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v3.0.4/aiv-cli-3.0.4.jar
-sha256sum aiv-cli.jar
+V=3.0.4
+REL="https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v$V"
+curl -fsSL -o aiv-cli.jar "$REL/aiv-cli-$V.jar"
+curl -fsSL -o aiv-cli.jar.sha256 "$REL/aiv-cli-$V.jar.sha256"
+echo "$(cut -d' ' -f1 aiv-cli.jar.sha256)  aiv-cli.jar" | sha256sum -c -
 ```
 
-In the Action, set `aiv-version: 3.0.4` and pin with `cli-jar-sha256` when you download by URL.
+| Channel (3.0.4) | SHA-256 |
+|---|---|
+| GitHub release asset | `4cad8a1b3c5e729dc569fcd5c0d24db501eb3b849847e311648f0948ede3b060` |
+| Maven Central | `32906656c8baeb45c1cb8254d4785656cb5106bfa837092896ac28cd4726abd4` |
+
+In the Action, pin 3.0.4 with `cli-jar-sha256: 32906656c8baeb45c1cb8254d4785656cb5106bfa837092896ac28cd4726abd4` (the Maven Central JAR it downloads), or use `cli-jar-url` with the GitHub asset and its checksum.
+
+From 3.0.5 the build is reproducible: both channels hold identical bytes, and with `aiv-version` and no `cli-jar-sha256` the Action checks the Maven Central JAR against the `.sha256` published on the GitHub release and stops on a mismatch or a missing checksum. An explicit `cli-jar-sha256` always takes precedence.
 
 ### Verify provenance and use the container image (3.0.2 and later)
 
@@ -36,7 +46,7 @@ Run the image against a checkout with full history; no JDK is needed on the host
 docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:<version> --diff origin/main --head HEAD
 ```
 
-The attestation proves which workflow and commit built the artifact. It does not prove who reviewed the code. The Maven Central JAR is built by a separate workflow; compare it with the `.sha256` on the GitHub Release before treating the two as the same bytes.
+The attestation proves which workflow and commit built the artifact. It does not prove who reviewed the code. The Maven Central JAR is built by a separate workflow from the same tag. Up to 3.0.4 its bytes differ from the GitHub asset; from 3.0.5 the fixed `project.build.outputTimestamp` makes the two builds byte-identical, so the GitHub `.sha256` and attestation also cover the Central JAR.
 
 If a release exists but its image was not pushed, run `.github/workflows/publish-image.yml` (Actions, "Publish image (GHCR)") with the release version. It downloads the JAR attached to that release, checks it against the attached `.sha256`, then builds, smoke-tests, pushes and attests the image. The repository needs Write access to the `aiv-cli` package under Package settings, Manage Actions access.
 
