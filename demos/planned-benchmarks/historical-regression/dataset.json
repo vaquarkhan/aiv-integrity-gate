@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "tracking_issue": "https://github.com/vaquarkhan/aiv-integrity-gate/issues/116",
+  "role": "historical_regression_and_calibration_only",
+  "datasets": [
+    {
+      "repo": "apache/airflow",
+      "pr_count": 9375,
+      "role": "historical_regression_and_calibration"
+    },
+    {
+      "repo": "apache/iceberg",
+      "pr_count": 3767,
+      "role": "historical_regression_and_calibration"
+    },
+    {
+      "repo": "apache/spark",
+      "pr_count": 260,
+      "role": "historical_regression"
+    }
+  ]
+}

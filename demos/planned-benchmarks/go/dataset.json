@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "ecosystem": "go",
+  "label": "Go",
+  "total_repos": 2,
+  "total_prs": 1250,
+  "target_aiv_release": "3.0.5+",
+  "tracking_issue": "https://github.com/vaquarkhan/aiv-integrity-gate/issues/116",
+  "status": "planned",
+  "phase0_smoke_prs_per_repo": 50,
+  "phase0_max_error_rate": 0.05,
+  "phase2_pass_sample_per_repo": 100,
+  "sampling_window": "most recent complete 12-month period, spread evenly by month",
+  "bot_cap_ratio": 0.15,
+  "cohorts": [
+    "human",
+    "dependency_bots",
+    "project_automation",
+    "unknown_or_bot_like"
+  ],
+  "ground_truth_labels": [
+    "true_positive",
+    "false_positive",
+    "policy_disagreement",
+    "environment_or_materialization_error",
+    "unverified",
+    "duplicate_coverage",
+    "unclear"
+  ],
+  "results_dir": "results",
+  "report_path": "results/report.html",
+  "repositories": [
+    {
+      "repo": "kubernetes/kubernetes",
+      "ecosystem": "go",
+      "pr_count": 750,
+      "merged": 500,
+      "closed_unmerged": 250,
+      "why": "Large Go monorepo and generated code"
+    },
+    {
+      "repo": "prometheus/prometheus",
+      "ecosystem": "go",
+      "pr_count": 500,
+      "merged": 350,
+      "closed_unmerged": 150,
+      "why": "Go, focused service/library structure"
+    }
+  ]
+}
