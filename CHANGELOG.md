@@ -44,6 +44,7 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
   - The Copilot pipeline page says which outputs this repository's `aiv.yml` writes.
   - `evidence_digest` is described as covering the request and the canonical policy.
   - The example project says its workflow downloads the JAR.
+- **Accessibility ([#67](https://github.com/vaquarkhan/aiv-integrity-gate/issues/67), [#74](https://github.com/vaquarkhan/aiv-integrity-gate/issues/74)):** each slide thumbnail link on `docs/slides/index.html` has an `aria-label` of the form "Slide N: title", and the muted text in `docs/images/fig-pipeline-flow.svg` is `#475467`, at least 6.8:1 on every background in the figure. `scripts/validate-docs.py` checks both.
 - **Output paths ([#85](https://github.com/vaquarkhan/aiv-integrity-gate/issues/85)):** the CLI reference states that `--output-json`, `--output-sarif` and `--output-fix-brief` resolve against the current directory while `--diff-json`, `--baseline` and `--audit-log` resolve against `--workspace`. Behavior is unchanged.
 
 ### Maintainer-facing

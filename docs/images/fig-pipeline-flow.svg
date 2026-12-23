@@ -3,17 +3,17 @@
   <desc id="desc">Git supplies the diff. Policy is read from the base ref. The orchestrator runs the enabled gates. Hard findings can block CI. Advisory findings stay on the report. A person decides the merge.</desc>
   <rect width="1180" height="640" rx="18" fill="#ffffff"/>
   <text x="28" y="42" font-size="26" font-weight="700" fill="#0F2B46">AIV run: evidence on the diff, config pinned to the protected branch</text>
-  <text x="28" y="68" font-size="15" fill="#667085">Same flow as the earlier pipeline picture, updated for the 23-gate product.</text>
+  <text x="28" y="68" font-size="15" fill="#475467">Same flow as the earlier pipeline picture, updated for the 23-gate product.</text>
 
   <rect x="28" y="96" width="230" height="118" rx="8" fill="#F2F4F7" stroke="#0F2B46" stroke-width="1.6"/>
   <text x="143" y="138" text-anchor="middle" font-size="16" font-weight="700" fill="#0F2B46">git diff</text>
   <text x="143" y="162" text-anchor="middle" font-size="14" fill="#0F2B46">base...head</text>
-  <text x="143" y="184" text-anchor="middle" font-size="13" fill="#667085">added-line index</text>
+  <text x="143" y="184" text-anchor="middle" font-size="13" fill="#475467">added-line index</text>
 
   <rect x="28" y="236" width="230" height="118" rx="8" fill="#E6F4F1" stroke="#0F766E" stroke-width="1.6"/>
   <text x="143" y="276" text-anchor="middle" font-size="16" font-weight="700" fill="#0F766E">.aiv/config.yaml</text>
   <text x="143" y="300" text-anchor="middle" font-size="14" fill="#0F2B46">read from the base ref</text>
-  <text x="143" y="322" text-anchor="middle" font-size="13" fill="#667085">23 gates, on/off/fail/warn</text>
+  <text x="143" y="322" text-anchor="middle" font-size="13" fill="#475467">23 gates, on/off/fail/warn</text>
 
   <rect x="28" y="376" width="230" height="118" rx="8" fill="#FDECEC" stroke="#B42318" stroke-width="1.6"/>
   <text x="143" y="416" text-anchor="middle" font-size="16" font-weight="700" fill="#B42318">/aiv skip?</text>
@@ -69,9 +69,9 @@
   <text x="1076" y="282" text-anchor="middle" font-size="13" fill="#0F2B46">JSON and SARIF</text>
   <text x="1076" y="304" text-anchor="middle" font-size="13" fill="#0F2B46">GitHub Checks</text>
   <text x="1076" y="326" text-anchor="middle" font-size="13" fill="#0F2B46">optional label</text>
-  <text x="1076" y="358" text-anchor="middle" font-size="12" fill="#667085">CONFIG-CHANGE</text>
-  <text x="1076" y="378" text-anchor="middle" font-size="12" fill="#667085">UNVERIFIED</text>
+  <text x="1076" y="358" text-anchor="middle" font-size="12" fill="#475467">CONFIG-CHANGE</text>
+  <text x="1076" y="378" text-anchor="middle" font-size="12" fill="#475467">UNVERIFIED</text>
   <text x="1076" y="404" text-anchor="middle" font-size="12" fill="#0F766E">person decides</text>
 
-  <text x="28" y="612" font-size="13" fill="#667085">exit 0 pass · 1 hard fail · 2 config · 3 git. The five later gates are deadcode, build-smell, tangled-change, review-effort, and change-category.</text>
+  <text x="28" y="612" font-size="13" fill="#475467">exit 0 pass · 1 hard fail · 2 config · 3 git. The five later gates are deadcode, build-smell, tangled-change, review-effort, and change-category.</text>
 </svg>
