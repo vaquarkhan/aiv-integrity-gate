@@ -96,7 +96,7 @@ java -jar aiv-cli.jar init --workspace .
 cat .aiv/config.yaml
 ```
 
-`init` sniffs the languages present and writes `.aiv/config.yaml` plus `.aiv/design-rules.yaml`. Hard gates (syntax, invariant, dependency, package-existence, security, test-adequacy, design) are on; soft signals (density, cohesion, duplication) are advisory. Commit the config so it lives on the protected branch:
+`init` sniffs the languages present and writes `.aiv/config.yaml` plus `.aiv/design-rules.yaml`. Blocking gates (syntax, invariant, dependency, package-existence, security) are on. Test-adequacy, design, density, cohesion and duplication are on with `severity: warn`, the same posture as running with no config. Unknown options, a missing value, a repeated `--workspace` or `--preset`, or an unknown preset exit with code 2 and write nothing. Commit the config so it lives on the protected branch:
 
 ```bash
 git add .aiv && git commit -qm "Add AIV configuration"

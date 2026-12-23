@@ -70,18 +70,16 @@ public final class Main {
             return TriageCommand.run(tail(args));
         }
         if (args.length > 0 && "init".equals(args[0])) {
+            InitCommand.Options init;
             try {
-                String[] initArgs = tail(args);
-                String preset = null;
-                boolean workflow = false;
-                for (int i = 0; i < initArgs.length; i++) {
-                    if ("--preset".equals(initArgs[i]) && i + 1 < initArgs.length) {
-                        preset = initArgs[++i];
-                    } else if ("--workflow".equals(initArgs[i])) {
-                        workflow = true;
-                    }
-                }
-                return InitCommand.run(parseWorkspace(initArgs), preset, workflow, cliVersion());
+                init = InitCommand.parseArgs(tail(args));
+            } catch (IllegalArgumentException e) {
+                log.error("init: {}", e.getMessage());
+                System.err.println(InitCommand.USAGE);
+                return 2;
+            }
+            try {
+                return InitCommand.run(init.workspace(), init.preset(), init.workflow(), cliVersion());
             } catch (IOException e) {
                 log.error("init failed: {}", e.getMessage());
                 return 1;
@@ -503,16 +501,6 @@ public final class Main {
         String[] r = new String[args.length - 1];
         System.arraycopy(args, 1, r, 0, r.length);
         return r;
-    }
-
-    private static Path parseWorkspace(String[] args) {
-        Path workspace = Paths.get(".").toAbsolutePath();
-        for (int i = 0; i < args.length; i++) {
-            if ("--workspace".equals(args[i]) && i + 1 < args.length) {
-                workspace = Paths.get(args[++i]).toAbsolutePath();
-            }
-        }
-        return workspace;
     }
 
     static String cliVersion() {
