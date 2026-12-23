@@ -18,8 +18,8 @@ Review and commit the generated `.aiv/` directory to the primary branch before e
 | Preset | Intended use | Hard gates | Advisory gates | External prerequisites |
 |--------|--------------|------------|----------------|------------------------|
 | `minimal` | smallest local objective gate | syntax, invariant | none | language toolchain only when relevant |
-| `java-ci` | balanced Java repository | syntax, invariant, dependency, design, test-adequacy | density, cohesion, duplication | none by default |
-| `agent-paste-strict` | broad generated-change integrity | syntax, invariant, dependency, design, test-adequacy, security, package-existence | density, cohesion, duplication | package registry/mirror |
+| `java-ci` | balanced Java repository | syntax, invariant, dependency | design, test-adequacy, density, cohesion, duplication | none by default |
+| `agent-paste-strict` | broad generated-change integrity | syntax, invariant, dependency, security, package-existence | design, test-adequacy, density, cohesion, duplication | package registry/mirror |
 | `asf` | advisory community-project example | none | license-header, PR metadata, invariant, package-existence, test-adequacy, duplication | package registry/mirror |
 | `airflow` | advisory framework-rule example | none | rules, external, invariant, tests, package, security, PR metadata, cohesion, duplication | package registry; ruff optional |
 | `oss-maintainer` | high-volume review-readiness profile | none | syntax, invariant, tests, package, security, PR metadata, change-policy, review-routing, cohesion, duplication | package registry |

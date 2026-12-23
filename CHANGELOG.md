@@ -35,6 +35,15 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
   - `invariant` says its checks run on added lines (the whole file only when no line diff exists), lists the current rules, and gives the real preset posture.
   - `syntax` says JSON uses `JsonLite`, and that a missing toolchain is reported as `syntax.unverified` rather than passed.
 - **AI-DLC sensors ([#86](https://github.com/vaquarkhan/aiv-integrity-gate/issues/86)):** both packaged sensors are labelled as file-local evidence (`--file`), with `--request` named as the authoritative phase gate. `integrations/aidlc/aiv_aidlc_sensor.py` is the single source, and `plugin/tools/aiv-aidlc-sensor.py` is a byte-identical copy that a new test keeps in sync. The source uses `from __future__ import annotations`, so its type hints also run on Python before 3.10. The README and `integrations/aidlc/README.md` link to an AI-DLC section that exists (part of [#90](https://github.com/vaquarkhan/aiv-integrity-gate/issues/90)).
+- **Docs consistency ([#87](https://github.com/vaquarkhan/aiv-integrity-gate/issues/87), [#89](https://github.com/vaquarkhan/aiv-integrity-gate/issues/89), [#90](https://github.com/vaquarkhan/aiv-integrity-gate/issues/90)):**
+  - OPA is described as one consumer of the JSON report, not a shipped front door.
+  - The adversarial product review is labelled as a historical record (2026-11-08, `c3409a4d`, release 2.0).
+  - Release 2.0 is no longer called current.
+  - The presets table lists `design` and `test-adequacy` as advisory in `java-ci` and `agent-paste-strict`.
+  - Triage status matches the shipped commands.
+  - The Copilot pipeline page says which outputs this repository's `aiv.yml` writes.
+  - `evidence_digest` is described as covering the request and the canonical policy.
+  - The example project says its workflow downloads the JAR.
 - **Output paths ([#85](https://github.com/vaquarkhan/aiv-integrity-gate/issues/85)):** the CLI reference states that `--output-json`, `--output-sarif` and `--output-fix-brief` resolve against the current directory while `--diff-json`, `--baseline` and `--audit-log` resolve against `--workspace`. Behavior is unchanged.
 
 ### Maintainer-facing

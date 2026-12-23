@@ -1,5 +1,7 @@
 # AIV adversarial product review
 
+> **Historical record.** This review was recorded on 2026-11-08 at commit `c3409a4d`, when the reactor version was 2.0. Its counts (25 reactor projects, 844 tests) and its Critical 0 / High 0 result describe that build. The current reactor is larger and has changed since; this page is not a certification of the current release.
+
 This ledger records the product-owner devil's-advocate process used to attack AIV's public claims, trust boundaries, integrations, gates, evidence, workflows, and documentation. A finding was closed only by code/test/document changes and independent re-review.
 
 “Zero” means zero unresolved **Critical** and **High** product/trust findings. It does not mean every heuristic is perfect or that market adoption is proven.

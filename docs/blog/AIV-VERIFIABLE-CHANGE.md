@@ -44,7 +44,7 @@ An LLM reviewer handles contextual judgement. AIV supplies the reproducible fact
 
 An orchestrator such as an AI-DLC workflow decides which stage runs next and when a human must intervene. AIV is the evidence-producing sensor at that boundary.
 
-A policy engine such as OPA decides whether structured facts satisfy organizational policy. It does not compute every code fact by itself. AIV provides those facts.
+A policy engine such as OPA decides whether structured facts satisfy organizational policy. It does not compute every code fact by itself. AIV provides those facts as a JSON report that such an engine can read; AIV does not ship or test a Rego policy.
 
 This is a compositional product stance: use the best existing tool for each deep job, then create one trusted receipt at the change boundary.
 
