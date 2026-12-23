@@ -48,7 +48,8 @@ public final class TriageCommand {
             "author", "checks", "review", "branch", "issue", "ci", "files", "outcome");
     private static final Set<String> AUTHOR_KEYS = Set.of("login", "association", "prior_merged_prs", "open_prs",
             "failing_open_prs", "last_activity_at");
-    private static final Set<String> CHECK_KEYS = Set.of("required_failed", "required_missing", "conflicts");
+    private static final Set<String> CHECK_KEYS = Set.of("required_failed", "required_missing", "observed_failed",
+            "observed_pending", "conflicts");
     private static final Set<String> REVIEW_KEYS = Set.of("unresolved_threads", "maintainer_engaged");
     private static final Set<String> BRANCH_KEYS = Set.of("commits_behind_base");
     private static final Set<String> ISSUE_KEYS = Set.of("linked", "accepted");
@@ -169,12 +170,15 @@ public final class TriageCommand {
         }
 
         if (enabled(policy, "draft-required-ci-failure")) {
-            if (missing(pr.checks().requiredFailed(), "checks.required_failed", skipped, "draft-required-ci-failure")
-                    || missing(pr.checks().requiredMissing(), "checks.required_missing", skipped, "draft-required-ci-failure")) {
+            if (missing(pr.checks().requiredFailed(), pr.checks().failedFact(), skipped, "draft-required-ci-failure")
+                    || missing(pr.checks().requiredMissing(), pr.checks().pendingFact(), skipped, "draft-required-ci-failure")) {
                 // skipped recorded
             } else if (pr.checks().requiredFailed() > 0 || pr.checks().requiredMissing() > 0) {
-                proposals.add(proposal("draft-required-ci-failure", "draft-pr", 3, "checks.required_failed",
-                        pr.checks().requiredFailed(), "> 0", "Draft until required checks are present and passing."));
+                proposals.add(proposal("draft-required-ci-failure", "draft-pr", 3, pr.checks().failedFact(),
+                        pr.checks().requiredFailed(), "> 0", pr.checks().observed()
+                                ? "Draft until failing or pending check runs clear. These are all observed check runs; "
+                                + "branch protection was not read, so an optional check counts too."
+                                : "Draft until required checks are present and passing."));
                 proposals.add(labelProposal("draft-required-ci-failure", "remove-label", 3, policy.readyLabel(),
                         "Remove the ready label while required CI is not clear."));
                 proposals.add(proposal("draft-required-ci-failure", "update-status", 3, "status", "ci-failure", "set",
@@ -260,8 +264,8 @@ public final class TriageCommand {
     private static List<String> readinessMissing(PullRequest pr) {
         List<String> missing = new ArrayList<>();
         if (pr.draft() == null) missing.add("pr.draft");
-        if (pr.checks().requiredFailed() == null) missing.add("checks.required_failed");
-        if (pr.checks().requiredMissing() == null) missing.add("checks.required_missing");
+        if (pr.checks().requiredFailed() == null) missing.add(pr.checks().failedFact());
+        if (pr.checks().requiredMissing() == null) missing.add(pr.checks().pendingFact());
         if (pr.checks().conflicts() == null) missing.add("checks.conflicts");
         if (pr.branch().commitsBehindBase() == null) missing.add("branch.commits_behind_base");
         if (pr.review().unresolvedThreads() == null) missing.add("review.unresolved_threads");
@@ -336,8 +340,8 @@ public final class TriageCommand {
         if (pr.author().lastActivityAt() != null) {
             facts.put("author.days_since_activity", Duration.between(pr.author().lastActivityAt(), asOf).toDays());
         }
-        facts.put("checks.required_failed", pr.checks().requiredFailed());
-        facts.put("checks.required_missing", pr.checks().requiredMissing());
+        facts.put(pr.checks().failedFact(), pr.checks().requiredFailed());
+        facts.put(pr.checks().pendingFact(), pr.checks().requiredMissing());
         facts.put("checks.conflicts", pr.checks().conflicts());
         facts.put("review.unresolved_threads", pr.review().unresolvedThreads());
         facts.put("review.maintainer_engaged", pr.review().maintainerEngaged());
@@ -486,13 +490,32 @@ public final class TriageCommand {
         }
     }
 
-    record Checks(Long requiredFailed, Long requiredMissing, Boolean conflicts) {
+    /**
+     * {@code required_*} counts come from a source that knows the required contexts (branch protection or a
+     * hand-built snapshot). {@code observed_*} counts are every check run seen on the head commit, as written by
+     * {@code triage snapshot}, which does not read branch protection.
+     */
+    record Checks(Long requiredFailed, Long requiredMissing, Boolean conflicts, boolean observed) {
         static Checks parse(Object raw, String path) {
             Map<String, Object> m = optionalMap(raw, path);
             rejectUnknown(m, CHECK_KEYS, path);
-            return new Checks(optionalNonNegativeLong(m.get("required_failed"), path + ".required_failed"),
-                    optionalNonNegativeLong(m.get("required_missing"), path + ".required_missing"),
-                    optionalBoolean(m.get("conflicts"), path + ".conflicts"));
+            boolean observed = m.containsKey("observed_failed") || m.containsKey("observed_pending");
+            if (observed && (m.containsKey("required_failed") || m.containsKey("required_missing"))) {
+                throw new IllegalArgumentException(path + " must use either required_* or observed_* counts, not both");
+            }
+            String failed = observed ? "observed_failed" : "required_failed";
+            String pending = observed ? "observed_pending" : "required_missing";
+            return new Checks(optionalNonNegativeLong(m.get(failed), path + "." + failed),
+                    optionalNonNegativeLong(m.get(pending), path + "." + pending),
+                    optionalBoolean(m.get("conflicts"), path + ".conflicts"), observed);
+        }
+
+        String failedFact() {
+            return observed ? "checks.observed_failed" : "checks.required_failed";
+        }
+
+        String pendingFact() {
+            return observed ? "checks.observed_pending" : "checks.required_missing";
         }
     }
 

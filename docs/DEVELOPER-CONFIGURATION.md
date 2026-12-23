@@ -464,7 +464,7 @@ java -jar aiv-cli.jar --version
 | `doctor` / `--doctor` | Informational run, always exits 0. |
 | `triage snapshot` | Read-only GitHub capture of `aiv-triage-snapshot/1`. Needs `GITHUB_TOKEN` or `--token-env`. |
 | `triage replay` | Offline policy replay. No GitHub writes. |
-| `triage readiness` | Map a gate JSON report to `aiv:review-ready` or a needs-* label. Local only. |
+| `triage readiness` | Map a gate JSON report to `aiv:review-ready`, `aiv:review-ready-with-gaps` (no findings, but something was not checked) or a needs-* label. Local only. |
 | `triage apply --approve-labels` | Apply only label proposals from a replay result. Close and draft stay unapplied. |
 | `attest` | Append a voluntary human-review record bound to an `evidence_digest`. Not an identity proof. |
 

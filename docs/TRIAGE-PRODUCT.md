@@ -91,7 +91,18 @@ when it proposes a draft or close action, because it never changes a PR.
 ```
 
 Only these fields are supported in the MVP. `files` values are pre-captured metadata, not a fresh Git
-calculation. Snapshot generation is deliberately out of scope for the offline command.
+calculation.
+
+`checks` takes one of two forms. `required_failed` / `required_missing` are for a source that knows the required
+status checks (branch protection or rulesets). `aiv triage snapshot` does not read branch protection, so it writes
+`observed_failed` / `observed_pending`: every check run seen on the head commit, including optional ones. The
+`draft-required-ci-failure` rule accepts either form, and its proposal says when the counts were observed rather than
+required. A snapshot may not mix the two forms in one PR. When the head commit has a full page of 100 or more check
+runs, the snapshot omits a zero count because more runs may exist.
+
+`author.open_prs` and `author.failing_open_prs` must be repository-wide. `aiv triage snapshot` writes them only for
+`--state open` when the capture holds every open PR (fewer than `--limit`). A capture cut off at `--limit` omits them,
+so `hold-open-pr-limit` and `close-author-quality-violations` are skipped rather than evaluated on a subset. Snapshot generation is deliberately out of scope for the offline command.
 
 ## Policy schema: `aiv-triage-policy/1`
 

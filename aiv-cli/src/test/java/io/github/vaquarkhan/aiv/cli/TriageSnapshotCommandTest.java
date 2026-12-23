@@ -71,6 +71,11 @@ class TriageSnapshotCommandTest {
         assertEquals(1L, ((Number) author.get("open_prs")).longValue());
         assertEquals(1L, ((Number) author.get("failing_open_prs")).longValue());
         assertEquals(3L, ((Number) author.get("prior_merged_prs")).longValue());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> checks = (Map<String, Object>) pr.get("checks");
+        assertEquals(1L, ((Number) checks.get("observed_failed")).longValue());
+        assertEquals(1L, ((Number) checks.get("observed_pending")).longValue());
+        assertFalse(checks.containsKey("required_failed"), "snapshot does not read branch protection");
         Path policy = dir.resolve("policy.yaml");
         Files.writeString(policy, """
                 schema_version: aiv-triage-policy/1
@@ -91,6 +96,10 @@ class TriageSnapshotCommandTest {
         Path md = dir.resolve("result.md");
         assertEquals(0, Main.run(new String[]{"triage", "replay", "--input", out.toString(), "--policy", policy.toString(),
                 "--output-json", json.toString(), "--output-markdown", md.toString()}));
+        String replay = Files.readString(json);
+        assertTrue(replay.contains("checks.observed_failed"), replay);
+        assertTrue(replay.contains("branch protection was not read"), replay);
+        assertFalse(replay.contains("checks.required_failed"), replay);
     }
 
     @Test
@@ -351,6 +360,29 @@ class TriageSnapshotCommandTest {
         @SuppressWarnings("unchecked")
         List<?> limited = (List<?>) ((Map<?, ?>) JsonLite.parse(Files.readString(out))).get("pull_requests");
         assertEquals(1, limited.size());
+        Map<?, ?> limitedAuthor = (Map<?, ?>) ((Map<?, ?>) limited.get(0)).get("author");
+        assertFalse(limitedAuthor.containsKey("open_prs"), "a capture cut off at --limit has no repository-wide counts");
+        assertFalse(limitedAuthor.containsKey("failing_open_prs"));
+        server.stop(0);
+
+        startGithubGaps("full-runs-passing");
+        out = dir.resolve("full-runs-passing.json");
+        assertEquals(0, TriageSnapshotCommand.run(new String[]{"snapshot", "--repo", "acme/widgets", "--output",
+                out.toString(), "--api-base", base()}, env(Map.of("GITHUB_TOKEN", "t"))));
+        Map<?, ?> fullPassing = (Map<?, ?>) ((Map<?, ?>) ((List<?>) ((Map<?, ?>) JsonLite.parse(
+                Files.readString(out))).get("pull_requests")).get(0)).get("checks");
+        assertFalse(fullPassing.containsKey("observed_failed"), "a full page of passing runs does not prove zero failures");
+        assertFalse(fullPassing.containsKey("observed_pending"));
+        server.stop(0);
+
+        startGithubGaps("full-runs-failing");
+        out = dir.resolve("full-runs-failing.json");
+        assertEquals(0, TriageSnapshotCommand.run(new String[]{"snapshot", "--repo", "acme/widgets", "--output",
+                out.toString(), "--api-base", base()}, env(Map.of("GITHUB_TOKEN", "t"))));
+        Map<?, ?> fullFailing = (Map<?, ?>) ((Map<?, ?>) ((List<?>) ((Map<?, ?>) JsonLite.parse(
+                Files.readString(out))).get("pull_requests")).get(0)).get("checks");
+        assertEquals(1L, ((Number) fullFailing.get("observed_failed")).longValue());
+        assertFalse(fullFailing.containsKey("observed_pending"));
         server.stop(0);
 
         startGithubGaps("hundred");
@@ -526,7 +558,16 @@ class TriageSnapshotCommandTest {
                     write(exchange, 500, "nope".getBytes(StandardCharsets.UTF_8));
                     return;
                 }
-                json = "{\"check_runs\":[{\"status\":\"completed\",\"conclusion\":\"success\"}]}";
+                if ("full-runs-passing".equals(mode) || "full-runs-failing".equals(mode)) {
+                    StringBuilder sb = new StringBuilder("{\"check_runs\":[");
+                    for (int i = 0; i < TriageSnapshotCommand.CHECK_RUNS_PER_PAGE; i++) {
+                        sb.append(i > 0 ? "," : "").append("{\"status\":\"completed\",\"conclusion\":\"")
+                                .append(i == 0 && "full-runs-failing".equals(mode) ? "failure" : "success").append("\"}");
+                    }
+                    json = sb.append("]}").toString();
+                } else {
+                    json = "{\"check_runs\":[{\"status\":\"completed\",\"conclusion\":\"success\"}]}";
+                }
             } else if (path.endsWith("/status")) {
                 if ("status-fail".equals(mode)) {
                     write(exchange, 500, "nope".getBytes(StandardCharsets.UTF_8));

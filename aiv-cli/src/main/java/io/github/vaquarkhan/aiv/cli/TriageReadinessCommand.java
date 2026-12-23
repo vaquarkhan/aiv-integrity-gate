@@ -117,13 +117,17 @@ public final class TriageReadinessCommand {
         if (matches(rules, ISSUE)) {
             labels.add("aiv:needs-issue");
         }
+        List<Object> notChecked = map.get("not_checked") instanceof List<?> nc ? new ArrayList<>(nc) : List.of();
+        boolean fullyChecked = !Boolean.FALSE.equals(map.get("fully_checked")) && notChecked.isEmpty();
         if (labels.isEmpty()) {
-            labels.add("aiv:review-ready");
+            labels.add(fullyChecked ? "aiv:review-ready" : "aiv:review-ready-with-gaps");
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("schema_version", SCHEMA);
         out.put("labels", labels);
         out.put("review_ready", labels.equals(List.of("aiv:review-ready")));
+        out.put("fully_checked", fullyChecked);
+        out.put("not_checked", notChecked);
         out.put("evidence_rules", List.copyOf(rules));
         out.put("blocking", blocking);
         out.put("side_effects", List.of());

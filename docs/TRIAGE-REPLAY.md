@@ -51,7 +51,7 @@ aiv triage apply --input <aiv-triage-result.json> --repo <owner/name> \
   --approve-labels [--token-env GITHUB_TOKEN] [--api-base <url>]
 ```
 
-`readiness` is local. It maps gate findings to `aiv:review-ready`, `aiv:needs-intent`, `aiv:needs-tests`, `aiv:needs-issue`, or `aiv:needs-fix`.
+`readiness` is local. It maps gate findings to `aiv:review-ready`, `aiv:needs-intent`, `aiv:needs-tests`, `aiv:needs-issue`, or `aiv:needs-fix`. A report with no findings that says `fully_checked: false` gets `aiv:review-ready-with-gaps` instead of `aiv:review-ready`: something AIV could not verify (an unverified file, a missing external tool, an unreachable registry) still needs a human. The readiness JSON copies `fully_checked` and the report's `not_checked` list.
 
 `apply` requires `--approve-labels` and writes only label actions. It skips close, draft, rebase, and hold proposals.
 
