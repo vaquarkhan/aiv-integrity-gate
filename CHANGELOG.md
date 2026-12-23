@@ -18,6 +18,7 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 - **Pre-commit ([#78](https://github.com/vaquarkhan/aiv-integrity-gate/issues/78)):** the hook wrappers now check the first commit of a new repository against an empty tree instead of failing on the missing `HEAD`. `docs/PRE-COMMIT.md` no longer recommends `pre-commit run aiv-gate --all-files`, which checked only the staged index and passed with nothing staged; it documents `AIV_DIFF_BASE` / `AIV_DIFF_HEAD` for whole-branch runs.
 - **Security policy ([#81](https://github.com/vaquarkhan/aiv-integrity-gate/issues/81)):** `SECURITY.md` lists 3.x as the supported line (it still said 2.x), states response targets, and adds an end-of-life rule for older major lines.
+- **GitHub Checks annotations ([#83](https://github.com/vaquarkhan/aiv-integrity-gate/issues/83)):** when a run has more than 50 findings (GitHub's limit per request), the check summary now says "Showing 50 of N annotations" and points to the JSON report instead of dropping the rest silently. Annotations use the finding's end line when it has one; they previously always ended on the start line.
 
 ### Maintainer-facing
 

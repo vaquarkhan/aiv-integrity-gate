@@ -369,6 +369,33 @@ class GithubChecksPublisherTest {
         assertTrue(!oneSummary.contains("more in the JSON report"), oneSummary);
     }
 
+    @Test
+    void truncatedAnnotationsAreCountedInTheSummaryAndCarryTheirEndLine() {
+        List<Finding> many = new ArrayList<>();
+        many.add(new Finding("r.range", "src/A.java", 10, null, 14, null, "spans lines"));
+        many.add(new Finding("r.backwards", "src/A.java", 20, null, 18, null, "end before start"));
+        for (int i = 0; i < GithubChecksPublisher.MAX_ANNOTATIONS + 5; i++) {
+            many.add(Finding.atLine("r.one", "src/B.java", i + 1, "m"));
+        }
+        var passedWithFindings = new GateResult("density", true, "ok", false,
+                List.of(Finding.atLine("d", "src/C.java", 1, "not annotated")));
+        var result = new AIVResult(false, List.of(GateResult.fail("g", "x", many), passedWithFindings));
+
+        assertEquals(many.size(), GithubChecksPublisher.annotationCount(result));
+        String annotations = GithubChecksPublisher.buildAnnotationsJson(result);
+        assertTrue(annotations.startsWith("[{\"path\":\"src/A.java\",\"start_line\":10,\"end_line\":14,"), annotations);
+        assertTrue(annotations.contains("\"start_line\":20,\"end_line\":20,"), annotations);
+        assertTrue(annotations.contains("\"start_line\":1,\"end_line\":1,"), annotations);
+        assertEquals(GithubChecksPublisher.MAX_ANNOTATIONS, annotations.split("\"start_line\"").length - 1);
+        assertTrue(!annotations.contains("src/C.java"), annotations);
+
+        String summary = GithubChecksPublisher.buildSummary(result, "1.0");
+        assertTrue(summary.contains("**Showing 50 of 57 annotations.** The rest are in the JSON report"), summary);
+
+        var small = new AIVResult(false, List.of(GateResult.fail("g", "x", List.of(Finding.atLine("r", "A.java", 1, "m")))));
+        assertTrue(!GithubChecksPublisher.buildSummary(small, "1.0").contains("Showing"));
+    }
+
     private static Function<String, String> env(Map<String, String> map) {
         Map<String, String> m = new HashMap<>(map);
         return m::get;
