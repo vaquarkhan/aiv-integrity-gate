@@ -67,7 +67,11 @@ public final class AIVConfig {
     }
 
     /**
-     * When non-empty, only these author emails may use {@code /aiv skip} (case-insensitive match).
+     * Returns any {@code skip_allowlist} entries from the global configuration.
+     *
+     * <p>This setting is retained for configuration compatibility only and has no effect:
+     * {@code /aiv skip} is never honored, every attempt emits {@code [SKIP-IGNORED]},
+     * and the orchestrator logs a warning when {@code skip_allowlist} is non-empty.
      */
     @SuppressWarnings("unchecked")
     public List<String> getSkipAllowlist() {
