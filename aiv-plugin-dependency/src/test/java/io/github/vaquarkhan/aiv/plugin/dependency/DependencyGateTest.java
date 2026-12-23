@@ -182,7 +182,7 @@ class DependencyGateTest {
     }
 
     @Test
-    void loadPythonFirstPartyPackagesSkipsNestedAndNull(@TempDir Path dir) throws Exception {
+    void loadPythonFirstPartyPackagesFindsNestedModulesAndHandlesNull(@TempDir Path dir) throws Exception {
         var gate = new DependencyGate();
         assertTrue(gate.loadPythonFirstPartyPackages(null).isEmpty());
         assertTrue(gate.loadPythonFirstPartyPackages(Path.of("definitely-missing-aiv-ws-zzz")).isEmpty());
@@ -192,13 +192,84 @@ class DependencyGateTest {
         Files.createDirectories(nested);
         Files.writeString(top.resolve("__init__.py"), "");
         Files.writeString(nested.resolve("__init__.py"), "");
+        Files.writeString(nested.resolve("helper_mod.py"), "");
+        Files.writeString(nested.resolve("notes.txt"), "");
         Set<String> pkgs = gate.loadPythonFirstPartyPackages(dir);
-        assertTrue(pkgs.contains("toppkg"));
-        assertFalse(pkgs.contains("nested"));
+        assertEquals(Set.of("toppkg", "nested", "helper_mod"), pkgs);
 
-        assertTrue(gate.loadPythonFirstPartyPackages(dir, 1).isEmpty()
-                || gate.loadPythonFirstPartyPackages(dir, 1).size() <= 1);
+        assertTrue(gate.loadPythonFirstPartyPackages(dir, 1).isEmpty());
         assertTrue(gate.loadPythonFirstPartyPackages(dir, -1).isEmpty());
+
+        Path deep = Files.createDirectories(dir.resolve("a/b/c/d/e/f/g/h/i"));
+        Files.writeString(deep.resolve("deep_helper.py"), "");
+        assertTrue(gate.loadPythonFirstPartyPackages(dir).contains("deep_helper"));
+
+        Path flat = Files.createDirectories(dir.resolve("flat-ws"));
+        Files.writeString(flat.resolve("only.py"), "");
+        assertTrue(gate.loadPythonFirstPartyPackages(flat, 1).isEmpty());
+        assertEquals(Set.of("only"), gate.loadPythonFirstPartyPackages(flat, 2));
+    }
+
+    @Test
+    void importNameMayJoinDistributionWords(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("pyproject.toml"), "[project]\ndependencies = [\"opensearch-py>=2\"]\n");
+        var gate = new DependencyGate();
+        assertTrue(gate.evaluate(context(dir, List.of(new ChangedFile("a.py", ChangedFile.ChangeType.ADDED,
+                "import opensearchpy\n")))).isPassed());
+        assertFalse(gate.evaluate(context(dir, List.of(new ChangedFile("b.py", ChangedFile.ChangeType.ADDED,
+                "import opensearchx\n")))).isPassed());
+        assertTrue(DependencyGate.joinedWords("google-api-core", "api_core"));
+        assertFalse(DependencyGate.joinedWords("opensearch-py", "opensearch"));
+        assertFalse(DependencyGate.joinedWords("a-b-c", "abcd"));
+    }
+
+    @Test
+    void installedPackageTreesAreNotFirstParty(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("requirements.txt"), "flask\n");
+        for (String tree : List.of(".venv/lib/python3.12/site-packages/requests", ".git/hooks/boto3", "venv/lib/yaml",
+                "lib/site-packages/numpy", "lib/dist-packages/pandas", "web/node_modules/attr", "app/__pycache__/torch")) {
+            Path pkg = Files.createDirectories(dir.resolve(tree));
+            Files.writeString(pkg.resolve("__init__.py"), "");
+        }
+        var gate = new DependencyGate();
+        Set<String> modules = gate.loadPythonFirstPartyPackages(dir);
+        for (String name : List.of("requests", "boto3", "yaml", "numpy", "pandas", "attr", "torch")) {
+            assertFalse(modules.contains(name), name);
+        }
+        var result = gate.evaluate(context(dir, List.of(new ChangedFile("app.py", ChangedFile.ChangeType.ADDED,
+                "import requests\n"))));
+        assertFalse(result.isPassed());
+        assertTrue(result.getMessage().contains("'requests'"), result.getMessage());
+    }
+
+    @Test
+    void moduleImportedFromAnotherDirectoryIsFirstParty(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("pyproject.toml"), "[project]\ndependencies = [\"rich\"]\n");
+        Path script = Files.createDirectories(dir.resolve("scripts/in_container"));
+        Files.writeString(script.resolve("install_development_dependencies.py"), "X = 1\n");
+        var gate = new DependencyGate();
+        var ctx = context(dir, List.of(new ChangedFile("scripts/tests/in_container/test_install.py",
+                ChangedFile.ChangeType.ADDED, "import install_development_dependencies\nimport numpy\n")));
+        var result = gate.evaluate(ctx);
+        assertEquals(1, result.getFindings().size(), result.getMessage());
+        assertTrue(result.getMessage().contains("'numpy'"), result.getMessage());
+    }
+
+    @Test
+    void packageAddedWithoutInitIsFirstPartyForItsOwnTests(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("requirements.txt"), "requests\n");
+        String pkg = "providers/google/tests/system/google/resources_cleanup/resource_cleanup_tool";
+        Files.createDirectories(dir.resolve(pkg));
+        var gate = new DependencyGate();
+        var ctx = context(dir, List.of(
+                new ChangedFile(pkg + "/helpers.py", ChangedFile.ChangeType.ADDED, "X = 1\n"),
+                new ChangedFile("providers/google/tests/unit/google/resources_cleanup/test_helpers.py",
+                        ChangedFile.ChangeType.ADDED, "from resource_cleanup_tool.helpers import X\n"),
+                new ChangedFile("README.md", ChangedFile.ChangeType.ADDED, "import not_python\n"),
+                new ChangedFile("top_level.py", ChangedFile.ChangeType.ADDED, "import requests\n")));
+        assertTrue(gate.evaluate(ctx).isPassed());
+        assertEquals(Set.of("resource_cleanup_tool", "resources_cleanup"),
+                DependencyGate.changedPythonPackages(ctx.getDiff().getChangedFiles()));
     }
 
     @Test

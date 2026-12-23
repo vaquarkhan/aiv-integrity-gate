@@ -19,8 +19,11 @@ import io.github.vaquarkhan.aiv.port.QualityGate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -91,7 +94,11 @@ public final class DependencyGate implements QualityGate {
             "sre_compile", "sre_constants", "sre_parse", "imghdr", "lib2to3", "distutils", "smtpd",
             "idlelib", "this");
 
-    private static final int FIRST_PARTY_SCAN_MAX_DIRS = 20000;
+    /** Apache Airflow alone tracks about 20,000 paths, and 3,000 of them sit more than eight levels deep. */
+    private static final int FIRST_PARTY_SCAN_MAX_DIRS = 200_000;
+    private static final int FIRST_PARTY_SCAN_MAX_DEPTH = 12;
+    private static final Set<String> SCAN_SKIP_DIRS = Set.of(
+            "node_modules", "site-packages", "dist-packages", "venv", "__pycache__");
 
     @Override
     public String getId() {
@@ -104,8 +111,13 @@ public final class DependencyGate implements QualityGate {
         Set<String> javaAllowedPrefixes = loadJavaDependencyPrefixes(workspace);
         Set<String> pyAllowed = loadPythonDependencies(workspace);
         Set<String> whitelist = getWhitelist(context);
-        Set<String> pyFirstParty = loadPythonFirstPartyPackages(workspace);
-        pyFirstParty.addAll(srcLayoutPackages(workspace));
+        List<ChangedFile> changed = context.getDiff().getChangedFiles();
+        Set<String> pyFirstParty = new HashSet<>();
+        if (changed.stream().anyMatch(f -> f.getPath().endsWith(".py"))) {
+            pyFirstParty.addAll(loadPythonFirstPartyPackages(workspace));
+            pyFirstParty.addAll(srcLayoutPackages(workspace));
+            pyFirstParty.addAll(changedPythonPackages(changed));
+        }
         Map<String, Set<String>> added = parseAddedLines(context.getDiff().getRawDiff());
         Map<Path, Set<String>> manifests = new HashMap<>();
 
@@ -206,8 +218,25 @@ public final class DependencyGate implements QualityGate {
         for (String pkg : allowed) {
             String pkgWords = "-" + pkg.toLowerCase(Locale.ROOT).replace('_', '-').replace('.', '-') + "-";
             // "pyjwt" provides "jwt", "pyyaml" provides "yaml".
-            if (pkgWords.contains(words) || pkgWords.startsWith("-py") && pkgWords.substring(3).startsWith(words.substring(1))) {
+            if (pkgWords.contains(words) || pkgWords.startsWith("-py") && pkgWords.substring(3).startsWith(words.substring(1))
+                    || joinedWords(pkg, mod)) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    /** Two or more consecutive words of the distribution written as one: "opensearchpy" from "opensearch-py". */
+    static boolean joinedWords(String pkg, String mod) {
+        String target = mod.toLowerCase(Locale.ROOT).replace("_", "");
+        String[] words = pkg.toLowerCase(Locale.ROOT).split("[-_.]+");
+        for (int i = 0; i < words.length; i++) {
+            StringBuilder run = new StringBuilder(words[i]);
+            for (int j = i + 1; j < words.length && run.length() < target.length(); j++) {
+                run.append(words[j]);
+                if (run.toString().equals(target)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -468,10 +497,13 @@ public final class DependencyGate implements QualityGate {
     }
 
     /**
-     * Detects first-party (in-repo) top-level Python package names so imports of the project's own
-     * code are not flagged as undeclared. A top-level package is a directory that contains an
-     * {@code __init__.py} whose parent directory does not, covering both flat and {@code src/} layouts.
-     * The walk is bounded and never throws; on any error it returns what it found so far.
+     * Python module names the repository itself defines, so imports of the project's own code are not
+     * flagged as undeclared: every {@code name.py} and every package directory (one holding an
+     * {@code __init__.py}) at any depth. Tests and scripts often reach such modules by adding their
+     * directory to {@code sys.path} or through a conftest, so a module need not sit at an import root.
+     * Hidden directories, virtualenvs, and installed-package trees are skipped so a local {@code .venv}
+     * does not turn third-party packages into first-party names. The walk is bounded and never throws;
+     * on any error it returns what it found so far.
      */
     Set<String> loadPythonFirstPartyPackages(Path workspace) {
         return loadPythonFirstPartyPackages(workspace, FIRST_PARTY_SCAN_MAX_DIRS);
@@ -479,37 +511,59 @@ public final class DependencyGate implements QualityGate {
 
     /** Package-private overload so tests can force budget exhaustion and walk failures. */
     Set<String> loadPythonFirstPartyPackages(Path workspace, int maxDirs) {
-        Set<String> packages = new HashSet<>();
+        Set<String> modules = new HashSet<>();
         if (workspace == null || !Files.isDirectory(workspace)) {
-            return packages;
+            return modules;
         }
         int[] budget = {maxDirs};
         try {
             if (maxDirs < 0) {
                 throw new java.io.IOException("forced first-party scan failure");
             }
-            try (var stream = Files.walk(workspace, 8)) {
-                @SuppressWarnings("unchecked")
-                Iterable<Path> paths = (Iterable<Path>) stream::iterator;
-                for (Path p : paths) {
+            Files.walkFileTree(workspace, Set.of(), FIRST_PARTY_SCAN_MAX_DEPTH, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
                     if (budget[0]-- <= 0) {
-                        break;
+                        return FileVisitResult.TERMINATE;
                     }
-                    if (!p.getFileName().toString().equals("__init__.py")) {
-                        continue;
-                    }
-                    Path pkgDir = p.getParent();
-                    Path parentDir = pkgDir.getParent();
-                    boolean parentIsPackage = parentDir != null && Files.exists(parentDir.resolve("__init__.py"));
-                    if (!parentIsPackage) {
-                        packages.add(pkgDir.getFileName().toString());
-                    }
+                    String name = dir.equals(workspace) ? "" : dir.getFileName().toString();
+                    return name.startsWith(".") || SCAN_SKIP_DIRS.contains(name)
+                            ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
                 }
-            }
+
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                    if (budget[0]-- <= 0) {
+                        return FileVisitResult.TERMINATE;
+                    }
+                    String name = file.getFileName().toString();
+                    if (name.equals("__init__.py")) {
+                        modules.add(file.getParent().getFileName().toString());
+                    } else if (name.endsWith(".py")) {
+                        modules.add(name.substring(0, name.length() - 3));
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+            });
         } catch (Exception e) {
             log.debug("First-party Python package scan stopped early", e);
         }
-        return packages;
+        return modules;
+    }
+
+    /**
+     * Directories that directly hold a changed {@code .py} file. A change can add a package without an
+     * {@code __init__.py} (a namespace package), and its own modules import it by that directory name.
+     */
+    static Set<String> changedPythonPackages(List<ChangedFile> files) {
+        Set<String> names = new HashSet<>();
+        for (ChangedFile file : files) {
+            Path parent = Path.of(file.getPath()).getParent();
+            if (file.getPath().endsWith(".py") && parent != null) {
+                names.add(parent.getFileName().toString());
+            }
+        }
+        return names;
     }
 
     @SuppressWarnings("unchecked")
