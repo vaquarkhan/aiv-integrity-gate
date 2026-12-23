@@ -9,6 +9,7 @@ import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
 import io.github.vaquarkhan.aiv.model.NotChecked;
+import io.github.vaquarkhan.aiv.util.JsonLite;
 
 import java.io.IOException;
 import java.net.URI;
@@ -24,8 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Publishes one deterministic AIV findings comment on a pull request.
@@ -42,7 +41,8 @@ public final class GithubPrDeterministicFindingsPublisher {
     public static final String API_BASE_PROPERTY = "aiv.github.findings.api.base";
     private static final int MAX_FINDINGS = 40;
     static final int MAX_NOT_CHECKED = 20;
-    private static final Pattern COMMENT_ID = Pattern.compile("\\\"id\\\"\\s*:\\s*(\\d+)");
+    static final int COMMENTS_PER_PAGE = 100;
+    static final int MAX_COMMENT_PAGES = 30;
 
     private GithubPrDeterministicFindingsPublisher() {
     }
@@ -105,19 +105,22 @@ public final class GithubPrDeterministicFindingsPublisher {
         List<SelectedFinding> selected = select(result, gateFilter, ruleFilter);
         String base = apiBase(env);
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
-        Long existing = findExistingCommentId(client, base, owner, name, prNumber, token);
+        List<Long> existing = findMarkerCommentIds(client, base, owner, name, prNumber, token);
 
         if (selected.isEmpty()) {
-            if (existing != null) {
-                deleteComment(client, base, owner, name, existing, token);
+            for (long id : existing) {
+                deleteComment(client, base, owner, name, id, token);
             }
             return;
         }
         String body = render(selected, result.getNotices(), NotChecked.of(result));
-        if (existing == null) {
+        if (existing.isEmpty()) {
             createComment(client, base, owner, name, prNumber, body, token);
-        } else {
-            updateComment(client, base, owner, name, existing, body, token);
+            return;
+        }
+        updateComment(client, base, owner, name, existing.get(0), body, token);
+        for (long duplicate : existing.subList(1, existing.size())) {
+            deleteComment(client, base, owner, name, duplicate, token);
         }
     }
 
@@ -217,28 +220,44 @@ public final class GithubPrDeterministicFindingsPublisher {
                 .map(GithubPrDeterministicFindingsPublisher::code).collect(java.util.stream.Collectors.joining(", "));
     }
 
-    private static Long findExistingCommentId(HttpClient client, String base, String owner, String name, int pr,
-                                              String token) throws IOException, InterruptedException {
-        URI uri = URI.create(base + "/repos/" + owner + "/" + name + "/issues/" + pr + "/comments?per_page=100");
-        HttpResponse<String> response = send(client, HttpRequest.newBuilder(uri).GET(), token);
-        if (response.statusCode() != 200) {
-            throw new IOException("GitHub issue comments GET returned HTTP " + response.statusCode() + ": " + response.body());
+    /** IDs of AIV's own marker comments on the PR, oldest first, across every page of comments. */
+    private static List<Long> findMarkerCommentIds(HttpClient client, String base, String owner, String name, int pr,
+                                                   String token) throws IOException, InterruptedException {
+        List<Long> ids = new ArrayList<>();
+        for (int page = 1; page <= MAX_COMMENT_PAGES; page++) {
+            URI uri = URI.create(base + "/repos/" + owner + "/" + name + "/issues/" + pr + "/comments?per_page="
+                    + COMMENTS_PER_PAGE + "&page=" + page);
+            HttpResponse<String> response = send(client, HttpRequest.newBuilder(uri).GET(), token);
+            if (response.statusCode() != 200) {
+                throw new IOException("GitHub issue comments GET returned HTTP " + response.statusCode() + ": " + response.body());
+            }
+            List<Object> comments = parseComments(response.body());
+            ids.addAll(markerCommentIds(comments));
+            if (comments.size() < COMMENTS_PER_PAGE) {
+                break;
+            }
         }
-        String json = response.body();
-        int marker = json.indexOf(MARKER);
-        if (marker < 0) {
-            return null;
+        return ids;
+    }
+
+    static List<Object> parseComments(String json) throws IOException {
+        try {
+            return JsonLite.list(JsonLite.parse(json));
+        } catch (IllegalArgumentException e) {
+            throw new IOException("GitHub issue comments response is not valid JSON: " + e.getMessage(), e);
         }
-        int objectStart = json.lastIndexOf('{', marker);
-        if (objectStart < 0) {
-            return null;
+    }
+
+    /** Comments whose body starts with {@link #MARKER} and that carry a numeric id. */
+    static List<Long> markerCommentIds(List<Object> comments) {
+        List<Long> ids = new ArrayList<>();
+        for (Object comment : comments) {
+            String body = JsonLite.str(JsonLite.get(comment, "body"));
+            if (body != null && body.startsWith(MARKER) && JsonLite.get(comment, "id") instanceof Number id) {
+                ids.add(id.longValue());
+            }
         }
-        Matcher matcher = COMMENT_ID.matcher(json.substring(objectStart, marker));
-        Long id = null;
-        while (matcher.find()) {
-            id = Long.parseLong(matcher.group(1));
-        }
-        return id;
+        return ids;
     }
 
     private static void createComment(HttpClient client, String base, String owner, String name, int pr,
