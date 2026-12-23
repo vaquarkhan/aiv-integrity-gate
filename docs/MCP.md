@@ -85,7 +85,7 @@ java -jar aiv-cli.jar verify --request req.json --workspace . --audit-log verify
 ```json
 {
   "schema_version": 2,
-  "aiv_cli_version": "3.0.3",
+  "aiv_cli_version": "3.0.4",
   "verdict": "pass",
   "blocking": false,
   "passed": true,
