@@ -69,16 +69,15 @@ public final class InvariantGate implements QualityGate {
 
     /**
      * Empty / tautology tests that verify nothing (common agent dump). Test paths only; added-lines scoped.
+     * Matched against {@link CodeMasker} output, so a test name or comment that quotes "assert true" is
+     * not an assertion. Case-sensitive: {@code assert True} is Python's keyword form.
      */
-    private static final Pattern PLACEHOLDER_TEST = Pattern.compile(
-            "(?im)("
-            + "expect\\s*\\(\\s*true\\s*\\)\\s*\\.\\s*toBe\\s*\\(\\s*true\\s*\\)"
+    static final Pattern PLACEHOLDER_TEST = Pattern.compile(
+            "expect\\s*\\(\\s*true\\s*\\)\\s*\\.\\s*toBe\\s*\\(\\s*true\\s*\\)"
             + "|expect\\s*\\(\\s*true\\s*\\)\\s*\\.\\s*toBeTruthy\\s*\\(\\s*\\)"
-            + "|assertTrue\\s*\\(\\s*true\\s*\\)"
-            + "|assertEquals\\s*\\(\\s*true\\s*,\\s*true\\s*\\)"
-            + "|assert\\s+True\\b"
-            + "|self\\.assertTrue\\s*\\(\\s*True\\s*\\)"
-            + ")");
+            + "|assertTrue\\s*\\(\\s*(?:true|True)\\s*\\)"
+            + "|assertEquals\\s*\\(\\s*(?:true|True)\\s*,\\s*(?:true|True)\\s*\\)"
+            + "|\\bassert\\s+True\\b");
 
     /**
      * Invisible characters used to hide instructions from human reviewers (Pillar Security "Rules File
@@ -316,6 +315,15 @@ public final class InvariantGate implements QualityGate {
         return added.markerOnAddedLine(f.getPath(), content, pattern);
     }
 
+    /** Like {@link #matchesOnAddedSurface} for {@link #PLACEHOLDER_TEST}, ignoring strings and comments. */
+    private static boolean placeholderTestOnAddedSurface(AddedLineIndex added, ChangedFile f) {
+        String masked = CodeMasker.mask(f.getPath(), f.getContent());
+        if (f.getChangeType() == ChangedFile.ChangeType.ADDED) {
+            return PLACEHOLDER_TEST.matcher(masked).find();
+        }
+        return added.maskedMarkerOnAddedLine(f.getPath(), f.getContent(), masked, PLACEHOLDER_TEST);
+    }
+
     @Override
     public String getId() {
         return "invariant";
@@ -395,7 +403,7 @@ public final class InvariantGate implements QualityGate {
                 failures.add(msg);
                 findings.add(Finding.atLine("invariant.ai-provenance", f.getPath(), 1, msg));
             }
-            if (s.enabled("placeholder-test") && isTestPath(f.getPath()) && matchesOnAddedSurface(added, f, PLACEHOLDER_TEST)) {
+            if (s.enabled("placeholder-test") && isTestPath(f.getPath()) && placeholderTestOnAddedSurface(added, f)) {
                 String msg = "Placeholder / tautology test found in " + f.getPath();
                 failures.add(msg);
                 findings.add(Finding.atLine("invariant.placeholder-test", f.getPath(), 1, msg));

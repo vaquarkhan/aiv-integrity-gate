@@ -180,6 +180,115 @@ class InvariantGateTest {
     }
 
     @Test
+    void placeholderTestIgnoresQuotedScenarioNamesInScala() {
+        // Spark suites name scenarios in strings; "assert true" there is a description, not an assertion.
+        assertPlaceholderTestPasses("sql/core/src/test/scala/org/apache/spark/sql/FilterSuite.scala", """
+                test("SPARK-00001: filter pushdown should assert true for matching rows") {
+                  val df = spark.range(10).filter("id = 1")
+                  assert(df.count() == 1) // not assertTrue(true)
+                }
+                """);
+        // apache/spark#60559 and #61550 (RewriteMergeIntoTableSuite): scenario names in a test table.
+        assertPlaceholderTestPasses("sql/catalyst/src/test/scala/RewriteMergeIntoTableSuite.scala", """
+                conditionKind <- Seq("raise error", "assert true", "division after throwable rejection")
+                val condition = conditionKind match {
+                  case "assert true" =>
+                    AssertTrue(Literal(false))
+                }
+                """);
+    }
+
+    @Test
+    void placeholderTestIgnoresQuotedTextInPython() {
+        assertPlaceholderTestPasses("python/pyspark/tests/test_column.py", """
+                @pytest.mark.parametrize("src", ["assert True", 'self.assertTrue(True)'])
+                def test_rejects_tautologies(src):
+                    \"\"\"assert True alone verifies nothing.\"\"\"
+                    assert lint(src) == ["tautology"]  # assert True would always pass
+                """);
+    }
+
+    @Test
+    void placeholderTestIgnoresQuotedTextInJavaScript() {
+        assertPlaceholderTestPasses("ui/src/app.test.js", """
+                it("expect(true).toBe(true) is reported", () => {
+                  const fixture = `expect(true).toBeTruthy()`;
+                  expect(lint(fixture)).toEqual(["tautology"]); // expect(true).toBe(true)
+                });
+                """);
+    }
+
+    @Test
+    void placeholderTestIgnoresQuotedTextInJava() {
+        assertPlaceholderTestPasses("core/src/test/java/LintTest.java", """
+                class LintTest {
+                  @Test @DisplayName("assertTrue(true) is a tautology")
+                  void t() {
+                    String block = \"""
+                        assertEquals(true, true)
+                        \""";
+                    assertEquals(List.of("tautology"), lint(block)); /* assertTrue(true) */
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void placeholderTestStillFlagsExecutableTautologiesNextToStrings() {
+        assertPlaceholderTestFails("tests/test_a.py", "def test_a():\n    x = \"assert True\"\n    assert True\n");
+        assertPlaceholderTestFails("src/app.test.js", "it(\"name\", () => expect(true).toBe(true));\n");
+        assertPlaceholderTestFails("src/test/java/ATest.java",
+                "class ATest { @Test void t() { assertTrue(true); } } // \"quoted\"\n");
+        assertPlaceholderTestFails("src/test/scala/ASuite.scala",
+                "test(\"name\") { assertEquals(true, true) }\n");
+    }
+
+    @Test
+    void placeholderTestOnModifiedFileUsesAddedLinesOnly() {
+        String content = "class ATest {\n  // assertTrue(true) legacy\n  @Test void t() { assertTrue(true); }\n"
+                + "  @DisplayName(\"assertTrue(true)\") void u() {}\n}\n";
+        String quotedOnly = "diff --git a/src/test/java/ATest.java b/src/test/java/ATest.java\n"
+                + "--- a/src/test/java/ATest.java\n+++ b/src/test/java/ATest.java\n@@ -1,3 +1,4 @@\n"
+                + "+  @DisplayName(\"assertTrue(true)\") void u() {}\n";
+        assertTrue(evaluateModified(content, quotedOnly).isPassed(), "quoted text on the added line");
+        String realAssertion = "diff --git a/src/test/java/ATest.java b/src/test/java/ATest.java\n"
+                + "--- a/src/test/java/ATest.java\n+++ b/src/test/java/ATest.java\n@@ -1,3 +1,4 @@\n"
+                + "+  @Test void t() { assertTrue(true); }\n";
+        assertFalse(evaluateModified(content, realAssertion).isPassed(), "tautology on the added line");
+    }
+
+    @Test
+    void maskedMarkerFallsBackToWholeFileWithoutDiffData() {
+        var needle = InvariantGate.PLACEHOLDER_TEST;
+        AddedLineIndex empty = AddedLineIndex.fromRawDiff("");
+        assertTrue(empty.maskedMarkerOnAddedLine("a.py", "assert True\n", "assert True\n", needle));
+        AddedLineIndex other = AddedLineIndex.fromRawDiff("+++ b/other.py\n+x = 1\n");
+        assertTrue(other.maskedMarkerOnAddedLine(null, "assert True", "assert True", needle));
+        assertFalse(other.maskedMarkerOnAddedLine("missing.py", "s = 'assert True'", "s = '           '", needle));
+    }
+
+    private void assertPlaceholderTestPasses(String path, String content) {
+        GateResult r = new InvariantGate().evaluate(context(List.of(
+                new ChangedFile(path, ChangedFile.ChangeType.ADDED, content))));
+        assertTrue(r.getFindings().stream().noneMatch(f -> "invariant.placeholder-test".equals(f.getRuleId())),
+                () -> path + ": " + r.getMessage());
+    }
+
+    private void assertPlaceholderTestFails(String path, String content) {
+        GateResult r = new InvariantGate().evaluate(context(List.of(
+                new ChangedFile(path, ChangedFile.ChangeType.ADDED, content))));
+        assertTrue(r.getFindings().stream().anyMatch(f -> "invariant.placeholder-test".equals(f.getRuleId())),
+                path);
+    }
+
+    private GateResult evaluateModified(String content, String raw) {
+        var diff = new Diff("main", "HEAD", List.of(new ChangedFile("src/test/java/ATest.java",
+                ChangedFile.ChangeType.MODIFIED, content)), raw);
+        return new InvariantGate().evaluate(new AIVContext(Paths.get("."), diff,
+                new AIVConfig(List.of(), java.util.Map.of())));
+    }
+
+    @Test
     void doesNotFlagTautologyOutsideTestPath() {
         var gate = new InvariantGate();
         var ctx = context(List.of(new ChangedFile("src/main/java/Demo.java", ChangedFile.ChangeType.ADDED,

@@ -83,6 +83,26 @@ final class AddedLineIndex {
         return false;
     }
 
+    /**
+     * Like {@link #markerOnAddedLine} but matches {@code needle} against {@code masked}, a same-length copy
+     * of {@code content} (see {@link CodeMasker}). A line counts when the original line was added and its
+     * masked form matches.
+     */
+    boolean maskedMarkerOnAddedLine(String path, String content, String masked, java.util.regex.Pattern needle) {
+        Set<String> added = addedByPath.get(path == null ? "" : path.replace('\\', '/'));
+        if (!hasData() || added == null) {
+            return needle.matcher(masked).find();
+        }
+        String[] lines = content.split("\n", -1);
+        String[] maskedLines = masked.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            if (added.contains(lines[i]) && needle.matcher(maskedLines[i]).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     List<String> paths() {
         return new ArrayList<>(addedByPath.keySet());
     }
