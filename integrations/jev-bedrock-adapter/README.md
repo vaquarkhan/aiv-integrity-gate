@@ -6,15 +6,17 @@ JEV is advisory only. Deterministic AIV gates remain the system of record. If Be
 
 ## Local run
 
-Local testing needs no Terraform. Install the reviewed dependency and use a least-privilege AWS profile that can invoke only the selected Bedrock model or inference profile:
+Local testing needs no Terraform. Install the reviewed, hash-locked dependencies and use a least-privilege AWS profile that can invoke only the selected Bedrock model or inference profile:
 
 ```bash
-python -m pip install --requirement requirements.txt
+python -m pip install --require-hashes --requirement requirements.lock
 AWS_PROFILE=<approved-profile> python integrations/jev-bedrock-adapter/jev_bedrock_adapter.py \
   --model <approved-model-or-inference-profile-id> \
   --region us-east-1 \
   --port 8787
 ```
+
+`requirements.txt` names the one direct dependency. `requirements.lock` pins it and every transitive dependency with SHA-256 hashes, so `--require-hashes` refuses any file that differs from the reviewed one. After changing `requirements.txt`, regenerate the lock with `pip-compile --allow-unsafe --generate-hashes --no-emit-index-url --output-file=requirements.lock --strip-extras requirements.txt`, review the diff, and commit both files. `test_requirements_lock.py` fails if they disagree.
 
 The adapter binds to `127.0.0.1` only. It accepts only the local `Host` header and `application/json`, reads at most 2 MiB per request and drops slow sockets after 30 seconds. Never expose it directly on a network.
 
