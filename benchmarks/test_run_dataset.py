@@ -189,6 +189,9 @@ def test_main_runs_scores_summarizes_and_resumes(tmp_path, monkeypatch):
     assert summary["prs"] == 3 and summary["status"] == {"advisory": 1, "blocked": 1, "passed": 1}
     assert summary["by_outcome"]["closed_unmerged"] == {"advisory": 1}
     assert summary["sample"] == {"acme/widgets": {"requested": 3, "selected": 3}}
+    report_html = (out / "python" / "report.html").read_text(encoding="utf-8")
+    assert "AIV Benchmark Report: Python (Full holdout)" in report_html
+    assert "acme/widgets" in report_html and "No scoring errors recorded." in report_html
     selection = json.loads((out / "python" / "acme__widgets" / "selection.json").read_text(encoding="utf-8"))
     assert [p["number"] for p in selection["prs"]] == [100, 101, 200]
     assert json.loads((out / "run.json").read_text(encoding="utf-8"))["as_of"] == "2027-01-10"
@@ -211,6 +214,8 @@ def test_errors_are_rows_and_phase0_fails_above_the_error_rate(tmp_path, monkeyp
     assert [r["reason"] for r in rows] == ["cli_rc_2:boom", "PR not found"]
     assert "exceeds 0.05" in capsys.readouterr().out
     assert (tmp_path / "work" / ".aiv" / "dataset.json").is_file()
+    p0_html = (out / "python" / "phase0-report.html").read_text(encoding="utf-8")
+    assert "Phase 0 smoke" in p0_html and "Errors (2)" in p0_html and "cli_rc_2:boom" in p0_html
 
 
 def test_phase0_fails_when_the_window_has_no_prs(tmp_path, capsys):

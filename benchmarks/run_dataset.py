@@ -17,6 +17,7 @@ import argparse
 import calendar
 import datetime as dt
 import hashlib
+import html
 import json
 import os
 import re
@@ -324,6 +325,67 @@ def summarize(rows, manifest):
     }
 
 
+def render_report_html(summary, rows, manifest, phase0=False):
+    """Standalone HTML report for one ecosystem. Never pools ecosystems or claims precision without labels."""
+    esc = html.escape
+    mode = "Phase 0 smoke" if phase0 else "Full holdout"
+    title = f"AIV Benchmark Report: {manifest['label']} ({mode})"
+    status = summary["status"]
+
+    def status_cells(counts):
+        total = sum(counts.values())
+        return "".join(f"<td>{counts.get(k, 0)}</td>" for k in ("passed", "advisory", "blocked", "error")) + f"<td>{total}</td>"
+
+    sample = summary.get("sample") or {}
+    repo_rows = "".join(
+        f"<tr><td><code>{esc(r)}</code></td>"
+        f"<td>{sample.get(r, {}).get('selected', 0)} / {sample.get(r, {}).get('requested', 0)}</td>"
+        f"{status_cells(c)}</tr>"
+        for r, c in summary["by_repo"].items()
+    )
+    outcome_rows = "".join(
+        f"<tr><td><code>{esc(k)}</code></td>{status_cells(c)}</tr>"
+        for k, c in summary["by_outcome"].items()
+    )
+    cohort_rows = "".join(
+        f"<tr><td><code>{esc(k)}</code></td>{status_cells(c)}</tr>"
+        for k, c in summary["by_cohort"].items()
+    )
+    error_rows = "".join(
+        f"<tr><td><code>{esc(r['repo'])}#{r['number']}</code></td><td><code>{esc(r.get('reason', ''))}</code></td></tr>"
+        for r in rows if r.get("status") == "error"
+    )
+    err_section = (
+        f"<h2>Errors ({status.get('error', 0)})</h2>"
+        f"<table><thead><tr><th>PR</th><th>Reason</th></tr></thead><tbody>{error_rows}</tbody></table>"
+        if error_rows else "<p>No scoring errors recorded.</p>"
+    )
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        f"<meta name='viewport' content='width=device-width,initial-scale=1'><title>{esc(title)}</title>"
+        "<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:1040px;margin:2rem auto;padding:0 1rem;color:#111827;line-height:1.5}"
+        "table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #d1d5db;padding:.45rem .65rem;text-align:left}"
+        "th{background:#f3f4f6}.kpis{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0}.kpi{border:1px solid #d1d5db;border-radius:8px;padding:.75rem 1rem;min-width:120px}"
+        ".kpi .n{font-size:1.5rem;font-weight:700}.note{background:#f9fafb;border-left:4px solid #2563eb;padding:.75rem 1rem;margin:1rem 0}</style>"
+        f"</head><body><h1>{esc(title)}</h1>"
+        f"<p>Ecosystem: <code>{esc(manifest['ecosystem'])}</code> | Mode: {esc(mode)} | PRs scored: {summary['prs']} | Error rate: {summary['error_rate']:.2%}</p>"
+        "<div class='kpis'>"
+        f"<div class='kpi'><div class='n'>{status.get('passed', 0)}</div><div>Passed</div></div>"
+        f"<div class='kpi'><div class='n'>{status.get('advisory', 0)}</div><div>Advisory</div></div>"
+        f"<div class='kpi'><div class='n'>{status.get('blocked', 0)}</div><div>Blocked</div></div>"
+        f"<div class='kpi'><div class='n'>{status.get('error', 0)}</div><div>Errors</div></div>"
+        "</div>"
+        f"<div class='note'>{esc(summary['note'])}</div>"
+        "<h2>By repository</h2><table><thead><tr><th>Repository</th><th>Selected / Requested</th><th>Passed</th><th>Advisory</th><th>Blocked</th><th>Error</th><th>Total</th></tr></thead>"
+        f"<tbody>{repo_rows}</tbody></table>"
+        "<h2>By outcome</h2><table><thead><tr><th>Outcome</th><th>Passed</th><th>Advisory</th><th>Blocked</th><th>Error</th><th>Total</th></tr></thead>"
+        f"<tbody>{outcome_rows}</tbody></table>"
+        "<h2>By cohort</h2><table><thead><tr><th>Cohort</th><th>Passed</th><th>Advisory</th><th>Blocked</th><th>Error</th><th>Total</th></tr></thead>"
+        f"<tbody>{cohort_rows}</tbody></table>"
+        f"{err_section}</body></html>\n"
+    )
+
+
 def select_for_repo(github, entry, manifest, as_of, out_dir):
     """Choose (or reload) the PR sample for one repository and save it to selection.json."""
     saved = out_dir / "selection.json"
@@ -377,6 +439,8 @@ def run_ecosystem(github, manifest, jar, output, cache, as_of, phase0=False, pol
     summary["sample"] = selected
     (eco_dir / ("phase0-summary.json" if phase0 else "summary.json")).write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    (eco_dir / ("phase0-report.html" if phase0 else "report.html")).write_text(
+        render_report_html(summary, rows, manifest, phase0), encoding="utf-8")
     return summary
 
 
