@@ -77,6 +77,16 @@ function aggregateGateFailures(runs) {
   return counts;
 }
 
+function aggregateGatePasses(runs) {
+  const counts = {};
+  for (const run of runs) {
+    for (const g of run.gates || []) {
+      if (g.passed) counts[g.id] = (counts[g.id] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
 function bucketRuns(runs) {
   if (runs.length <= 60) {
     return runs.map((r, i) => {
@@ -237,6 +247,7 @@ function buildCharts(data) {
   }
 
   const gateFails = aggregateGateFailures(runs);
+  const gatePasses = aggregateGatePasses(runs);
   const gateIds = Object.keys(gateFails).sort((a, b) => gateFails[b] - gateFails[a]);
   const ctxBar = document.getElementById("chart-gate-fails");
   const gateBarEmpty = document.getElementById("chart-gate-fails-empty");
@@ -253,12 +264,14 @@ function buildCharts(data) {
           labels: gateIds,
           datasets: [
             {
-              label: "Failed runs per gate",
+              label: "Failed",
               data: gateIds.map((id) => gateFails[id]),
-              backgroundColor: gateIds.map((_, i) =>
-                i === 0 ? p.fail : `${p.fail}cc`
-              ),
-              borderRadius: 6,
+              backgroundColor: p.fail,
+            },
+            {
+              label: "Passed",
+              data: gateIds.map((id) => gatePasses[id] || 0),
+              backgroundColor: `${p.pass}99`,
             },
           ],
         },
@@ -267,15 +280,16 @@ function buildCharts(data) {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { display: false },
+            legend: { position: "bottom", labels: { color: p.text, boxWidth: 12 } },
           },
           scales: {
             x: {
               ...commonScale,
+              stacked: true,
               beginAtZero: true,
-              ticks: { stepSize: 1, color: p.text },
+              ticks: { precision: 0, color: p.text },
             },
-            y: commonScale,
+            y: { ...commonScale, stacked: true },
           },
         },
       });
@@ -345,6 +359,12 @@ function buildCharts(data) {
           stack: "fails",
         };
       });
+      datasets.unshift({
+        label: "Passed every gate",
+        data: buckets.map((b) => b.runs.filter((run) => run.overall_pass).length),
+        backgroundColor: `${p.pass}99`,
+        stack: "fails",
+      });
       chartInstances.stack = new Chart(ctxStack, {
         type: "bar",
         data: { labels, datasets },
@@ -367,7 +387,7 @@ function buildCharts(data) {
               stacked: true,
               ...commonScale,
               beginAtZero: true,
-              ticks: { stepSize: 1, color: p.text },
+              ticks: { precision: 0, color: p.text },
             },
           },
         },

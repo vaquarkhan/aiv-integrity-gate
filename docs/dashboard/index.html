@@ -110,12 +110,12 @@
 
         <div class="chart-card span-6">
           <h2>Failures by gate</h2>
-          <p class="hint">How often each gate failed across runs.</p>
+          <p class="hint">Failed and passed runs for each gate that failed at least once, on one scale.</p>
           <p id="chart-gate-fails-empty" class="hint chart-empty" hidden>
             No gate-level failures in this dataset.
           </p>
           <div class="chart-wrap">
-            <canvas id="chart-gate-fails" role="img" aria-label="Horizontal bar chart of failures per gate"></canvas>
+            <canvas id="chart-gate-fails" role="img" aria-label="Horizontal stacked bar chart of failed and passed runs per gate"></canvas>
           </div>
         </div>
 
@@ -129,9 +129,9 @@
 
         <div class="chart-card span-12" id="gates-matrix-card">
           <h2>Gate failures over time</h2>
-          <p class="hint">Stacked bars: one segment per gate that failed on that run.</p>
+          <p class="hint">Stacked bars: runs that passed every gate, then one segment per gate that failed.</p>
           <div class="chart-wrap tall">
-            <canvas id="chart-gates-matrix" role="img" aria-label="Stacked bar chart of gate failures"></canvas>
+            <canvas id="chart-gates-matrix" role="img" aria-label="Stacked bar chart of passed runs and gate failures"></canvas>
           </div>
         </div>
       </section>
