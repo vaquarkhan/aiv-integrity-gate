@@ -69,6 +69,7 @@ public final class Orchestrator {
         Diff diff = diffProvider.getDiff(workspace, baseRef, headRef);
         AIVConfig config = configProvider.getConfig(workspace);
         warnRelaxedIdentityHooks(config);
+        CoveragePolicy coverage = CoveragePolicy.parse(config.getGlobalConfig().get("coverage_policy"));
 
         // Record and ignore unauthenticated skip directives. No gate bypass occurs.
         shouldHonorSkip(diff, config);
@@ -156,6 +157,12 @@ public final class Orchestrator {
         }
         if (doctor) {
             notices.add(0, "[DOCTOR] Informational run: gate outcomes are reported but not CI-blocking.");
+        }
+        if (coverage.requireFullyChecked()) {
+            CoveragePolicy.Outcome outcome = coverage.evaluate(new AIVResult(overallPassed, results, notices));
+            results.add(outcome.gate());
+            notices.addAll(outcome.notices());
+            overallPassed = overallPassed && outcome.gate().isPassed();
         }
         AIVResult aivResult = new AIVResult(overallPassed, results, notices);
         reportPublisher.publish(aivResult);

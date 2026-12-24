@@ -18,7 +18,8 @@ public final class PassGate implements QualityGate {
 
     @Override
     public GateResult evaluate(AIVContext context) {
-        return new GateResult(getId(), true, "OK");
+        Object skip = context.getConfig().findGate(getId()).map(g -> g.getConfig().get("skip_reason")).orElse(null);
+        return new GateResult(getId(), true, skip == null ? "OK" : "SKIPPED pass: " + skip);
     }
 }
 

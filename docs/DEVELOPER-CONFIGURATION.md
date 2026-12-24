@@ -77,6 +77,7 @@ Shared keys accepted by the gates that scan source files (`density`, `design`, `
 | `deterministic_findings_pr_comment` | boolean | `false` | When true, AIV creates or updates one PR comment listing the selected findings with rule, file, line, severity and a fixed remediation hint, and deletes the comment when no findings remain. Legacy alias: `ai_slop_pr_comment`. |
 | `deterministic_findings_label_gates` | list | empty (all failed gates) | Gate ids whose findings qualify for the label and comment. Legacy alias: `ai_slop_label_gates`. |
 | `deterministic_findings_label_rules` | list | empty (all rules) | Rule ids or families (`security.*`) that qualify. Combined with the gate list using AND. Legacy alias: `ai_slop_label_rules`. |
+| `coverage_policy` | mapping | off | Fail the run when a gap in `not_checked` is not explicitly approved. See [Coverage policy](#coverage-policy-fail-when-part-of-the-change-was-not-checked). |
 | `audit_log` | string | none | Append every run to this hash-chained, tamper-evident audit log (relative to the workspace). Read from the base ref like every other key, so a PR cannot redirect or disable its own record. `--audit-log` and `AIV_AUDIT_LOG` override it. See [EVIDENCE-AND-PROPOSALS.md](EVIDENCE-AND-PROPOSALS.md). |
 
 Example of a focused publication policy:
@@ -91,6 +92,30 @@ deterministic_findings_label_rules:
   - package-existence.unknown-package
   - test-adequacy.assertion-free-test
 ```
+
+### Coverage policy: fail when part of the change was not checked
+
+A run can pass while `fully_checked` is `false`: a TypeScript file `node` could not parse, an unreachable registry, a missing external tool, or `jev` without a key. Every report lists these under `not_checked`, but by default they do not fail the run. For a required production check, where a green check should mean the whole change was verified, set `coverage_policy`:
+
+```yaml
+coverage_policy:
+  require_fully_checked: true
+  allow_not_checked:
+    - rule: syntax.unverified
+      paths: ["ui/**/*.tsx"]
+      reason: "checked by the project tsc job"
+    - rule: jev.skipped
+      reason: "JEV runs in its own workflow"
+```
+
+| Key | Meaning |
+|---|---|
+| `require_fully_checked` | `true` turns the policy on. Default `false`. |
+| `allow_not_checked[].rule` | Rule id as it appears in `not_checked`: `<gate>.unverified` for a file a gate could not verify, `<gate>.skipped` for a check a gate skipped. Required. |
+| `allow_not_checked[].paths` | Optional repository-relative globs. Matching is strict (no substring fallback), and `dir/**/*.ext` also matches files directly in `dir`. An entry with `paths` never approves a check that has no file. Without `paths`, the entry approves every item with that rule. |
+| `allow_not_checked[].reason` | Why the gap is acceptable. Required, and repeated in the report. |
+
+With the policy on, each approved gap becomes a `[COVERAGE-ALLOWED]` notice that names the reason. Any other gap fails a blocking `coverage-policy` result with one `coverage-policy.not-checked` finding per gap (file `(run)` for checks without a file), so the run exits `1`. When nothing is missing, `coverage-policy` passes. `doctor` reports the result without failing. An unknown key, a missing `rule` or `reason`, or an invalid glob is a configuration error (exit `2`). Like every global key, the policy is read from the protected base ref, so a pull request cannot relax it.
 
 ---
 
