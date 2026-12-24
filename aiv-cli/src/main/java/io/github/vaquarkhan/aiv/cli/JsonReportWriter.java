@@ -48,6 +48,16 @@ public final class JsonReportWriter {
      */
     public static void write(AIVResult result, Path outputFile, String cliVersion, Map<String, Object> skip)
             throws IOException {
+        write(result, outputFile, cliVersion, skip, null);
+    }
+
+    /**
+     * @param binding {@code base_sha}, {@code head_sha}, {@code policy_digest} and {@code evidence_digest} of the run
+     *                ({@link RunBinding}), written at the top level so {@code aiv fp record --report} can bind a
+     *                reviewer verdict to this exact run; null omits them.
+     */
+    public static void write(AIVResult result, Path outputFile, String cliVersion, Map<String, Object> skip,
+                             Map<String, Object> binding) throws IOException {
         StringBuilder json = new StringBuilder(512);
         json.append("{\n");
         json.append("  \"schema_version\": ").append(SCHEMA_VERSION).append(",\n");
@@ -56,6 +66,12 @@ public final class JsonReportWriter {
         json.append("  \"skipped\": ").append(skip != null).append(",\n");
         if (skip != null) {
             json.append("  \"skip\": ").append(JsonLite.write(skip)).append(",\n");
+        }
+        if (binding != null) {
+            for (Map.Entry<String, Object> e : binding.entrySet()) {
+                json.append("  \"").append(escape(e.getKey())).append("\": ").append(JsonLite.write(e.getValue()))
+                        .append(",\n");
+            }
         }
         json.append("  \"passed\": ").append(result.isPassed()).append(",\n");
         List<NotChecked.Item> notChecked = NotChecked.of(result);
@@ -86,7 +102,7 @@ public final class JsonReportWriter {
                 json.append("      \"blocks_ci\": ").append(g.blocksCi()).append(",\n");
                 json.append("      \"message\": \"").append(escape(g.getMessage())).append("\",\n");
                 json.append("      \"findings\": ");
-                appendFindings(json, g.getFindings());
+                appendFindings(json, g.getGateId(), g.getFindings());
                 json.append("\n    }");
             }
             json.append("\n  ]\n");
@@ -120,7 +136,7 @@ public final class JsonReportWriter {
         return b.toString();
     }
 
-    private static void appendFindings(StringBuilder json, java.util.List<Finding> findings) {
+    private static void appendFindings(StringBuilder json, String gateId, java.util.List<Finding> findings) {
         if (findings.isEmpty()) {
             json.append("[]");
             return;
@@ -132,6 +148,7 @@ public final class JsonReportWriter {
             }
             Finding f = findings.get(i);
             json.append("        {\n");
+            json.append("          \"finding_id\": \"").append(FindingIds.of(gateId, f)).append("\",\n");
             json.append("          \"rule_id\": \"").append(escape(f.getRuleId())).append("\",\n");
             json.append("          \"file\": \"").append(escape(f.getFilePath())).append("\",\n");
             json.append("          \"start_line\": ").append(f.getStartLine());

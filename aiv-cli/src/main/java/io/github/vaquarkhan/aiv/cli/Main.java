@@ -220,11 +220,11 @@ public final class Main {
 
         try {
             DiffProvider diffProvider;
-            if (diffJsonPath != null) {
-                Path abs = diffJsonPath.isAbsolute()
-                        ? diffJsonPath.normalize()
-                        : workspace.resolve(diffJsonPath).toAbsolutePath().normalize();
-                diffProvider = MemoryDiffProvider.fromJsonFile(abs);
+            Path diffJsonFile = diffJsonPath == null ? null : diffJsonPath.isAbsolute()
+                    ? diffJsonPath.normalize()
+                    : workspace.resolve(diffJsonPath).toAbsolutePath().normalize();
+            if (diffJsonFile != null) {
+                diffProvider = MemoryDiffProvider.fromJsonFile(diffJsonFile);
             } else {
                 diffProvider = new GitDiffProvider();
             }
@@ -284,7 +284,7 @@ public final class Main {
                 global.put("baseline", ".aiv/cli-baseline.txt");
                 resolvedConfig = new AIVConfig(resolvedConfig.getGates(), global);
             }
-            VerifyCommand.policyTreeMaterial(resolvedConfig, policySnapshot);
+            String policySidecars = VerifyCommand.policyTreeMaterial(resolvedConfig, policySnapshot);
             if (requireTrustedConfig) {
                 Map<String, Object> protectedGlobal = new HashMap<>(resolvedConfig.getGlobalConfig());
                 protectedGlobal.put("protect_policy_paths", true);
@@ -343,7 +343,9 @@ public final class Main {
                         if (parent != null) {
                             Files.createDirectories(parent);
                         }
-                        JsonReportWriter.write(last, jsonOutputPath, cliVersion(), skipReceipt);
+                        JsonReportWriter.write(last, jsonOutputPath, cliVersion(), skipReceipt,
+                                RunBinding.of(workspace, baseRef, headRef, diffJsonFile, VerifyCommand.policyMaterial(
+                                        finalResolvedConfig, policySidecars, pinnedPolicyCommit)));
                     }
                     if (sarifOutputPath != null) {
                         Path parent = sarifOutputPath.getParent();

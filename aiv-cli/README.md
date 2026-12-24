@@ -28,6 +28,7 @@ The source branch can contain capabilities that are not released yet. The curren
 | `triage readiness` | local labels from a gate JSON report |
 | `triage apply` | apply approved label proposals only; never close or draft |
 | `attest` | append a voluntary human-review record bound to an evidence digest |
+| `fp record` | record a reviewer verdict (`fp` or `tp`) on one finding of a JSON report, for `report --false-positive-log` calibration |
 
 ```bash
 java -jar aiv-cli.jar triage snapshot --repo owner/name --output triage-snapshot.json
@@ -36,9 +37,11 @@ java -jar aiv-cli.jar triage replay --input triage-snapshot.json --policy preset
 java -jar aiv-cli.jar triage readiness --input aiv-report.json --output-json readiness.json
 java -jar aiv-cli.jar triage apply --input triage-result.json --repo owner/name --approve-labels
 java -jar aiv-cli.jar attest --audit-log aiv.log --evidence-digest sha256:... --statement "A human reviewed this change"
+java -jar aiv-cli.jar fp record --report aiv-report.json --finding-id f-3c9a1e0b7d2f4a61 --verdict fp --reason "generated code"
+java -jar aiv-cli.jar report --audit-log aiv.log --false-positive-log .aiv/false-positives.jsonl --min-labeled 20
 ```
 
-Snapshot is read-only. Replay is offline. Readiness writes local labels from a gate JSON report. Apply requires `--approve-labels` and writes only label actions. Attest is a tamper-evident review record, not an identity proof. See [TRIAGE-REPLAY.md](../docs/TRIAGE-REPLAY.md) and [AGENTS.md](../AGENTS.md).
+Snapshot is read-only. Replay is offline. Readiness writes local labels from a gate JSON report. Apply requires `--approve-labels` and writes only label actions. Attest is a tamper-evident review record, not an identity proof. `fp record --report` records a verdict only for a finding the report contains, bound to its evidence digest, policy digest and head commit, and never changes a gate verdict; see [Recording verdicts from a report](../docs/EVIDENCE-AND-PROPOSALS.md#recording-verdicts-from-a-report). See [TRIAGE-REPLAY.md](../docs/TRIAGE-REPLAY.md) and [AGENTS.md](../AGENTS.md).
 
 ## Normal gate run
 
