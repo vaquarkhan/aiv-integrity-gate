@@ -11118,7 +11118,7 @@ Component A: pass excluded files to gates (inserted right after `filteredDiff` i
                 Map.of(AIVContext.EXCLUDED_CHANGED_FILES, excluded));
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 325 to 328
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 345 to 348
 
 Component C: review-routing and change-policy are default-off.
 
@@ -11129,7 +11129,7 @@ Component C: review-routing and change-policy are default-off.
                     "review-effort", "change-category");
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 201 to 203
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 221 to 223
 
 Component J: rule actions honour gate-rated advisory rules inside a blocking result.
 
@@ -11139,7 +11139,7 @@ Component J: rule actions honour gate-rated advisory rules inside a blocking res
             String action = config.getRuleAction(gateId, finding.getRuleId(), ruleDefault);
 ```
 
-### `aiv-core/src/test/java/io/github/vaquarkhan/aiv/core/OrchestratorTest.java` lines 366 to 381
+### `aiv-core/src/test/java/io/github/vaquarkhan/aiv/core/OrchestratorTest.java` lines 394 to 409
 
 Component J: orchestrator test for gate-rated advisory rules.
 
@@ -11271,7 +11271,7 @@ Component K: dispatch the side-effect-free triage command before normal gate par
             return TriageCommand.run(tail(args));
 ```
 
-### `aiv-core/src/test/java/io/github/vaquarkhan/aiv/core/OrchestratorTest.java` lines 656 to 658
+### `aiv-core/src/test/java/io/github/vaquarkhan/aiv/core/OrchestratorTest.java` lines 684 to 686
 
 Component A: existing exclude-paths test now also asserts the excluded file reaches gates.
 
