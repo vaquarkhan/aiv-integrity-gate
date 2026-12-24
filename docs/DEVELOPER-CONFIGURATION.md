@@ -461,7 +461,7 @@ java -jar aiv-cli.jar --version
 | `--baseline <file>` | Baseline suppressions. |
 | `--include-doc-checks` | Force the doc-integrity gate on. |
 | `--fix` | Rewrite conflict markers and elision lines before evaluating. |
-| `--output-json <file>` | Write the JSON report (`schema_version: 3`). `fully_checked` and `not_checked` list files a gate left unverified and checks it skipped. |
+| `--output-json <file>` | Write the JSON report (`schema_version: 3`). `fully_checked` and `not_checked` list files a gate left unverified and checks it skipped. `base_sha`, `head_sha`, `policy_digest` and `evidence_digest` bind the report to the run, and every finding has a stable `finding_id` for `aiv fp record --report`. |
 | `--output-sarif <file>` | Write SARIF 2.1.0. Run properties `fullyChecked`, `notCheckedCount` and `notCheckedSummary` carry the same. |
 | `--output-fix-brief <file>` | Write a Markdown brief of the findings for the author or a coding agent. |
 | `--publish-github-checks` | Post a GitHub Check with annotations. |

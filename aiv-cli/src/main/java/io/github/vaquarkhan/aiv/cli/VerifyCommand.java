@@ -172,8 +172,7 @@ final class VerifyCommand {
             }
             AIVResult result = new AIVResult(rawResult.isPassed(), rawResult.getGateResults(), notices);
 
-            String canonicalPolicy = JsonLite.write(canonicalPolicy(resolvedConfig)) + "\u0000"
-                    + policySidecars + "\u0000" + (policyCommit == null ? "workspace" : policyCommit);
+            String canonicalPolicy = policyMaterial(resolvedConfig, policySidecars, policyCommit);
             String policyDigest = "sha256:" + HashChainAudit.sha256Hex(canonicalPolicy);
             String evidenceDigest = "sha256:" + HashChainAudit.sha256Hex(requestText + "\u0000" + canonicalPolicy);
             String verdict = result.isPassed() ? "pass" : "block";
@@ -225,6 +224,12 @@ final class VerifyCommand {
 
     private static boolean enabled(AIVConfig config, String id, boolean defaultValue) {
         return config.findGate(id).map(AIVConfig.GateConfig::isEnabled).orElse(defaultValue);
+    }
+
+    /** Canonical policy, every sidecar under .aiv and the pinned policy commit; the input of the policy digest. */
+    static String policyMaterial(AIVConfig config, String sidecars, String policyCommit) {
+        return JsonLite.write(canonicalPolicy(config)) + "\u0000" + sidecars + "\u0000"
+                + (policyCommit == null ? "workspace" : policyCommit);
     }
 
     private static Map<String, Object> canonicalPolicy(AIVConfig config) {
@@ -359,6 +364,7 @@ final class VerifyCommand {
             List<Object> findings = new ArrayList<>();
             for (Finding f : g.getFindings()) {
                 Map<String, Object> fm = new LinkedHashMap<>();
+                fm.put("finding_id", FindingIds.of(g.getGateId(), f));
                 fm.put("rule_id", f.getRuleId());
                 fm.put("file", f.getFilePath());
                 fm.put("start_line", (long) f.getStartLine());

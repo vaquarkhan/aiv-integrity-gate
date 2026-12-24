@@ -141,7 +141,8 @@ final class EvidenceCommands {
     }
 
     /**
-     * {@code aiv report --audit-log <log> [--out report.html] [--labels labels.csv] [--export-jsonl dir]
+     * {@code aiv report --audit-log <log> [--out report.html] [--labels labels.csv]
+     * [--false-positive-log fp.jsonl] [--export-jsonl dir]
      * [--expect-head <hash>] [--min-labeled N]}. Exit 0 when the chain verifies, 1 when it does not (the report
      * is still written, with the break called out), 2 usage.
      */
@@ -166,8 +167,15 @@ final class EvidenceCommands {
                 return 2;
             }
             int minLabeled = Integer.parseInt(o.getOrDefault("--min-labeled", "20"));
-            List<AuditReport.Label> labels = o.containsKey("--labels")
-                    ? AuditReport.readLabels(Path.of(o.get("--labels"))) : List.of();
+            List<AuditReport.Label> labels = new ArrayList<>();
+            if (o.containsKey("--labels")) {
+                labels.addAll(AuditReport.readLabels(Path.of(o.get("--labels"))));
+            }
+            if (o.containsKey("--false-positive-log")) {
+                List<AuditReport.Label> fp = AuditReport.readFalsePositiveLog(Path.of(o.get("--false-positive-log")));
+                labels.addAll(fp);
+                out.println("reviewer verdicts: " + fp.size() + " from " + o.get("--false-positive-log"));
+            }
             AuditReport r = AuditReport.load(log, o.get("--expect-head"), labels);
             Path html = Path.of(o.getOrDefault("--out", "aiv-report.html"));
             Path parent = html.toAbsolutePath().getParent();
@@ -194,7 +202,8 @@ final class EvidenceCommands {
     }
 
     static final String REPORT_USAGE = "Usage: aiv report --audit-log <log> [--out report.html] [--labels labels.csv]"
-            + " [--export-jsonl dir] [--expect-head <sha256>] [--min-labeled N]";
+            + " [--false-positive-log .aiv/false-positives.jsonl] [--export-jsonl dir] [--expect-head <sha256>]"
+            + " [--min-labeled N]";
 
     /**
      * {@code aiv attest --audit-log <log> --evidence-digest <sha256> --statement <text> [--reviewer <name>]}.

@@ -263,6 +263,44 @@ public final class AuditReport {
         return out;
     }
 
+    /**
+     * Reads the JSONL written by {@code aiv fp record}. Schema 2 records carry {@code verdict} {@code fp} or
+     * {@code tp} and {@code start_line}; schema 1 records (the legacy flag form) are false positives with
+     * {@code line}. Blank lines are skipped; any other line that is not a record of either schema is an error.
+     */
+    public static List<Label> readFalsePositiveLog(Path jsonl) throws IOException {
+        List<Label> out = new ArrayList<>();
+        List<String> lines = Files.readAllLines(jsonl, StandardCharsets.UTF_8);
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).isBlank()) {
+                continue;
+            }
+            String where = jsonl.getFileName() + " line " + (i + 1);
+            Object r;
+            try {
+                r = JsonLite.parse(lines.get(i));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(where + ": not JSON");
+            }
+            String schema = JsonLite.str(JsonLite.get(r, "schema_version"));
+            String verdict = "1".equals(schema) ? "fp" : JsonLite.str(JsonLite.get(r, "verdict"));
+            Object line = JsonLite.get(r, "1".equals(schema) ? "line" : "start_line");
+            String rule = JsonLite.str(JsonLite.get(r, "rule_id"));
+            String file = JsonLite.str(JsonLite.get(r, "file"));
+            if (!"1".equals(schema) && !"2".equals(schema)) {
+                throw new IllegalArgumentException(where + ": schema_version must be \"1\" or \"2\"");
+            }
+            if (!"fp".equals(verdict) && !"tp".equals(verdict)) {
+                throw new IllegalArgumentException(where + ": verdict must be fp or tp");
+            }
+            if (rule == null || file == null || !(line instanceof Number n)) {
+                throw new IllegalArgumentException(where + ": rule_id, file and line are required");
+            }
+            out.add(new Label(rule, file.replace('\\', '/'), n.intValue(), verdict.equals("tp")));
+        }
+        return out;
+    }
+
     public boolean chainIntact() {
         return chain.isIntact();
     }

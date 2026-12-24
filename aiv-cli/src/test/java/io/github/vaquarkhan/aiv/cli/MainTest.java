@@ -12,6 +12,7 @@ import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.ChangedFile;
 import io.github.vaquarkhan.aiv.model.Diff;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.util.JsonLite;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -822,6 +823,12 @@ class MainTest {
         String jsonText = Files.readString(json, StandardCharsets.UTF_8);
         assertTrue(jsonText.contains("[DOCTOR]"));
         assertTrue(jsonText.contains("\"doctor_mode\": true"), jsonText);
+        Object doc = JsonLite.parse(jsonText);
+        String head = EvidenceCommands.revParse(repo, "HEAD");
+        assertEquals(head, JsonLite.get(doc, "head_sha"));
+        assertEquals(head, JsonLite.get(doc, "base_sha"));
+        assertTrue(JsonLite.str(JsonLite.get(doc, "policy_digest")).matches("sha256:[0-9a-f]{64}"), jsonText);
+        assertTrue(JsonLite.str(JsonLite.get(doc, "evidence_digest")).matches("sha256:[0-9a-f]{64}"), jsonText);
     }
 
     @Test

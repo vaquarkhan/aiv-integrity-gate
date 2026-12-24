@@ -90,6 +90,39 @@ Reviewers label findings in a CSV: `rule_id,file,line,verdict` with `tp` or `fp`
 
 This is the "zero false positives on 90 days of merged pull requests" procedure from the Airflow tutorial, made mechanical.
 
+### Recording verdicts from a report
+
+Instead of writing the CSV by hand, a reviewer can record a verdict on one finding of a JSON report:
+
+```bash
+java -jar aiv-cli.jar --workspace . --diff origin/main --output-json aiv-report.json --audit-log .aiv/audit/aiv.log
+java -jar aiv-cli.jar fp record --report aiv-report.json --finding-id f-3c9a1e0b7d2f4a61 \
+    --verdict fp --reason "generated parser, density does not apply" --reviewer alice
+java -jar aiv-cli.jar report --audit-log .aiv/audit/aiv.log --false-positive-log .aiv/false-positives.jsonl \
+    --min-labeled 20 --out aiv-report.html
+```
+
+Every finding in the JSON report (from `--output-json` or `aiv verify`) has a `finding_id`: `f-` and the first 16 hex characters of the SHA-256 of its gate, rule, file, start and end line and message. `fp record --report` recomputes the id from the finding's content. It refuses to record when no finding in the report has that id, or when the stored id and the content disagree (the report was edited). It also refuses a report without an evidence digest and policy digest; reports written before this change have neither.
+
+`--verdict` is `fp` or `tp`; `tp` labels count toward promotion. The record is one line of `.aiv/false-positives.jsonl` (`--output` to change it):
+
+| Field | Meaning |
+|---|---|
+| `schema_version` | `"2"` |
+| `recorded_at` | UTC time of the record |
+| `verdict` | `fp` or `tp` |
+| `finding_id`, `gate_id`, `rule_id`, `file`, `start_line`, `end_line`, `message` | the finding as the report states it |
+| `evidence_digest`, `policy_digest` | from the report: `evidence_digest` and `policy_digest` of a gate-run report, or `evidence_digest` and `policy.digest` of an `aiv verify` response |
+| `head_sha` | the report's `head_sha`; an `aiv verify` response has none, so pass `--commit <sha>`. A `--commit` that differs from the report is refused |
+| `report_sha256` | SHA-256 of the report file the verdict was recorded from |
+| `reason`, `reviewer` | the reviewer's statement and optional name |
+
+The same `finding_id` with the same `evidence_digest` is recorded once; a second attempt exits `1` and names the existing verdict. The same finding in a later run has a new evidence digest and can be recorded again. Appends hold an exclusive file lock, so concurrent reviewers or CI jobs do not interleave lines.
+
+For a gate run, `evidence_digest` is the SHA-256 of the base commit, the head commit and the resolved policy (the diff file instead of the commits for `--diff-json`). For `aiv verify` it covers the request and the policy. Neither proves who the reviewer is: like `aiv attest`, the record is a statement, not an identity proof.
+
+`aiv report --false-positive-log` reads these records together with any `--labels` CSV and matches them to audit findings by rule, file and start line. Records written by the older `fp record --gate ... --line ...` form (`schema_version: "1"`) are read as false positives; they are not bound to a report.
+
 ### SQL over the log (DuckDB, optional)
 
 `--export-jsonl out/` writes `records.jsonl` and `findings.jsonl`. `docs/reports/aiv-audit.duckdb.sql` has queries for rules by volume, findings per day per gate, overrides over time, and the latest state of each proposal. DuckDB never sits in the verdict path: the chain is the record, the JSONL is a disposable view. Apache Derby was considered and not used: it is a row store for transactions, not for this kind of aggregate.
