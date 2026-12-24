@@ -339,7 +339,7 @@ Design rules for gates:
 - Rule ids are `<gate>.<rule>` and must stay stable; downstream baselines and suppressions depend on them.
 - Jev is the only gate allowed to call a decision model, and it is advisory-only by construction. No model output can block CI. Deterministic gates and publishers remain model-free.
 - The dogfood configuration is [`.aiv/config.yaml`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.aiv/config.yaml); CI runs the shaded jar on every pull request.
-- Run `python scripts/e2e-cli-regression.py` after packaging `aiv-cli` (`mvn -B -ntp package -pl aiv-cli -am -DskipTests`) to execute the end-to-end CLI regression fixtures (YAML application tags, `Snapshot` type name, multi-line `@ParameterizedTest`, `validate*` helper assertions, and a hard-block merge-conflict control). CI runs this in the `CLI e2e regression` job.
+- Run `python scripts/e2e-cli-regression.py` after packaging `aiv-cli` (`mvn -B -ntp package -pl aiv-cli -am -DskipTests`) to execute the end-to-end CLI regression fixtures (YAML application tags, `Snapshot` type name, multi-line `@ParameterizedTest`, `validate*` helper assertions, and a hard-block merge-conflict control). CI runs this in the `CLI e2e regression` job of [`checks.yml`](../.github/workflows/checks.yml), which branch CI and both release workflows call.
 
 ## 6. Troubleshooting
 

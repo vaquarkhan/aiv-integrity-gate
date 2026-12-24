@@ -23,7 +23,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The same maintained checks as branch CI, run on the tagged commit before deploy (which also runs mvn verify).
+  checks:
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: refs/tags/v${{ github.event.inputs.release_version }}
+    permissions:
+      contents: read
+
   publish:
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: read
