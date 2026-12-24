@@ -102,7 +102,7 @@ inputs:
     required: false
     default: ''
   skip-label:
-    description: 'Opt-in: PR label name (for example aiv:skip) that skips AIV on that pull request when applied by a maintainer with triage/write access. Empty (default) disables label-based skipping.'
+    description: 'Opt-in: exact PR label name (for example aiv:skip) that skips AIV on that pull request. AIV skips only after verifying, through the event payload and the GitHub API, that an account with triage, write, maintain or admin role applied the label; otherwise it runs normally. A skip writes a receipt to the JSON and SARIF reports (and the audit log when configured), publishes a neutral check when publish-github-checks is true, and removes the AIV findings labels and comment that the enabled label and comment inputs manage. The calling workflow must list labeled and unlabeled in pull_request types. Empty (default) disables label-based skipping.'
     required: false
     default: ''
 
@@ -114,7 +114,7 @@ outputs:
     description: 'Path to the generated SARIF report.'
     value: ${{ steps.run.outputs.sarif-report }}
   skipped:
-    description: 'true when the run was skipped via skip-label; false otherwise.'
+    description: 'true when AIV verified skip-label and did not evaluate the change; the receipt is under skip in the JSON report. false otherwise.'
     value: ${{ steps.run.outputs.skipped }}
 
 runs:
@@ -240,18 +240,6 @@ runs:
         IN_SKIP_LABEL: ${{ inputs.skip-label }}
       run: |
         set -euo pipefail
-        if [ -n "$IN_SKIP_LABEL" ] && [ "$EVENT_NAME" = "pull_request" ] && [ -n "${AIV_PR_LABELS:-}" ]; then
-          if printf '%s' "$AIV_PR_LABELS" | jq -e --arg lbl "$IN_SKIP_LABEL" 'type == "array" and index($lbl) != null' >/dev/null 2>&1; then
-            echo "::notice::AIV skipped by PR label ($IN_SKIP_LABEL)."
-            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-              printf '### AIV Integrity Gate\n\nSkipped by PR label `%s`.\n' "$IN_SKIP_LABEL" >> "$GITHUB_STEP_SUMMARY"
-            fi
-            echo "skipped=true" >> "$GITHUB_OUTPUT"
-            echo "json-report=" >> "$GITHUB_OUTPUT"
-            echo "sarif-report=" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-        fi
         case "$IN_BASE_REF" in
           ''|-*) echo "::error::base-ref must be a git ref and must not start with '-'."; exit 1 ;;
         esac
@@ -293,13 +281,29 @@ runs:
           [[ "$BRIEF_OUT" = /* ]] || BRIEF_OUT="$WORKSPACE/$BRIEF_OUT"
           EXTRA+=(--output-fix-brief "$BRIEF_OUT")
         fi
+        # The CLI verifies the label, who applied it and their role, then writes the skip receipt to the
+        # JSON and SARIF reports (and the audit chain when configured) instead of evaluating the change.
+        if [ -n "$IN_SKIP_LABEL" ]; then
+          EXTRA+=(--skip-label "$IN_SKIP_LABEL")
+        fi
         RC=0
         java -jar "$AIV_JAR" \
           --workspace "$WORKSPACE" \
           --diff "$IN_BASE_REF" \
           --require-trusted-config \
           "${EXTRA[@]}" || RC=$?
-        echo "skipped=false" >> "$GITHUB_OUTPUT"
+        SKIPPED=false
+        if [ -f "$JSON_OUT" ] && [ "$(jq -r '.skipped // false' "$JSON_OUT" 2>/dev/null)" = "true" ]; then
+          SKIPPED=true
+          ACTOR="$(jq -r '.skip.actor' "$JSON_OUT")"
+          ROLE="$(jq -r '.skip.actor_role' "$JSON_OUT")"
+          echo "::notice::AIV did not evaluate this pull request: label $IN_SKIP_LABEL was applied by @$ACTOR ($ROLE). The receipt is in $JSON_OUT."
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            printf '### AIV Integrity Gate: skipped\n\nLabel `%s` was applied by @%s (%s). No gate ran on this change. Receipt: `%s`.\n' \
+              "$IN_SKIP_LABEL" "$ACTOR" "$ROLE" "$JSON_OUT" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        fi
+        echo "skipped=$SKIPPED" >> "$GITHUB_OUTPUT"
         echo "json-report=$JSON_OUT" >> "$GITHUB_OUTPUT"
         echo "sarif-report=$SARIF_OUT" >> "$GITHUB_OUTPUT"
         if [ "$RC" -eq 1 ] && [ "$IN_MODE" = "shadow" ]; then

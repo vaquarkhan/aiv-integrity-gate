@@ -174,6 +174,11 @@ class InitCommandTest {
         assertEquals("true", with.get("publish-github-checks"));
         assertEquals("origin/${{ github.base_ref }}", with.get("base-ref"));
         assertEquals("shadow", with.get("mode"), "a generated workflow starts in shadow mode");
+        // YAML 1.1 reads the bare key "on" as boolean true.
+        var on = (java.util.Map<String, Object>) doc.get(Boolean.TRUE);
+        var pullRequest = (java.util.Map<String, Object>) on.get("pull_request");
+        assertEquals(List.of("opened", "synchronize", "reopened", "labeled", "unlabeled"), pullRequest.get("types"),
+                "adding or removing a skip-label must re-run AIV");
         for (String writer : List.of("label-pr-on-advisory", "label-deterministic-findings", "comment-deterministic-findings")) {
             assertFalse(with.containsKey(writer), "PR writes beyond shadow mode are opt-in: " + writer);
         }

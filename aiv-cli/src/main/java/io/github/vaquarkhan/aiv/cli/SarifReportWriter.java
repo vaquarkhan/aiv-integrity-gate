@@ -9,6 +9,7 @@ import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
 import io.github.vaquarkhan.aiv.model.NotChecked;
+import io.github.vaquarkhan.aiv.util.JsonLite;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Writes SARIF 2.1.0 for GitHub Code Scanning and compatible viewers.
@@ -26,6 +28,12 @@ public final class SarifReportWriter {
     }
 
     public static void write(AIVResult result, Path outputFile, String cliVersion) throws IOException {
+        write(result, outputFile, cliVersion, null);
+    }
+
+    /** @param skip receipt of a run skipped by a maintainer label, or null; recorded under {@code runs[].properties}. */
+    public static void write(AIVResult result, Path outputFile, String cliVersion, Map<String, Object> skip)
+            throws IOException {
         StringBuilder sb = new StringBuilder(2048);
         sb.append("{\n");
         sb.append("  \"$schema\": \"https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json\",\n");
@@ -34,7 +42,11 @@ public final class SarifReportWriter {
         sb.append("      \"properties\": {\n");
         List<NotChecked.Item> notChecked = NotChecked.of(result);
         sb.append("        \"doctorMode\": ").append(JsonReportWriter.isDoctorRun(result)).append(",\n");
-        sb.append("        \"fullyChecked\": ").append(notChecked.isEmpty()).append(",\n");
+        sb.append("        \"skipped\": ").append(skip != null).append(",\n");
+        if (skip != null) {
+            sb.append("        \"skip\": ").append(JsonLite.write(skip)).append(",\n");
+        }
+        sb.append("        \"fullyChecked\": ").append(skip == null && notChecked.isEmpty()).append(",\n");
         sb.append("        \"notCheckedCount\": ").append(notChecked.size()).append(",\n");
         sb.append("        \"notCheckedSummary\": \"").append(JsonReportWriter.escape(NotChecked.summary(notChecked)))
                 .append("\"\n");

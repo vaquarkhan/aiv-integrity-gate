@@ -61,7 +61,7 @@ public final class GithubChecksPublisher {
         String owner = repo.substring(0, slash);
         String name = repo.substring(slash + 1);
 
-        String conclusion = result.isPassed() ? "success" : "failure";
+        String conclusion = skipNotice(result) != null ? "neutral" : result.isPassed() ? "success" : "failure";
         String summary = buildSummary(result, cliVersion);
         String annotationsJson = buildAnnotationsJson(result);
 
@@ -108,14 +108,29 @@ public final class GithubChecksPublisher {
 
     /** {@code AIV passed}, or {@code AIV passed; 2 files unverified (syntax)} when part of the change was not checked. */
     static String buildTitle(AIVResult result) {
+        if (skipNotice(result) != null) {
+            return "AIV skipped by a maintainer label; this change was not evaluated";
+        }
         String title = "AIV " + (result.isPassed() ? "passed" : "failed");
         String notChecked = NotChecked.summary(NotChecked.of(result));
         return notChecked.isEmpty() ? title : title + "; " + notChecked;
     }
 
+    /** The {@link GithubSkipLabel#NOTICE_PREFIX} notice of a skipped run, or null for an evaluated run. */
+    static String skipNotice(AIVResult result) {
+        return result.getNotices().stream()
+                .filter(n -> n != null && n.startsWith(GithubSkipLabel.NOTICE_PREFIX))
+                .findFirst().orElse(null);
+    }
+
     static String buildSummary(AIVResult result, String cliVersion) {
         StringBuilder sb = new StringBuilder();
         sb.append("aiv-cli ").append(cliVersion).append("\n\n");
+        String skip = skipNotice(result);
+        if (skip != null) {
+            sb.append("**Skipped.** ").append(skip.substring(GithubSkipLabel.NOTICE_PREFIX.length()).trim())
+                    .append(" No gate ran, so this check is not a pass. The JSON report and audit record hold the receipt.\n\n");
+        }
         List<NotChecked.Item> notChecked = NotChecked.of(result);
         if (!notChecked.isEmpty()) {
             sb.append("**Not checked:** ").append(NotChecked.summary(notChecked))
