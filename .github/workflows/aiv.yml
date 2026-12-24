@@ -20,7 +20,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q pytest==9.0.2 -r integrations/jev-bedrock-adapter/requirements.txt
           # The integration that needs an external checkout skips itself unless its root variable is set.
-          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider scripts/test_ai_review_appendix.py integrations \
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider scripts/test_ai_review_appendix.py scripts/test_e2e_cli_regression.py integrations \
             --deselect scripts/test_ai_review_appendix.py::test_committed_appendix_is_current
           python3 scripts/validate-docs.py
 
