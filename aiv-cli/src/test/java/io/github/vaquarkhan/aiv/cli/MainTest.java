@@ -832,6 +832,32 @@ class MainTest {
     }
 
     @Test
+    void relativeOutputPathsResolveAgainstTheWorkspaceNotTheWorkingDirectory(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        Path cwd = Path.of("").toAbsolutePath();
+        assertFalse(cwd.startsWith(repo.toAbsolutePath()), "the test JVM runs outside the selected repository");
+        String rel = "aiv-out-" + System.nanoTime();
+        assertEquals(0, Main.run(new String[]{
+                "--output-json", rel + "/r.json",
+                "--output-sarif", rel + "/r.sarif",
+                "--output-fix-brief", rel + "/brief.md",
+                "--workspace", repo.toString(),
+                "--diff", "HEAD",
+                "--head", "HEAD"
+        }));
+        assertTrue(Files.isRegularFile(repo.resolve(rel + "/r.json")));
+        assertTrue(Files.isRegularFile(repo.resolve(rel + "/r.sarif")));
+        assertTrue(Files.isRegularFile(repo.resolve(rel + "/brief.md")));
+        assertFalse(Files.exists(cwd.resolve(rel)), "nothing is written under the shell working directory");
+
+        Path elsewhere = repo.resolve("abs/r.json").toAbsolutePath();
+        assertEquals(elsewhere, Main.underWorkspace(Path.of("/ignored"), elsewhere));
+        assertEquals(repo.resolve("x.json").toAbsolutePath().normalize(),
+                Main.underWorkspace(repo, Path.of("sub/../x.json")));
+        assertNull(Main.underWorkspace(repo, null));
+    }
+
+    @Test
     void outputFixBriefWritesBriefForPassingRun(@TempDir Path repo) throws Exception {
         initRepo(repo);
         Path brief = repo.resolve("out/aiv-fix-brief.md");

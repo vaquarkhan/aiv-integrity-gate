@@ -2,8 +2,9 @@
 """End-to-end CLI regression suite against small temporary Git fixture repos.
 
 Exercises the shaded aiv-cli JAR on four historical false-positive regression
-cases plus one hard-block control fixture, checking exit codes and per-gate
-blocking verdicts. Runs offline with no model calls or registry lookups.
+cases, one hard-block control fixture, and one assertion-free test at
+severity fail and at severity warn. It checks exit codes and per-gate verdicts:
+a gate blocks only when it failed and blocks_ci is true. Runs offline with no model calls or registry lookups.
 """
 from __future__ import annotations
 
@@ -29,9 +30,23 @@ gates:
     enabled: true
   - id: test-adequacy
     enabled: true
+    severity: fail
     config:
-      severity: fail
+      check_assertions: true
 """
+
+ASSERTION_FREE_TEST = {
+    "src/test/java/com/example/NoAssertTest.java": (
+        "package com.example;\n"
+        "import org.junit.jupiter.api.Test;\n"
+        "class NoAssertTest {\n"
+        "    @Test\n"
+        "    void runsWithoutChecking() {\n"
+        "        new StringBuilder(\"x\").reverse();\n"
+        "    }\n"
+        "}\n"
+    ),
+}
 
 FIXTURES = [
     {
@@ -127,6 +142,22 @@ FIXTURES = [
         "must_block": ["invariant"],
         "must_not_block": [],
     },
+    {
+        "name": "assertion-free-test-blocks-at-severity-fail",
+        "files": ASSERTION_FREE_TEST,
+        "expected_exit": 1,
+        "must_block": ["test-adequacy"],
+        "must_not_block": ["syntax", "invariant"],
+    },
+    {
+        "name": "assertion-free-test-advises-at-severity-warn",
+        "config": BASE_CONFIG.replace("    severity: fail\n", "    severity: warn\n"),
+        "files": ASSERTION_FREE_TEST,
+        "expected_exit": 0,
+        "must_block": [],
+        "must_not_block": ["test-adequacy"],
+        "must_advise": ["test-adequacy"],
+    },
 ]
 
 
@@ -141,6 +172,24 @@ def git(cwd: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
 
 
+def blocking_gates(report: dict) -> set[str]:
+    """Gates that failed and block CI. An advisory gate can fail (passed: false) without blocking."""
+    return {
+        g.get("gate_id") or g.get("id")
+        for g in report.get("gates", [])
+        if not g.get("passed", True) and g.get("blocks_ci", False)
+    }
+
+
+def advisory_gates(report: dict) -> set[str]:
+    """Gates that failed without blocking CI (severity: warn)."""
+    return {
+        g.get("gate_id") or g.get("id")
+        for g in report.get("gates", [])
+        if not g.get("passed", True) and not g.get("blocks_ci", False)
+    }
+
+
 def run_fixture(jar: Path, fixture: dict) -> list[str]:
     errors: list[str] = []
     name = fixture["name"]
@@ -151,7 +200,7 @@ def run_fixture(jar: Path, fixture: dict) -> list[str]:
         git(repo, "config", "user.name", "AIV E2E")
         cfg = repo / ".aiv" / "config.yaml"
         cfg.parent.mkdir(parents=True, exist_ok=True)
-        cfg.write_text(BASE_CONFIG, encoding="utf-8")
+        cfg.write_text(fixture.get("config", BASE_CONFIG), encoding="utf-8")
         (repo / "README.md").write_text("# Fixture\n", encoding="utf-8")
         git(repo, "add", ".")
         git(repo, "commit", "-m", "base")
@@ -188,17 +237,17 @@ def run_fixture(jar: Path, fixture: dict) -> list[str]:
             return errors
 
         report = json.loads(out_json.read_text(encoding="utf-8"))
-        blocking_gates = {
-            g.get("gate_id") or g.get("id")
-            for g in report.get("gates", [])
-            if not g.get("passed", True)
-        }
+        blocking = blocking_gates(report)
+        advisory = advisory_gates(report)
+        for gate_id in fixture.get("must_advise", []):
+            if gate_id not in advisory:
+                errors.append(f"{name}: expected gate '{gate_id}' to fail as advisory, advisory={sorted(advisory)}")
         for gate_id in fixture["must_block"]:
-            if gate_id not in blocking_gates:
-                errors.append(f"{name}: expected gate '{gate_id}' to block, blocking={sorted(blocking_gates)}")
+            if gate_id not in blocking:
+                errors.append(f"{name}: expected gate '{gate_id}' to block, blocking={sorted(blocking)}")
         for gate_id in fixture["must_not_block"]:
-            if gate_id in blocking_gates:
-                errors.append(f"{name}: expected gate '{gate_id}' to stay quiet, blocking={sorted(blocking_gates)}")
+            if gate_id in blocking:
+                errors.append(f"{name}: expected gate '{gate_id}' not to block, blocking={sorted(blocking)}")
     return errors
 
 
