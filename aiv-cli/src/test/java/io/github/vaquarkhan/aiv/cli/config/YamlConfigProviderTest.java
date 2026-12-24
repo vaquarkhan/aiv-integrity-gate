@@ -48,6 +48,25 @@ class YamlConfigProviderTest {
     }
 
     @Test
+    void topLevelCoveragePolicyReachesTheGlobalConfig() {
+        AIVConfig config = new YamlConfigProvider().parse("""
+            coverage_policy:
+              require_fully_checked: true
+              allow_not_checked:
+                - rule: syntax.unverified
+                  paths: ["ui/**/*.tsx"]
+                  reason: checked by the project tsc job
+            gates:
+              - id: syntax
+                enabled: true
+            """);
+        var policy = io.github.vaquarkhan.aiv.core.CoveragePolicy.parse(config.getGlobalConfig().get("coverage_policy"));
+        assertTrue(policy.requireFullyChecked());
+        assertEquals(List.of(new io.github.vaquarkhan.aiv.core.CoveragePolicy.Allowance("syntax.unverified",
+                List.of("ui/**/*.tsx"), "checked by the project tsc job")), policy.allowances());
+    }
+
+    @Test
     void getConfigLoadsYaml(@TempDir Path dir) throws Exception {
         Files.createDirectories(dir.resolve(".aiv"));
         Files.writeString(dir.resolve(".aiv/config.yaml"), """

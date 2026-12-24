@@ -62,7 +62,7 @@ public final class YamlConfigProvider implements ConfigProvider {
                     "baseline", "deterministic_findings_pr_label", "deterministic_findings_pr_comment",
                     "deterministic_findings_label_gates", "deterministic_findings_label_rules",
                     "ai_slop_pr_label", "ai_slop_pr_comment", "ai_slop_label_gates", "ai_slop_label_rules",
-                    "audit_log")) {
+                    "audit_log", "coverage_policy")) {
                 if (root.containsKey(key) && !global.containsKey(key)) {
                     global.put(key, root.get(key));
                 }
