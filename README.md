@@ -270,7 +270,7 @@ Details: [docs/EVIDENCE-AND-PROPOSALS.md](docs/EVIDENCE-AND-PROPOSALS.md).
 
 ```bash
 mvn clean verify
-java -jar aiv-cli/target/aiv-cli-3.0.4.jar --diff origin/main
+java -jar aiv-cli/target/aiv-cli-<version>.jar --diff origin/main
 ```
 
 **Exit codes:** `0` pass · `1` a blocking gate failed · `2` bad args/config · `3` git failure.

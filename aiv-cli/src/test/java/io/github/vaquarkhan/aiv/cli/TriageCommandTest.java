@@ -171,8 +171,11 @@ class TriageCommandTest {
         Map<String, Object> wf = (Map<String, Object>) new org.yaml.snakeyaml.Yaml(
                 new org.yaml.snakeyaml.constructor.SafeConstructor(new org.yaml.snakeyaml.LoaderOptions()))
                 .load(Files.readString(preset, StandardCharsets.UTF_8));
-        assertEquals(Main.cliVersion(), ((Map<String, Object>) wf.get("env")).get("AIV_VERSION"),
-                "run scripts/sync-action-version after a version bump");
+        String presetVersion = (String) ((Map<String, Object>) wf.get("env")).get("AIV_VERSION");
+        assertFalse(presetVersion.endsWith("-SNAPSHOT"), "the preset downloads from Maven Central");
+        if (!Main.cliVersion().endsWith("-SNAPSHOT")) {
+            assertEquals(Main.cliVersion(), presetVersion, "run scripts/sync-action-version after a version bump");
+        }
         assertEquals(Map.of("contents", "read", "pull-requests", "write"), wf.get("permissions"));
         List<Map<String, Object>> steps = (List<Map<String, Object>>)
                 ((Map<String, Object>) ((Map<String, Object>) wf.get("jobs")).get("triage")).get("steps");

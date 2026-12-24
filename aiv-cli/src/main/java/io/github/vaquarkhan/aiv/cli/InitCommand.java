@@ -111,7 +111,8 @@ public final class InitCommand {
     }
 
     static String renderWorkflow(String cliVersion) {
-        boolean released = cliVersion != null && !cliVersion.isBlank() && !"dev".equals(cliVersion);
+        boolean released = cliVersion != null && !cliVersion.isBlank() && !"dev".equals(cliVersion)
+                && !cliVersion.endsWith("-SNAPSHOT");
         String ref = released ? "v" + cliVersion : "main";
         String versionLine = released
                 ? "          aiv-version: \"" + cliVersion + "\"\n"

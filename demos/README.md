@@ -93,7 +93,7 @@ Expected: `aiv-cli 3.0.4`.
 To build the same jar from this source tree instead:
 
 ```bash
-mvn -pl aiv-cli -am package -DskipTests        # -> aiv-cli/target/aiv-cli-3.0.4.jar
+mvn -pl aiv-cli -am package -DskipTests        # -> aiv-cli/target/aiv-cli-<version>.jar
 cd demos/airflow && ./run-demo.sh              # or .\run-demo.ps1 on Windows
 cd ../iceberg   && ./run-demo.sh
 ```

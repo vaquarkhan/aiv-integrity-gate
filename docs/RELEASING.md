@@ -106,6 +106,10 @@ No floating major tag (such as `v3`) is published; adopters pin a full tag or co
 
 Publish the Marketplace release as described in [MARKETPLACE.md](MARKETPLACE.md), then run the post-release smoke test in [RELEASE-CANDIDATE.md](RELEASE-CANDIDATE.md).
 
+## 7. Move main to the next snapshot
+
+Before more features merge, move `main` to the next development version, for example `X.Y.(Z+1)-SNAPSHOT`, with the same `versions:set` command. Do not run the sync script: `action.yml`, the triage preset and the `Dockerfile` keep downloading the last published release from Maven Central, and the sync scripts refuse a `-SNAPSHOT` version. `scripts/validate-release-contract.py` fails if any of those three pins is a snapshot, if they disagree, or if a release `pom.xml` differs from them. A snapshot build reports its version in `--version`, and `aiv init --workflow` from a snapshot build tracks `main` instead of pinning an unpublished release.
+
 ## When a release step fails
 
 - **Never move or delete a published tag, and never replace a release asset or Central artifact.** Central artifacts are immutable. Fix forward with `X.Y.(Z+1)`.

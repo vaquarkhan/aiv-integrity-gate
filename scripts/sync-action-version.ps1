@@ -11,6 +11,9 @@ try {
 if (-not $ver -or $ver -match '[<>\s]' -or $ver -notmatch '^[0-9]') {
     throw "Could not read a clean project.version from Maven (got: '$ver')"
 }
+if ($ver.EndsWith('-SNAPSHOT')) {
+    throw "pom.xml is $ver, which is not on Maven Central. action.yml, the triage preset and the Dockerfile stay on the last release."
+}
 $path = Join-Path $Root 'action.yml'
 $text = [System.IO.File]::ReadAllText($path)
 $pattern = "(?ms)(^\s+aiv-version:\s*\r?\n\s+description:.*?\r?\n\s+required:.*?\r?\n\s+default: ')([^']*)(')"

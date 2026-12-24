@@ -14,7 +14,7 @@ Release 3.0.4 includes the policy snapshot, schema-v2 verify, strict JSON, the A
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
 mvn clean verify
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.4.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-<version>.jar"  # root pom.xml version
 java -jar "$AIV_JAR" verify --capabilities
 ```
 

@@ -222,7 +222,7 @@ class InitCommandTest {
 
     @Test
     void workflowForDevBuildTracksMainWithoutAVersionPin() {
-        for (String v : new String[]{"dev", "", null}) {
+        for (String v : new String[]{"dev", "", null, "3.0.5-SNAPSHOT"}) {
             String wf = InitCommand.renderWorkflow(v);
             assertTrue(wf.contains("vaquarkhan/aiv-integrity-gate@main"));
             assertFalse(wf.contains("aiv-version"));

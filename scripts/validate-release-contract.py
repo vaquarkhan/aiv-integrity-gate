@@ -37,6 +37,26 @@ else:
             for match in digest_use.finditer(line):
                 if (match.group(1) or match.group(2)).lower() != pinned.group(2):
                     errors.append(f"{path.relative_to(ROOT).as_posix()}:{number} pins a different aiv-cli {pinned.group(1)} digest than docs/DEPLOYMENT.md")
+source_version = re.search(r"<version>([^<]+)</version>", pom).group(1)
+shipped = {}
+action_default = re.search(r"  aiv-version:\n    description:[^\n]*\n    required:[^\n]*\n    default: '([^']*)'", action)
+triage_pin = re.search(r'^\s+AIV_VERSION: "([^"]*)"', (ROOT / "presets" / "triage" / "aiv-triage-schedule.yml").read_text(encoding="utf-8"), re.M)
+docker_pin = re.search(r"^ARG AIV_VERSION=(\S+)", (ROOT / "Dockerfile").read_text(encoding="utf-8"), re.M)
+for label, match in (("action.yml aiv-version default", action_default),
+                     ("presets/triage/aiv-triage-schedule.yml AIV_VERSION", triage_pin),
+                     ("Dockerfile ARG AIV_VERSION", docker_pin)):
+    if not match:
+        errors.append(f"{label} is missing")
+    elif match.group(1).endswith("-SNAPSHOT"):
+        errors.append(f"{label} is {match.group(1)}, which is not published to Maven Central")
+    else:
+        shipped[label] = match.group(1)
+if len(set(shipped.values())) > 1:
+    errors.append("released version pins disagree: " + ", ".join(f"{k}={v}" for k, v in shipped.items()))
+if not source_version.endswith("-SNAPSHOT"):
+    for label, value in shipped.items():
+        if value != source_version:
+            errors.append(f"{label} is {value} but pom.xml is release {source_version}; run scripts/sync-action-version")
 quickstart_path = ROOT / "docs" / "GITHUB-QUICKSTART.md"
 if quickstart_path.is_file() and "cli-jar-sha256:" not in quickstart_path.read_text(encoding="utf-8"):
     errors.append("GitHub quickstart example no longer pins cli-jar-sha256")
@@ -67,5 +87,5 @@ if errors:
     print("\n".join(f"  {item}" for item in errors))
     sys.exit(1)
 
-version = re.search(r"<version>([^<]+)</version>", pom).group(1)
-print(f"Release contract validation OK: source version {version}; no publish attempted")
+released = next(iter(shipped.values()), "unknown")
+print(f"Release contract validation OK: source version {source_version}; Action, preset and image pin {released}; no publish attempted")
