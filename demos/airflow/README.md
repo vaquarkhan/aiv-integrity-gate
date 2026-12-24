@@ -85,12 +85,12 @@ git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
 mvn -pl aiv-cli -am package -DskipTests
 ```
-This writes the program to `aiv-cli/target/aiv-cli-3.0.4.jar`. On Windows the
+This writes the program to `aiv-cli/target/aiv-cli-<version>.jar`, where `<version>` is the `<version>` in the root `pom.xml`. On Windows the
 same build command works in PowerShell if `mvn` and `java` are on your PATH.
 
 > Tip: set an environment variable so you do not retype the path.
-> macOS/Linux: `export AIV_JAR="$PWD/aiv-cli/target/aiv-cli-3.0.4.jar"`
-> Windows PowerShell: `$env:AIV_JAR = "$PWD\aiv-cli\target\aiv-cli-3.0.4.jar"`
+> macOS/Linux: `export AIV_JAR="$PWD/aiv-cli/target/aiv-cli-<version>.jar"`
+> Windows PowerShell: `$env:AIV_JAR = "$PWD\aiv-cli\target\aiv-cli-<version>.jar"`
 
 ---
 
