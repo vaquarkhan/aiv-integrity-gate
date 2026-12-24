@@ -172,9 +172,9 @@ public final class Main {
             } else if ("--baseline".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
                 baselinePath = Paths.get(gateArgs[++i]);
             } else if ("--output-json".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
-                jsonOutputPath = Paths.get(gateArgs[++i]).toAbsolutePath();
+                jsonOutputPath = Paths.get(gateArgs[++i]);
             } else if ("--output-sarif".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
-                sarifOutputPath = Paths.get(gateArgs[++i]).toAbsolutePath();
+                sarifOutputPath = Paths.get(gateArgs[++i]);
             } else if ("--publish-github-checks".equals(gateArgs[i])) {
                 publishGithubChecks = true;
             } else if ("--publish-pr-comments".equals(gateArgs[i])) {
@@ -199,7 +199,7 @@ public final class Main {
                     reviewTierPrefix = gateArgs[++i];
                 }
             } else if ("--output-fix-brief".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
-                fixBriefPath = Paths.get(gateArgs[++i]).toAbsolutePath();
+                fixBriefPath = Paths.get(gateArgs[++i]);
             } else if ("--warnings-exit-code".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
                 try {
                     warningsExitCode = Integer.parseInt(gateArgs[++i].trim());
@@ -212,6 +212,11 @@ public final class Main {
                 return 2;
             }
         }
+        // Like --diff-json, --baseline and --audit-log, report outputs resolve against --workspace, not the shell's
+        // working directory, so a run from outside the repository writes into it.
+        jsonOutputPath = underWorkspace(workspace, jsonOutputPath);
+        sarifOutputPath = underWorkspace(workspace, sarifOutputPath);
+        fixBriefPath = underWorkspace(workspace, fixBriefPath);
         // Refs reach git as positional arguments (rev-parse, show); a leading '-' would be read as an option.
         if (baseRef.startsWith("-") || headRef.startsWith("-")) {
             log.error("Invalid git ref (must not start with '-'): --diff {} --head {}", baseRef, headRef);
@@ -427,6 +432,14 @@ public final class Main {
      * Rewrites workspace files (conflict markers / elision lines), then overlays fixed contents
      * into an in-memory diff so the subsequent gate run sees the cleaned sources.
      */
+    /** {@code path} unchanged when absolute or null, otherwise resolved against {@code workspace}. */
+    static Path underWorkspace(Path workspace, Path path) {
+        if (path == null) {
+            return null;
+        }
+        return path.isAbsolute() ? path.normalize() : workspace.resolve(path).toAbsolutePath().normalize();
+    }
+
     static DiffProvider applyMechanicalFix(Path workspace, String baseRef, String headRef, DiffProvider inner)
             throws IOException {
         Diff original = inner.getDiff(workspace, baseRef, headRef);
