@@ -1,3 +1,6 @@
 # Reviewed runtime dependency for the local JEV Bedrock adapter.
 # Update deliberately, test against the selected model, and review the resolved transitive dependencies.
+# Install from requirements.lock (every package pinned with hashes), not from this file.
+# After a change here, regenerate it: pip-compile --allow-unsafe --generate-hashes --no-emit-index-url \
+#   --output-file=requirements.lock --strip-extras requirements.txt
 boto3==1.43.126
