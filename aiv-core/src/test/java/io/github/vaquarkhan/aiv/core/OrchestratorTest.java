@@ -85,6 +85,34 @@ class OrchestratorTest {
     }
 
     @Test
+    void truncatedFileIsNotCheckedButDoesNotBlockCi() {
+        var truncated = new ChangedFile("package-lock.json", ChangedFile.ChangeType.MODIFIED, "",
+                null, null, null, null, null, ChangedFile.ObjectType.BLOB,
+                ChangedFile.SourceCompleteness.TRUNCATED, ChangedFile.Provenance.TRUSTED_GIT_ADAPTER);
+        var diffProvider = (DiffProvider) (workspace, baseRef, headRef) ->
+                new Diff(baseRef, headRef, List.of(truncated), "", 0, 0, null, false, List.of(), Map.of());
+        var configProvider = (ConfigProvider) workspace -> new AIVConfig(allGatesDisabled(), Map.of());
+        var results = new ArrayList<AIVResult>();
+        int exit = new Orchestrator(diffProvider, configProvider, results::add)
+                .run(Paths.get("."), "main", "HEAD");
+        assertEquals(0, exit);
+        AIVResult result = results.get(0);
+        List<NotChecked.Item> notChecked = NotChecked.of(result);
+        assertEquals(1, notChecked.size());
+        assertEquals("package-lock.json", notChecked.get(0).file());
+        assertEquals("source-completeness", notChecked.get(0).gateId());
+        assertFalse(NotChecked.fullyChecked(result));
+    }
+
+    @Test
+    void completeFilesAddNoSourceCompletenessResult() {
+        var complete = new ChangedFile("src/A.java", ChangedFile.ChangeType.MODIFIED, "class A {}");
+        var results = new ArrayList<GateResult>();
+        Orchestrator.addSourceCompletenessResult(List.of(complete), results);
+        assertTrue(results.isEmpty());
+    }
+
+    @Test
     void doctorRunWithTrustedAuthorsAndSkipAllowlistEmitsPolicyHints() {
         var diffProvider = new DiffProvider() {
             @Override

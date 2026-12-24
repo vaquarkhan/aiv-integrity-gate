@@ -463,7 +463,10 @@ public final class GitDiffProvider implements DiffProvider {
             }
             String content = cap.stdout();
             if (content.length() > MAX_FILE_SIZE_BYTES) {
-                throw new IllegalStateException("File exceeds " + MAX_FILE_SIZE_BYTES + " bytes: " + relativePath);
+                // Lock files and generated files routinely exceed the limit. Keep the file in the change with
+                // empty content and mark it truncated, so the run reports it as not checked instead of exiting 3.
+                warnings.add("File over " + MAX_FILE_SIZE_BYTES + " bytes, content not scanned: " + relativePath);
+                return "";
             }
             if (looksBinary(content.getBytes(StandardCharsets.UTF_8))) {
                 warnings.add("Binary file content not scanned: " + relativePath);

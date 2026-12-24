@@ -144,6 +144,7 @@ public final class Orchestrator {
             }
         }
 
+        addSourceCompletenessResult(filtered, results);
         List<String> notices = new ArrayList<>(filteredDiff.getWarnings());
         List<String> cfgChanges = changedAivConfigPaths(diff);
         if (!cfgChanges.isEmpty()) {
@@ -171,6 +172,25 @@ public final class Orchestrator {
             return 0;
         }
         return overallPassed ? 0 : 1;
+    }
+
+    /**
+     * Files whose content the adapter could not read (over the size limit, or binary) are changed files no gate
+     * examined. Report each one as an unverified finding so that it appears under "not checked" and a pass is
+     * never read as "every file was checked". Advisory: it does not block CI on its own.
+     */
+    static void addSourceCompletenessResult(List<ChangedFile> files, List<GateResult> results) {
+        List<Finding> unread = new ArrayList<>();
+        for (ChangedFile f : files) {
+            if (f.getSourceCompleteness() == ChangedFile.SourceCompleteness.TRUNCATED) {
+                unread.add(Finding.atLine("source-completeness.unverified", f.getPath(), 1,
+                        "content not scanned (over the size limit or binary)"));
+            }
+        }
+        if (!unread.isEmpty()) {
+            results.add(GateResult.advisory("source-completeness",
+                    unread.size() + " changed file(s) not scanned", unread));
+        }
     }
 
     static GateResult applySeverity(GateResult raw, String gateId, AIVConfig config) {

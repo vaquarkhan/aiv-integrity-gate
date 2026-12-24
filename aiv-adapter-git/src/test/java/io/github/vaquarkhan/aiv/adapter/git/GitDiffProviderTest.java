@@ -376,8 +376,9 @@ class GitDiffProviderTest {
         Files.delete(repo.resolve("huge.txt"));
 
         warn.clear();
-        assertThrows(IllegalStateException.class, () ->
-                new GitDiffProvider().readFileContent(repo.toAbsolutePath(), "huge.txt", "HEAD", warn));
+        String read = new GitDiffProvider().readFileContent(repo.toAbsolutePath(), "huge.txt", "HEAD", warn);
+        assertEquals("", read);
+        assertTrue(warn.stream().anyMatch(w -> w.contains("huge.txt") && w.contains("content not scanned")));
     }
 
     @Test
