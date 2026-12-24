@@ -32,7 +32,7 @@
   "repositories": [
     {
       "repo": "nodejs/node",
-      "ecosystem": "js_ts",
+      "ecosystem": "js-ts",
       "pr_count": 750,
       "merged": 500,
       "closed_unmerged": 250,
@@ -40,7 +40,7 @@
     },
     {
       "repo": "vercel/next.js",
-      "ecosystem": "js_ts",
+      "ecosystem": "js-ts",
       "pr_count": 750,
       "merged": 500,
       "closed_unmerged": 250,
@@ -48,7 +48,7 @@
     },
     {
       "repo": "microsoft/vscode",
-      "ecosystem": "js_ts",
+      "ecosystem": "js-ts",
       "pr_count": 750,
       "merged": 500,
       "closed_unmerged": 250,

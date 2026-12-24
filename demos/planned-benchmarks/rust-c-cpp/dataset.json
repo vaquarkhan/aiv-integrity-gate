@@ -32,7 +32,7 @@
   "repositories": [
     {
       "repo": "rust-lang/rust",
-      "ecosystem": "rust_c_cpp",
+      "ecosystem": "rust-c-cpp",
       "pr_count": 750,
       "merged": 500,
       "closed_unmerged": 250,
@@ -40,7 +40,7 @@
     },
     {
       "repo": "curl/curl",
-      "ecosystem": "rust_c_cpp",
+      "ecosystem": "rust-c-cpp",
       "pr_count": 500,
       "merged": 350,
       "closed_unmerged": 150,
@@ -48,7 +48,7 @@
     },
     {
       "repo": "godotengine/godot",
-      "ecosystem": "rust_c_cpp",
+      "ecosystem": "rust-c-cpp",
       "pr_count": 500,
       "merged": 350,
       "closed_unmerged": 150,
