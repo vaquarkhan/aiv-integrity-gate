@@ -6,51 +6,10 @@ on:
     branches: [main]
 
 jobs:
-  python-suites:
-    name: Python suites
-    runs-on: ubuntu-latest
+  checks:
+    uses: ./.github/workflows/checks.yml
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Run Python test suites (scripts and integrations)
-        shell: bash
-        run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -q pytest==9.0.2 -r integrations/jev-bedrock-adapter/requirements.txt
-          # The integration that needs an external checkout skips itself unless its root variable is set.
-          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider scripts/test_ai_review_appendix.py scripts/test_e2e_cli_regression.py integrations \
-            --deselect scripts/test_ai_review_appendix.py::test_committed_appendix_is_current
-          python3 scripts/validate-docs.py
-
-      - name: AI review source appendix freshness (advisory)
-        shell: bash
-        run: |
-          python3 scripts/generate-ai-review-source-appendix.py --check \
-            || echo "::warning::docs/AI-integration/AI-REVIEW-INTEGRATION-SOURCE.md is out of date; run python scripts/generate-ai-review-source-appendix.py"
-
-  cli-e2e:
-    name: CLI e2e regression
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: maven
-
-      - name: Package shaded AIV CLI JAR
-        shell: bash
-        run: mvn -B -ntp package -pl aiv-cli -am -DskipTests
-
-      - name: Run E2E CLI regression fixtures
-        shell: bash
-        run: python3 scripts/e2e-cli-regression.py
 
   aiv:
     runs-on: ubuntu-latest
@@ -83,11 +42,6 @@ jobs:
           VERSION="${VERSION//$'\n'/}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Built aiv-cli version: $VERSION"
-
-      - name: Validate local release contract
-        run: |
-          python scripts/validate-release-contract.py
-          python scripts/validate-presets.py
 
       - name: Run AIV
         id: aiv

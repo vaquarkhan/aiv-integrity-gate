@@ -57,6 +57,15 @@ if not source_version.endswith("-SNAPSHOT"):
     for label, value in shipped.items():
         if value != source_version:
             errors.append(f"{label} is {value} but pom.xml is release {source_version}; run scripts/sync-action-version")
+shared_checks = ROOT / ".github" / "workflows" / "checks.yml"
+if not shared_checks.is_file():
+    errors.append(".github/workflows/checks.yml (the maintained checks) is missing")
+for name, job in (("aiv.yml", None), ("release-github.yml", "release"), ("publish-maven-central.yml", "publish")):
+    workflow = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+    if "uses: ./.github/workflows/checks.yml" not in workflow:
+        errors.append(f".github/workflows/{name} does not run the maintained checks in checks.yml")
+    elif job and not re.search(rf"\n  {job}:\n    needs: checks\n", workflow):
+        errors.append(f".github/workflows/{name} job {job} can publish without waiting for checks.yml")
 quickstart_path = ROOT / "docs" / "GITHUB-QUICKSTART.md"
 if quickstart_path.is_file() and "cli-jar-sha256:" not in quickstart_path.read_text(encoding="utf-8"):
     errors.append("GitHub quickstart example no longer pins cli-jar-sha256")

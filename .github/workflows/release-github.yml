@@ -18,7 +18,16 @@ permissions:
   packages: write
 
 jobs:
+  # The same maintained checks as branch CI, run again on the tagged commit before anything is published.
+  checks:
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ github.ref }}
+    permissions:
+      contents: read
+
   release:
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

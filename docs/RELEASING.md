@@ -45,7 +45,7 @@ python scripts/validate-release-contract.py
 java -jar aiv-cli/target/aiv-cli-X.Y.Z.jar --workspace . --diff origin/main --require-trusted-config
 ```
 
-`clean verify` enforces 100% line coverage. The capability output must contain `trusted-policy`. Open the release pull request and merge it only when the `aiv` and `Python suites` checks pass.
+`clean verify` enforces 100% line coverage. The capability output must contain `trusted-policy`. Open the release pull request and merge it only when every check passes: `aiv` and the shared checks from [`checks.yml`](../.github/workflows/checks.yml) (`Python suites`, `CLI e2e regression`, `Release contract and presets`).
 
 ## 3. Tag
 
@@ -57,7 +57,7 @@ git tag -a vX.Y.Z -m "Release X.Y.Z" origin/main
 git push origin vX.Y.Z
 ```
 
-The tag push runs "Release (GitHub)". It stops if the tag does not match the committed `pom.xml` version.
+The tag push runs "Release (GitHub)". It stops if the tag does not match the committed `pom.xml` version. Before it builds or publishes anything, it runs [`checks.yml`](../.github/workflows/checks.yml) on the tagged commit: the Python suites, `validate-docs.py`, the CLI E2E regression, `validate-release-contract.py` and `validate-presets.py`. The release job then runs `mvn clean verify`. "Publish to Maven Central" runs the same `checks.yml` on the tag before `mvn clean deploy`, which runs the tests and coverage check again.
 
 ## 4. GitHub release and GHCR image
 
