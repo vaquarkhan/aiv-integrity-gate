@@ -937,7 +937,7 @@ public final class AssertChangedFilesGate implements QualityGate {
 
 ### `aiv-plugin-review-routing/pom.xml`
 
-Component C: new module. 26 lines, sha256 `34f3001c2f7df512`.
+Component C: new module. 26 lines, sha256 `e7000d3219da41c3`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -948,7 +948,7 @@ Component C: new module. 26 lines, sha256 `34f3001c2f7df512`.
     <parent>
         <groupId>io.github.vaquarkhan</groupId>
         <artifactId>aiv-gate</artifactId>
-        <version>3.0.4</version>
+        <version>3.0.5-SNAPSHOT</version>
     </parent>
     <artifactId>aiv-plugin-review-routing</artifactId>
     <packaging>jar</packaging>
@@ -3790,7 +3790,7 @@ jobs:
 
 ### `aiv-plugin-change-policy/pom.xml`
 
-Component J: new module: change policy engine. 30 lines, sha256 `8b9f513e2e8019a0`.
+Component J: new module: change policy engine. 30 lines, sha256 `6e000ecb0812ac03`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -3801,7 +3801,7 @@ Component J: new module: change policy engine. 30 lines, sha256 `8b9f513e2e8019a
     <parent>
         <groupId>io.github.vaquarkhan</groupId>
         <artifactId>aiv-gate</artifactId>
-        <version>3.0.4</version>
+        <version>3.0.5-SNAPSHOT</version>
     </parent>
     <artifactId>aiv-plugin-change-policy</artifactId>
     <packaging>jar</packaging>
@@ -9311,7 +9311,7 @@ public final class TriageCommand {
 
 ### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/TriageCommandTest.java`
 
-Component K: triage replay action, safety, schema and reproducibility tests. 505 lines, sha256 `474e808fe467ee95`.
+Component K: triage replay action, safety, schema and reproducibility tests. 508 lines, sha256 `510681bdca9c1bc9`.
 
 ```java
 /*
@@ -9487,8 +9487,11 @@ class TriageCommandTest {
         Map<String, Object> wf = (Map<String, Object>) new org.yaml.snakeyaml.Yaml(
                 new org.yaml.snakeyaml.constructor.SafeConstructor(new org.yaml.snakeyaml.LoaderOptions()))
                 .load(Files.readString(preset, StandardCharsets.UTF_8));
-        assertEquals(Main.cliVersion(), ((Map<String, Object>) wf.get("env")).get("AIV_VERSION"),
-                "run scripts/sync-action-version after a version bump");
+        String presetVersion = (String) ((Map<String, Object>) wf.get("env")).get("AIV_VERSION");
+        assertFalse(presetVersion.endsWith("-SNAPSHOT"), "the preset downloads from Maven Central");
+        if (!Main.cliVersion().endsWith("-SNAPSHOT")) {
+            assertEquals(Main.cliVersion(), presetVersion, "run scripts/sync-action-version after a version bump");
+        }
         assertEquals(Map.of("contents", "read", "pull-requests", "write"), wf.get("permissions"));
         List<Map<String, Object>> steps = (List<Map<String, Object>>)
                 ((Map<String, Object>) ((Map<String, Object>) wf.get("jobs")).get("triage")).get("steps");
@@ -10128,7 +10131,7 @@ starting threshold is 95% precision for draft/close automation and 99% for any i
 
 ### `docs/TRIAGE-REPLAY.md`
 
-Component K: triage replay guide. 146 lines, sha256 `79352f0ef73b7c5a`.
+Component K: triage replay guide. 146 lines, sha256 `9cdbb8ad29e20d0d`.
 
 ````markdown
 # Triage replay
@@ -10155,7 +10158,7 @@ mvn -q -pl aiv-cli -am package
 Replay the included demonstration snapshot using the starter policy:
 
 ```bash
-java -jar aiv-cli/target/aiv-cli-3.0.4.jar triage replay \
+java -jar aiv-cli/target/aiv-cli-<version>.jar triage replay \
   --input demos/triage/airflow-like-snapshot.json \
   --policy presets/triage/oss-maintainer.yaml \
   --output-json triage-result.json \
@@ -10428,7 +10431,7 @@ raise SystemExit(1 if bad else 0)
 
 ### `docs/pipeline-aiv-copilot.md`
 
-Component all: user guide. 63 lines, sha256 `571d4a313c25bae4`.
+Component all: user guide. 63 lines, sha256 `30e75258df5f240e`.
 
 ````markdown
 # Deterministic AIV gate followed by advisory model review
@@ -10447,7 +10450,7 @@ Pull request
        -> hard findings can fail the check
        -> advisory findings stay on the receipt
        -> optional labels: aiv:findings and aiv:review-<tier>
-       -> text report, job summary and PR comment (this repository's aiv.yml);
+       -> text report, job summary and findings comment (this repository's aiv.yml);
           JSON, SARIF and audit outputs when the command adds them
   -> success event
        -> Copilot or another model review (advisory)
@@ -10465,7 +10468,7 @@ Pull request
 
 ## AIV command with machine-readable outputs
 
-This repository's own `aiv.yml` writes a text report, the job summary and a PR comment. To keep JSON and SARIF evidence for the model review or code scanning, run:
+This repository's own `aiv.yml` writes a text report, the job summary and the deterministic-findings comment. To keep JSON and SARIF evidence for the model review or code scanning, run:
 
 ```bash
 java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
@@ -10474,7 +10477,7 @@ java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
 
 ## Repository workflows
 
-- `.github/workflows/aiv.yml`: builds source, runs the strict gate, uploads `aiv-report.txt`, writes the job summary and PR comment, and fails closed. It does not write JSON, SARIF or an audit log.
+- `.github/workflows/aiv.yml`: builds source, runs the strict gate, uploads `aiv-report.txt`, writes the job summary, and fails closed. On same-repository pull requests it passes `--comment-deterministic-findings`, so the CLI keeps one marker comment with the failed findings, updates it on each push and deletes it when no findings remain. Fork pull requests get a read-only token and no comment. It does not write JSON, SARIF or an audit log.
 - `.github/workflows/copilot-review.yml`: listens for successful AIV workflow completion and requests advisory Copilot review. Default `AIV_COPILOT_MODE` is `label`. `ai-review-requested` starts the review. Removing the label stops later re-reviews. `AIV_COPILOT_MODE=auto` reviews every pull request that passes AIV. A live request needs a licensed repository token. The AIV verdict does not depend on that call.
 
 All third-party Actions are pinned to immutable commit SHAs. The model-review workflow catches permission/configuration failures as advisory warnings rather than merge blockers.
@@ -11102,7 +11105,7 @@ def test_appendix_has_no_em_or_en_dashes_outside_embedded_sources():
 
 ## Part 2: changed regions in existing files
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 93 to 98
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 94 to 99
 
 Component A: pass excluded files to gates (inserted right after `filteredDiff` is built).
 
@@ -11115,7 +11118,7 @@ Component A: pass excluded files to gates (inserted right after `filteredDiff` i
                 Map.of(AIVContext.EXCLUDED_CHANGED_FILES, excluded));
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 318 to 321
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 325 to 328
 
 Component C: review-routing and change-policy are default-off.
 
@@ -11126,7 +11129,7 @@ Component C: review-routing and change-policy are default-off.
                     "review-effort", "change-category");
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 194 to 196
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 201 to 203
 
 Component J: rule actions honour gate-rated advisory rules inside a blocking result.
 
@@ -11246,7 +11249,7 @@ Component J: CLI depends on the change-policy gate.
         </dependency>
 ```
 
-### `action.yml` lines 206 to 211
+### `action.yml` lines 213 to 218
 
 Component J: PR metadata for the change-policy gate.
 
@@ -11259,7 +11262,7 @@ Component J: PR metadata for the change-policy gate.
         AIV_PR_DRAFT: ${{ github.event.pull_request.draft }}
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 69 to 70
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 73 to 74
 
 Component K: dispatch the side-effect-free triage command before normal gate parsing.
 
@@ -11402,7 +11405,7 @@ Component D, E: import.
 import io.github.vaquarkhan.aiv.adapter.github.GithubReviewTierLabelPublisher;
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 135 to 137
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 142 to 144
 
 Component D, E: new option variables.
 
@@ -11412,7 +11415,7 @@ Component D, E: new option variables.
         Path fixBriefPath = null;
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 186 to 192
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 196 to 202
 
 Component D, E: argument parsing (inserted before the --warnings-exit-code branch).
 
@@ -11423,10 +11426,10 @@ Component D, E: argument parsing (inserted before the --warnings-exit-code branc
                     reviewTierPrefix = gateArgs[++i];
                 }
             } else if ("--output-fix-brief".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
-                fixBriefPath = Paths.get(gateArgs[++i]).toAbsolutePath();
+                fixBriefPath = Paths.get(gateArgs[++i]);
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 332 to 344
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 362 to 376
 
 Component D, E: publication (after the SARIF writer, around the existing GitHub checks call).
 
@@ -11441,12 +11444,14 @@ Component D, E: publication (after the SARIF writer, around the existing GitHub 
                     if (publishGithubChecks) {
                         GithubChecksPublisher.publish(last, cliVersion(), GITHUB_ENV);
                     }
-                    if (labelReviewTier || "true".equalsIgnoreCase(blankToEmpty(GITHUB_ENV.apply("AIV_LABEL_REVIEW_TIER")))) {
+                    // A skipped run has no review-routing result to label from.
+                    if (!skipped && (labelReviewTier
+                            || "true".equalsIgnoreCase(blankToEmpty(GITHUB_ENV.apply("AIV_LABEL_REVIEW_TIER"))))) {
                         GithubReviewTierLabelPublisher.publish(last, reviewTierPrefix, GITHUB_ENV);
                     }
 ```
 
-### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 720 to 752
+### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 860 to 892
 
 Component D, E: CLI tests for both flags.
 
@@ -11486,7 +11491,7 @@ Component D, E: CLI tests for both flags.
 
 ```
 
-### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 408 to 476
+### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 410 to 584
 
 Component D: CLI end-to-end tier label test against a fake GitHub API.
 
@@ -11560,6 +11565,112 @@ Component D: CLI end-to-end tier label test against a fake GitHub API.
         }
     }
 
+    private static final io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel.Decision SKIP =
+            new io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel.Decision(true, true, "maintainer-label",
+                    "aiv:skip", 5, "abc123", "alice", "maintain", "pull_request", "labeled");
+
+    /** A change with a syntax error, so an evaluated run would block. */
+    private static Path brokenChange(Path dir) throws IOException {
+        Path json = dir.resolve("proposed.json");
+        Files.writeString(json, """
+                {"files":[{"path":"src/main/java/Bad.java","changeType":"ADDED","content":"class Bad {\\n"}]}
+                """, StandardCharsets.UTF_8);
+        return json;
+    }
+
+    @Test
+    void verifiedSkipLabelWritesReceiptsPublishesNeutralCheckAndClearsLabels(@TempDir Path dir) throws Exception {
+        Path json = brokenChange(dir);
+        List<String> calls = new java.util.concurrent.CopyOnWriteArrayList<>();
+        List<String> bodies = new java.util.concurrent.CopyOnWriteArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            bodies.add(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            String key = ex.getRequestMethod() + " " + ex.getRequestURI().getPath();
+            calls.add(key);
+            int code = key.startsWith("DELETE") ? 204 : key.startsWith("GET") ? 200 : 201;
+            ex.sendResponseHeaders(code, -1);
+            ex.close();
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+            Map<String, String> env = Map.of("GITHUB_TOKEN", "t", "GITHUB_REPOSITORY", "o/r", "GITHUB_SHA", "abc123",
+                    "AIV_GITHUB_PR_NUMBER", "5", "AIV_GITHUB_API_BASE", base,
+                    "AIV_GITHUB_CHECKS_URL", base + "/repos/o/r/check-runs");
+            Main.GITHUB_ENV = env::get;
+            Main.SKIP_DECIDER = label -> {
+                assertEquals("aiv:skip", label);
+                return SKIP;
+            };
+            Path report = dir.resolve("aiv-report.json");
+            Path sarif = dir.resolve("aiv.sarif");
+            Path audit = dir.resolve("audit.jsonl");
+            assertEquals(0, Main.run(new String[]{"--workspace", dir.toString(), "--diff-json", json.toString(),
+                    "--quiet", "--skip-label", "aiv:skip", "--output-json", report.toString(),
+                    "--output-sarif", sarif.toString(), "--audit-log", audit.toString(), "--publish-github-checks",
+                    "--label-pr-on-advisory", "--label-review-tier"}));
+
+            String r = Files.readString(report, StandardCharsets.UTF_8);
+            assertTrue(r.contains("\"skipped\": true"), r);
+            assertTrue(r.contains("\"passed\": false"), r);
+            assertTrue(r.contains("\"fully_checked\": false"), r);
+            assertTrue(r.contains("\"verdict\":\"skipped\""), r);
+            assertTrue(r.contains("\"actor\":\"alice\""), r);
+            assertTrue(r.contains("\"gates\": []"), r);
+            assertTrue(Files.readString(sarif, StandardCharsets.UTF_8).contains("\"skipped\": true"));
+            String[] line = Files.readString(audit, StandardCharsets.UTF_8).trim().split("\\s+");
+            String record = new String(java.util.Base64.getDecoder().decode(line[2]), StandardCharsets.UTF_8);
+            assertTrue(record.contains("\"skip\":{\"verdict\":\"skipped\",\"reason\":\"maintainer-label\""), record);
+            assertTrue(record.contains("\"actor\":\"alice\",\"actor_role\":\"maintain\""), record);
+            assertTrue(calls.contains("POST /repos/o/r/check-runs"), calls.toString());
+            assertTrue(bodies.stream().anyMatch(b -> b.contains("\"conclusion\":\"neutral\"")), bodies.toString());
+            assertTrue(calls.contains("DELETE /repos/o/r/issues/5/labels/aiv:advisory"), calls.toString());
+            assertTrue(calls.stream().noneMatch(c -> c.contains("review")), calls.toString());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void refusedSkipLabelRunsGatesAndRecordsTheRefusal(@TempDir Path dir) throws Exception {
+        Path json = brokenChange(dir);
+        Main.GITHUB_ENV = k -> null;
+        Main.SKIP_DECIDER = label -> new io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel.Decision(false, true,
+                "@eve has role 'read'; triage, write, maintain or admin is required", label, 5, "abc123", "eve", "read",
+                "pull_request", "labeled");
+        Path report = dir.resolve("aiv-report.json");
+        assertEquals(1, Main.run(new String[]{"--workspace", dir.toString(), "--diff-json", json.toString(), "--quiet",
+                "--skip-label", "aiv:skip", "--output-json", report.toString()}));
+        String r = Files.readString(report, StandardCharsets.UTF_8);
+        assertTrue(r.contains("\"skipped\": false"), r);
+        assertTrue(r.contains("[SKIP-LABEL-REFUSED] label 'aiv:skip' is on the pull request but did not skip AIV"), r);
+        assertTrue(r.contains("\"id\": \"syntax\""), r);
+    }
+
+    @Test
+    void doctorModeNeverConsultsTheSkipLabel(@TempDir Path dir) throws Exception {
+        Path json = brokenChange(dir);
+        Main.GITHUB_ENV = k -> null;
+        Main.SKIP_DECIDER = label -> {
+            throw new AssertionError("doctor must not skip");
+        };
+        assertEquals(0, Main.run(new String[]{"doctor", "--workspace", dir.toString(), "--diff-json", json.toString(),
+                "--quiet", "--skip-label", "aiv:skip"}));
+    }
+
+    @Test
+    void defaultSkipDeciderOutsideAPullRequestRunsTheGates(@TempDir Path dir) throws Exception {
+        Path json = brokenChange(dir);
+        Main.GITHUB_ENV = k -> "GITHUB_EVENT_NAME".equals(k) ? "push" : null;
+        Path report = dir.resolve("aiv-report.json");
+        assertEquals(1, Main.run(new String[]{"--workspace", dir.toString(), "--diff-json", json.toString(), "--quiet",
+                "--skip-label", "aiv:skip", "--output-json", report.toString()}));
+        String r = Files.readString(report, StandardCharsets.UTF_8);
+        assertTrue(r.contains("\"skipped\": false"), r);
+        assertFalse(r.contains("SKIP-LABEL"), r);
+    }
+
 ```
 
 ### `action.yml` lines 96 to 103
@@ -11577,7 +11688,7 @@ Component D, E: new inputs.
     default: ''
 ```
 
-### `action.yml` lines 268 to 270
+### `action.yml` lines 276 to 278
 
 Component D, E: new run-step flags.
 
@@ -11587,7 +11698,7 @@ Component D, E: new run-step flags.
         fi
 ```
 
-### `action.yml` lines 271 to 275
+### `action.yml` lines 279 to 283
 
 Component D, E: fix brief flag.
 
