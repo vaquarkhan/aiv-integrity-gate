@@ -130,6 +130,39 @@ To see what AIV would report before anyone depends on it, add `pull-requests: wr
 
 Shadow mode posts one findings comment, labels advisory PRs, and keeps the step green even when a gate would block. Exit code 2 (bad config or arguments) still fails, so a broken setup is visible. Switch to `mode: gate` (the default) and make the check required once the findings match what your reviewers would ask for.
 
+## Skip label (off by default)
+
+A maintainer can let one pull request merge without AIV evaluating it by applying a label you name. The feature is disabled unless you set the input:
+
+```yaml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+...
+          skip-label: "aiv:skip"
+          publish-github-checks: "true"
+```
+
+The `labeled` and `unlabeled` types make AIV run again when the label is added or removed. Without them, adding the label has no effect until the next push, and removing it does not bring the evaluation back.
+
+AIV skips only when all of these hold; otherwise it runs every gate as usual and adds a `[SKIP-LABEL-REFUSED]` notice that says why:
+
+- the event is `pull_request` or `pull_request_target` and the event payload names the pull request and its head commit;
+- the pull request carries a label whose name equals `skip-label` exactly (case-sensitive; `aiv:Skip` does not match `aiv:skip`);
+- the account that applied the label (from the `labeled` event, or from the issue events API on later pushes) has the `triage`, `write`, `maintain` or `admin` role on the repository, read through the GitHub API with `GITHUB_TOKEN`.
+
+A pull request author without one of those roles cannot skip AIV by labelling their own change. A malformed event file, an API error or an unknown role refuses the skip.
+
+A skip leaves a receipt instead of a silent pass:
+
+- the JSON report has `"skipped": true`, `passed: false`, `fully_checked: false` and a `skip` object with `verdict` (`skipped`), `reason` (`maintainer-label`), `label`, `pull_request`, `head_sha`, `actor`, `actor_role`, `event`, `event_action` and `timestamp`. SARIF carries the same object under `runs[].properties.skip`;
+- when you run the CLI with `--audit-log <file>` (`java -jar aiv-cli.jar --workspace . --skip-label aiv:skip --audit-log .aiv/audit.log`), the receipt is appended to the hash chain;
+- with `publish-github-checks: "true"` the AIV check run concludes `neutral` with the title "AIV skipped by a maintainer label; this change was not evaluated";
+- AIV removes the findings labels and comment that your enabled label and comment inputs manage, so earlier findings do not stay on a change that was not evaluated;
+- the Action output `skipped` is `true` and the job summary names the label, the account and its role.
+
+The step exits 0 on a skip, so a required AIV job check passes, and GitHub also counts a `neutral` check run as passing. Treat the label as a merge override: limit the `triage` and higher roles to people you trust with it, and review receipts in the JSON report or audit log.
+
 The legacy `label-ai-slop`, `ai-slop-label`, and `comment-ai-slop` inputs remain supported for v1 compatibility. New policies should use deterministic-findings names and labels.
 
 ## Enable JEV separately

@@ -12,6 +12,7 @@ import io.github.vaquarkhan.aiv.adapter.github.GithubPrDeterministicFindingsPubl
 import io.github.vaquarkhan.aiv.adapter.github.GithubPrLabelPublisher;
 import io.github.vaquarkhan.aiv.adapter.github.GithubPrReviewCommentsPublisher;
 import io.github.vaquarkhan.aiv.adapter.github.GithubReviewTierLabelPublisher;
+import io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel;
 import io.github.vaquarkhan.aiv.adapter.github.StdoutReportPublisher;
 import io.github.vaquarkhan.aiv.cli.config.DocChecksConfigProvider;
 import io.github.vaquarkhan.aiv.cli.config.GitRefConfigProvider;
@@ -52,6 +53,9 @@ public final class Main {
 
     /** Overridable for tests; production uses {@link System#getenv(String)}. */
     static Function<String, String> GITHUB_ENV = System::getenv;
+
+    /** Overridable for tests; production verifies the label against the event payload and the GitHub API. */
+    static Function<String, GithubSkipLabel.Decision> SKIP_DECIDER = label -> GithubSkipLabel.evaluate(label, GITHUB_ENV);
 
     public static void main(String[] args) {
         EXIT.accept(run(args));
@@ -138,10 +142,13 @@ public final class Main {
         boolean labelReviewTier = false;
         String reviewTierPrefix = null;
         Path fixBriefPath = null;
+        String skipLabel = null;
 
         for (int i = 0; i < gateArgs.length; i++) {
             if ("--quiet".equals(gateArgs[i])) {
                 quiet = true;
+            } else if ("--skip-label".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
+                skipLabel = gateArgs[++i];
             } else if ("--audit-log".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
                 auditLogArg = gateArgs[++i];
             } else if ("--config-from-workspace".equals(gateArgs[i])) {
@@ -286,14 +293,27 @@ public final class Main {
             AIVConfig finalResolvedConfig = resolvedConfig;
             configProvider = ignored -> finalResolvedConfig;
             var recording = new RecordingReportPublisher(new StdoutReportPublisher(quiet));
+            // Decided after the trusted policy checks above, so a skipped run is still bound to the base policy.
+            GithubSkipLabel.Decision skip = skipLabel == null || doctor ? null : SKIP_DECIDER.apply(skipLabel);
+            boolean skipped = skip != null && skip.skip();
             int coreExit;
             try {
-                coreExit = new Orchestrator(diffProvider, configProvider, recording, policySnapshot)
+                coreExit = skipped ? 0 : new Orchestrator(diffProvider, configProvider, recording, policySnapshot)
                         .run(workspace, baseRef, headRef, doctor);
             } finally {
                 VerifyCommand.deletePolicySnapshot(policySnapshot);
             }
-            AIVResult last = recording.getLastResult();
+            AIVResult last = skipped ? new AIVResult(false, List.of(), List.of(skip.describe()))
+                    : recording.getLastResult();
+            if (skip != null && last != null && (skipped || skip.labelPresent())) {
+                if (!skipped) {
+                    List<String> notices = new ArrayList<>(last.getNotices());
+                    notices.add(skip.describe());
+                    last = new AIVResult(last.isPassed(), last.getGateResults(), notices);
+                }
+                log.warn(skip.describe());
+            }
+            Map<String, Object> skipReceipt = skipped ? skip.receipt(EvidenceCommands.CLOCK.instant().toString()) : null;
             if (last != null && trustedConfigProvider != null && trustedConfigProvider.usedFallback()) {
                 List<String> notices = new ArrayList<>(last.getNotices());
                 notices.add("[POLICY-FALLBACK] trusted policy unavailable at " + baseRef + "; workspace policy used");
@@ -313,7 +333,7 @@ public final class Main {
                         logPath = logPath.isAbsolute() ? logPath : workspace.resolve(logPath).normalize();
                         String source = configFromWorkspace || diffJsonPath != null ? "workspace" : "base-ref";
                         last = EvidenceCommands.record(logPath, last, workspace, baseRef, headRef, coreExit, doctor,
-                                cliVersion(), source, pinnedPolicyCommit);
+                                cliVersion(), source, pinnedPolicyCommit, skipReceipt);
                         if (!quiet) {
                             System.out.println(last.getNotices().get(last.getNotices().size() - 1));
                         }
@@ -323,14 +343,14 @@ public final class Main {
                         if (parent != null) {
                             Files.createDirectories(parent);
                         }
-                        JsonReportWriter.write(last, jsonOutputPath, cliVersion());
+                        JsonReportWriter.write(last, jsonOutputPath, cliVersion(), skipReceipt);
                     }
                     if (sarifOutputPath != null) {
                         Path parent = sarifOutputPath.getParent();
                         if (parent != null) {
                             Files.createDirectories(parent);
                         }
-                        SarifReportWriter.write(last, sarifOutputPath, cliVersion());
+                        SarifReportWriter.write(last, sarifOutputPath, cliVersion(), skipReceipt);
                     }
                     if (fixBriefPath != null) {
                         Path parent = fixBriefPath.getParent();
@@ -342,7 +362,9 @@ public final class Main {
                     if (publishGithubChecks) {
                         GithubChecksPublisher.publish(last, cliVersion(), GITHUB_ENV);
                     }
-                    if (labelReviewTier || "true".equalsIgnoreCase(blankToEmpty(GITHUB_ENV.apply("AIV_LABEL_REVIEW_TIER")))) {
+                    // A skipped run has no review-routing result to label from.
+                    if (!skipped && (labelReviewTier
+                            || "true".equalsIgnoreCase(blankToEmpty(GITHUB_ENV.apply("AIV_LABEL_REVIEW_TIER"))))) {
                         GithubReviewTierLabelPublisher.publish(last, reviewTierPrefix, GITHUB_ENV);
                     }
                     if (publishPrComments) {

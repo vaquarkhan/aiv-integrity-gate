@@ -66,6 +66,7 @@ class MainTest {
     @AfterEach
     void restoreGithubEnv() {
         Main.GITHUB_ENV = System::getenv;
+        Main.SKIP_DECIDER = label -> io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel.evaluate(label, Main.GITHUB_ENV);
         System.clearProperty(GithubChecksPublisher.CHECKS_URL_PROPERTY);
         System.clearProperty(io.github.vaquarkhan.aiv.adapter.github.GithubPrLabelPublisher.LABELS_API_BASE_PROPERTY);
     }
@@ -472,6 +473,112 @@ class MainTest {
             Main.GITHUB_ENV = prev;
             server.stop(0);
         }
+    }
+
+    private static final io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel.Decision SKIP =
+            new io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel.Decision(true, true, "maintainer-label",
+                    "aiv:skip", 5, "abc123", "alice", "maintain", "pull_request", "labeled");
+
+    /** A change with a syntax error, so an evaluated run would block. */
+    private static Path brokenChange(Path dir) throws IOException {
+        Path json = dir.resolve("proposed.json");
+        Files.writeString(json, """
+                {"files":[{"path":"src/main/java/Bad.java","changeType":"ADDED","content":"class Bad {\\n"}]}
+                """, StandardCharsets.UTF_8);
+        return json;
+    }
+
+    @Test
+    void verifiedSkipLabelWritesReceiptsPublishesNeutralCheckAndClearsLabels(@TempDir Path dir) throws Exception {
+        Path json = brokenChange(dir);
+        List<String> calls = new java.util.concurrent.CopyOnWriteArrayList<>();
+        List<String> bodies = new java.util.concurrent.CopyOnWriteArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            bodies.add(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            String key = ex.getRequestMethod() + " " + ex.getRequestURI().getPath();
+            calls.add(key);
+            int code = key.startsWith("DELETE") ? 204 : key.startsWith("GET") ? 200 : 201;
+            ex.sendResponseHeaders(code, -1);
+            ex.close();
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+            Map<String, String> env = Map.of("GITHUB_TOKEN", "t", "GITHUB_REPOSITORY", "o/r", "GITHUB_SHA", "abc123",
+                    "AIV_GITHUB_PR_NUMBER", "5", "AIV_GITHUB_API_BASE", base,
+                    "AIV_GITHUB_CHECKS_URL", base + "/repos/o/r/check-runs");
+            Main.GITHUB_ENV = env::get;
+            Main.SKIP_DECIDER = label -> {
+                assertEquals("aiv:skip", label);
+                return SKIP;
+            };
+            Path report = dir.resolve("aiv-report.json");
+            Path sarif = dir.resolve("aiv.sarif");
+            Path audit = dir.resolve("audit.jsonl");
+            assertEquals(0, Main.run(new String[]{"--workspace", dir.toString(), "--diff-json", json.toString(),
+                    "--quiet", "--skip-label", "aiv:skip", "--output-json", report.toString(),
+                    "--output-sarif", sarif.toString(), "--audit-log", audit.toString(), "--publish-github-checks",
+                    "--label-pr-on-advisory", "--label-review-tier"}));
+
+            String r = Files.readString(report, StandardCharsets.UTF_8);
+            assertTrue(r.contains("\"skipped\": true"), r);
+            assertTrue(r.contains("\"passed\": false"), r);
+            assertTrue(r.contains("\"fully_checked\": false"), r);
+            assertTrue(r.contains("\"verdict\":\"skipped\""), r);
+            assertTrue(r.contains("\"actor\":\"alice\""), r);
+            assertTrue(r.contains("\"gates\": []"), r);
+            assertTrue(Files.readString(sarif, StandardCharsets.UTF_8).contains("\"skipped\": true"));
+            String[] line = Files.readString(audit, StandardCharsets.UTF_8).trim().split("\\s+");
+            String record = new String(java.util.Base64.getDecoder().decode(line[2]), StandardCharsets.UTF_8);
+            assertTrue(record.contains("\"skip\":{\"verdict\":\"skipped\",\"reason\":\"maintainer-label\""), record);
+            assertTrue(record.contains("\"actor\":\"alice\",\"actor_role\":\"maintain\""), record);
+            assertTrue(calls.contains("POST /repos/o/r/check-runs"), calls.toString());
+            assertTrue(bodies.stream().anyMatch(b -> b.contains("\"conclusion\":\"neutral\"")), bodies.toString());
+            assertTrue(calls.contains("DELETE /repos/o/r/issues/5/labels/aiv:advisory"), calls.toString());
+            assertTrue(calls.stream().noneMatch(c -> c.contains("review")), calls.toString());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void refusedSkipLabelRunsGatesAndRecordsTheRefusal(@TempDir Path dir) throws Exception {
+        Path json = brokenChange(dir);
+        Main.GITHUB_ENV = k -> null;
+        Main.SKIP_DECIDER = label -> new io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel.Decision(false, true,
+                "@eve has role 'read'; triage, write, maintain or admin is required", label, 5, "abc123", "eve", "read",
+                "pull_request", "labeled");
+        Path report = dir.resolve("aiv-report.json");
+        assertEquals(1, Main.run(new String[]{"--workspace", dir.toString(), "--diff-json", json.toString(), "--quiet",
+                "--skip-label", "aiv:skip", "--output-json", report.toString()}));
+        String r = Files.readString(report, StandardCharsets.UTF_8);
+        assertTrue(r.contains("\"skipped\": false"), r);
+        assertTrue(r.contains("[SKIP-LABEL-REFUSED] label 'aiv:skip' is on the pull request but did not skip AIV"), r);
+        assertTrue(r.contains("\"id\": \"syntax\""), r);
+    }
+
+    @Test
+    void doctorModeNeverConsultsTheSkipLabel(@TempDir Path dir) throws Exception {
+        Path json = brokenChange(dir);
+        Main.GITHUB_ENV = k -> null;
+        Main.SKIP_DECIDER = label -> {
+            throw new AssertionError("doctor must not skip");
+        };
+        assertEquals(0, Main.run(new String[]{"doctor", "--workspace", dir.toString(), "--diff-json", json.toString(),
+                "--quiet", "--skip-label", "aiv:skip"}));
+    }
+
+    @Test
+    void defaultSkipDeciderOutsideAPullRequestRunsTheGates(@TempDir Path dir) throws Exception {
+        Path json = brokenChange(dir);
+        Main.GITHUB_ENV = k -> "GITHUB_EVENT_NAME".equals(k) ? "push" : null;
+        Path report = dir.resolve("aiv-report.json");
+        assertEquals(1, Main.run(new String[]{"--workspace", dir.toString(), "--diff-json", json.toString(), "--quiet",
+                "--skip-label", "aiv:skip", "--output-json", report.toString()}));
+        String r = Files.readString(report, StandardCharsets.UTF_8);
+        assertTrue(r.contains("\"skipped\": false"), r);
+        assertFalse(r.contains("SKIP-LABEL"), r);
     }
 
     @Test

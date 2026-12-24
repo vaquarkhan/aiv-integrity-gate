@@ -131,6 +131,8 @@ public final class InitCommand {
 
                 on:
                   pull_request:
+                    # labeled and unlabeled re-run AIV when a maintainer adds or removes a skip-label.
+                    types: [opened, synchronize, reopened, labeled, unlabeled]
 
                 permissions:
                   contents: read

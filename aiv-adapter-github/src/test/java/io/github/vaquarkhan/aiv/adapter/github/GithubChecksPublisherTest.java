@@ -182,6 +182,38 @@ class GithubChecksPublisherTest {
     }
 
     @Test
+    void skippedRunPublishesNeutralCheckThatNamesTheLabeler() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<String> posted = new java.util.concurrent.atomic.AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/repos/o/n/check-runs", exchange -> {
+            posted.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            exchange.sendResponseHeaders(201, 0);
+            exchange.close();
+        });
+        server.start();
+        try {
+            System.setProperty(GithubChecksPublisher.CHECKS_URL_PROPERTY,
+                    "http://127.0.0.1:" + server.getAddress().getPort() + "/repos/o/n/check-runs");
+            String notice = GithubSkipLabel.NOTICE_PREFIX + " AIV did not evaluate pull request #7 at abc: label "
+                    + "'aiv:skip' was applied by @alice (maintain).";
+            var result = new AIVResult(false, List.of(), List.of(notice));
+            GithubChecksPublisher.publish(result, "9.9.9",
+                    env(Map.of("GITHUB_TOKEN", "tok", "GITHUB_REPOSITORY", "o/n", "GITHUB_SHA", "abc")));
+        } finally {
+            server.stop(0);
+        }
+        assertTrue(posted.get().contains("\"conclusion\":\"neutral\""), posted.get());
+        assertTrue(posted.get().contains("AIV skipped by a maintainer label; this change was not evaluated"));
+        assertTrue(posted.get().contains("**Skipped.** AIV did not evaluate pull request #7 at abc: label 'aiv:skip' "
+                + "was applied by @alice (maintain). No gate ran, so this check is not a pass."));
+    }
+
+    @Test
+    void evaluatedRunHasNoSkipNotice() {
+        assertNull(GithubChecksPublisher.skipNotice(new AIVResult(true, List.of(), List.of("x"))));
+    }
+
+    @Test
     void publishUsesHeadShaWhenSet() throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/repos/o/n/check-runs", exchange -> {

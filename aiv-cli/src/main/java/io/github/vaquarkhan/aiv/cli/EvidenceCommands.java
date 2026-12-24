@@ -41,6 +41,14 @@ final class EvidenceCommands {
      */
     static AIVResult record(Path log, AIVResult result, Path workspace, String baseRef, String headRef, int exitCode,
                             boolean doctor, String cliVersion, String configSource, String pinnedPolicyCommit) throws IOException {
+        return record(log, result, workspace, baseRef, headRef, exitCode, doctor, cliVersion, configSource,
+                pinnedPolicyCommit, null);
+    }
+
+    /** @param skip receipt of a run skipped by a maintainer label, recorded in the chained record; null otherwise. */
+    static AIVResult record(Path log, AIVResult result, Path workspace, String baseRef, String headRef, int exitCode,
+                            boolean doctor, String cliVersion, String configSource, String pinnedPolicyCommit,
+                            Map<String, Object> skip) throws IOException {
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("ts", CLOCK.instant().toString());
         meta.put("cli_version", cliVersion);
@@ -53,6 +61,9 @@ final class EvidenceCommands {
         meta.put("config_source", configSource);
         meta.put("exit_code", exitCode);
         meta.put("doctor", doctor);
+        if (skip != null) {
+            meta.put("skip", skip);
+        }
         String[] appended = AuditRecords.append(log, AuditRecords.gateRun(result, meta));
         List<String> notices = new ArrayList<>(result.getNotices());
         notices.add(AuditRecords.anchorNotice(appended[0], log, appended[1]));

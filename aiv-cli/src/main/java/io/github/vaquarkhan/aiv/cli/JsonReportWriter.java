@@ -9,12 +9,14 @@ import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
 import io.github.vaquarkhan.aiv.model.NotChecked;
+import io.github.vaquarkhan.aiv.util.JsonLite;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Writes a versioned JSON report for CI and dashboard consumers.
@@ -37,14 +39,27 @@ public final class JsonReportWriter {
     }
 
     public static void write(AIVResult result, Path outputFile, String cliVersion) throws IOException {
+        write(result, outputFile, cliVersion, null);
+    }
+
+    /**
+     * @param skip receipt of a run skipped by a maintainer label ({@code GithubSkipLabel.Decision#receipt}), or null.
+     *             A skipped run reports {@code passed: false} and {@code fully_checked: false}: no gate ran.
+     */
+    public static void write(AIVResult result, Path outputFile, String cliVersion, Map<String, Object> skip)
+            throws IOException {
         StringBuilder json = new StringBuilder(512);
         json.append("{\n");
         json.append("  \"schema_version\": ").append(SCHEMA_VERSION).append(",\n");
         json.append("  \"aiv_cli_version\": \"").append(escape(cliVersion)).append("\",\n");
         json.append("  \"doctor_mode\": ").append(isDoctorRun(result)).append(",\n");
+        json.append("  \"skipped\": ").append(skip != null).append(",\n");
+        if (skip != null) {
+            json.append("  \"skip\": ").append(JsonLite.write(skip)).append(",\n");
+        }
         json.append("  \"passed\": ").append(result.isPassed()).append(",\n");
         List<NotChecked.Item> notChecked = NotChecked.of(result);
-        json.append("  \"fully_checked\": ").append(notChecked.isEmpty()).append(",\n");
+        json.append("  \"fully_checked\": ").append(skip == null && notChecked.isEmpty()).append(",\n");
         json.append("  \"not_checked\": ");
         appendNotChecked(json, notChecked);
         json.append(",\n");
