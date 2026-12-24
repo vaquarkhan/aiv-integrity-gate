@@ -1,14 +1,20 @@
 # AIV Integrity Gate
 
 <p align="center">
+  <img src="docs/images/aiv-header.png" alt="AIV Integrity Gate: Block broken AI code before human review, with zero cloud exfiltration. Deterministic truth first. Advisory AI second. Human merge always." width="960" />
+</p>
+
+<p align="center">
   <a href="https://github.com/vaquarkhan/aiv-integrity-gate/actions/workflows/aiv.yml"><img src="https://img.shields.io/github/actions/workflow/status/vaquarkhan/aiv-integrity-gate/aiv.yml?label=CI&style=flat-square" alt="CI status" /></a>
   <a href="https://central.sonatype.com/artifact/io.github.vaquarkhan/aiv-cli/3.0.4"><img src="https://img.shields.io/badge/Maven%20Central-3.0.4-blue?style=flat-square" alt="Maven Central 3.0.4" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square" alt="Apache 2.0" /></a>
   <a href="https://vaquarkhan.github.io/aiv-integrity-gate/"><img src="https://img.shields.io/badge/Docs-GitHub%20Pages-0F766E?style=flat-square" alt="Docs" /></a>
 </p>
 
-<p align="center"><b>Evidence-based PR integrity and triage policy automation.</b><br/>
-Block objective diff defects, replay maintainer policy against PR history, and propose only the actions a team can audit.</p>
+<p align="center"><b>Block broken AI code before human review, with zero cloud exfiltration.</b><br/>
+<em>Deterministic truth first. Advisory AI second. Human merge always.</em></p>
+
+<p align="center">Evidence-based PR integrity and triage policy automation: block objective diff defects, replay maintainer policy against PR history, and propose only the actions a team can audit.</p>
 
 > **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli:**3.0.4**`. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
 
