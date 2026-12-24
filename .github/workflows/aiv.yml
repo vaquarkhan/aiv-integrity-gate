@@ -49,6 +49,7 @@ jobs:
         env:
           AIV_GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -o pipefail
           VERSION="${{ steps.build.outputs.version }}"
@@ -61,6 +62,11 @@ jobs:
           fi
           EXITCODE=0
           if [ "${{ github.event_name }}" = "pull_request" ]; then
+            # A fork PR gets a read-only token, so only same-repository PRs get the findings comment.
+            COMMENT=()
+            if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
+              COMMENT=(--comment-deterministic-findings)
+            fi
             # Merge commit is HEAD; compare to PR base branch on origin (explicit head avoids ambiguity).
             java -Daiv.git.timeout.seconds=600 -jar "$JAR" \
               --workspace "${{ github.workspace }}" \
@@ -68,6 +74,7 @@ jobs:
               --head "${{ github.sha }}" \
               --require-trusted-config \
               --label-pr-on-advisory \
+              "${COMMENT[@]}" \
               2>&1 | tee aiv-report.txt
             EXITCODE=${PIPESTATUS[0]}
           else
@@ -99,68 +106,6 @@ jobs:
             cat aiv-report.txt >> $GITHUB_STEP_SUMMARY
             echo '```' >> $GITHUB_STEP_SUMMARY
           fi
-
-      - name: Post AIV report to PR
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
-        with:
-          script: |
-            const fs = require('fs');
-            const path = require('path');
-            const reportPath = path.join(process.env.GITHUB_WORKSPACE, 'aiv-report.txt');
-            let raw = fs.existsSync(reportPath) ? fs.readFileSync(reportPath, 'utf8') : 'Report not available.';
-
-            const overallMatch = raw.match(/Overall:\s*(PASS|FAIL)/i);
-            const overall = overallMatch ? overallMatch[1].toUpperCase() : 'UNKNOWN';
-            const isPass = overall === 'PASS';
-
-            const violations = [];
-            const failRe = /^\s*(\w+):\s*FAIL\s*-\s*(.+)$/gm;
-            let m;
-            while ((m = failRe.exec(raw)) !== null) {
-              violations.push({ gate: m[1], msg: m[2].trim() });
-            }
-
-            let body = `## AIV Report\n\n`;
-            body += `**Status:** ${isPass ? 'PASS' : 'FAIL'}\n\n`;
-            if (violations.length > 0) {
-              body += `**Violations:**\n`;
-              violations.forEach(v => { body += `- **${v.gate}:** ${v.msg}\n`; });
-              body += `\n`;
-            }
-            body += `<details><summary>Full report</summary>\n\n\`\`\`\n${raw}\n\`\`\`\n</details>`;
-
-            const prNumber = context.payload.pull_request.number;
-            try {
-              const { data: comments } = await github.rest.issues.listComments({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber
-              });
-              const aivComment = comments.find(c => c.user.type === 'Bot' && c.body.startsWith('## AIV Report'));
-
-              if (aivComment) {
-                await github.rest.issues.updateComment({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  comment_id: aivComment.id,
-                  body: body
-                });
-              } else {
-                await github.rest.issues.createComment({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: prNumber,
-                  body: body
-                });
-              }
-            } catch (error) {
-              if (error && error.status === 403) {
-                core.warning('AIV PR comment skipped due to insufficient permissions (likely fork PR).');
-              } else {
-                throw error;
-              }
-            }
 
       - name: Fail if AIV failed
         if: always()
