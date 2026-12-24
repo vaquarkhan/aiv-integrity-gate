@@ -218,6 +218,32 @@ def test_errors_are_rows_and_phase0_fails_above_the_error_rate(tmp_path, monkeyp
     assert "Phase 0 smoke" in p0_html and "Errors (2)" in p0_html and "cli_rc_2:boom" in p0_html
 
 
+def test_phase0_slice_keeps_the_merged_to_closed_ratio():
+    prs = [{"number": n, "outcome": "merged"} for n in range(1, 501)]
+    prs += [{"number": n, "outcome": "closed_unmerged"} for n in range(501, 751)]
+    picked = rd.phase0_slice(prs, {"pr_count": 750, "merged": 500}, 50)
+    assert [p["outcome"] for p in picked].count("merged") == 33
+    assert [p["outcome"] for p in picked].count("closed_unmerged") == 17
+    assert [p["number"] for p in picked] == sorted(p["number"] for p in picked)
+    short = rd.phase0_slice(prs[:500] + prs[500:505], {"pr_count": 500, "merged": 350}, 50)
+    assert len(short) == 50 and sum(p["outcome"] == "closed_unmerged" for p in short) == 5
+    assert rd.phase0_slice([], {"pr_count": 0, "merged": 0}, 50) == []
+
+
+def test_phase0_summary_ignores_rows_outside_the_slice(tmp_path, monkeypatch):
+    index = tiny_tree(tmp_path / "m", merged=0, closed=2)
+    jar = tmp_path / "aiv-cli.jar"
+    jar.write_bytes(b"jar")
+    monkeypatch.setattr(rd.subprocess, "run", fake_java({}))
+    out = tmp_path / "results"
+    stale = {"repo": "acme/widgets", "number": 999, "outcome": "merged", "cohort": "human", "status": "passed"}
+    write(out / "python" / "phase0.jsonl", json.dumps(stale) + "\n")
+    rd.main(["--manifest", str(index), "--jar", str(jar), "--output", str(out), "--as-of", "2027-01-10",
+             "--phase0", "--policy", str(tmp_path / "m" / "python")], github=FakeGitHub(tmp_path))
+    summary = json.loads((out / "python" / "phase0-summary.json").read_text(encoding="utf-8"))
+    assert summary["prs"] == 2 and "merged" not in summary["by_outcome"]
+
+
 def test_phase0_fails_when_the_window_has_no_prs(tmp_path, capsys):
     index = tiny_tree(tmp_path / "m")
     jar = tmp_path / "aiv-cli.jar"

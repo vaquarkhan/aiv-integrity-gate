@@ -412,6 +412,16 @@ def select_for_repo(github, entry, manifest, as_of, out_dir):
     return chosen
 
 
+def phase0_slice(prs, entry, size):
+    """Take size PRs with merged and closed_unmerged in the repository's sampling ratio."""
+    merged = [p for p in prs if p["outcome"] == "merged"]
+    closed = [p for p in prs if p["outcome"] == "closed_unmerged"]
+    take_merged = min(len(merged), round(size * entry["merged"] / entry["pr_count"])) if entry["pr_count"] else 0
+    take_closed = min(len(closed), size - take_merged)
+    take_merged = min(len(merged), size - take_closed)
+    return sorted(merged[:take_merged] + closed[:take_closed], key=lambda p: p["number"])
+
+
 def run_ecosystem(github, manifest, jar, output, cache, as_of, phase0=False, policy=None, log=print):
     eco_dir = output / manifest["ecosystem"]
     eco_dir.mkdir(parents=True, exist_ok=True)
@@ -419,6 +429,7 @@ def run_ecosystem(github, manifest, jar, output, cache, as_of, phase0=False, pol
     rows = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()] if results.is_file() else []
     done = {(r["repo"], r["number"]) for r in rows}
     selected = {}
+    wanted = set()
     for entry in manifest["repositories"]:
         repo_dir = eco_dir / entry["repo"].replace("/", "__")
         prs = select_for_repo(github, entry, manifest, as_of, repo_dir)
@@ -426,7 +437,8 @@ def run_ecosystem(github, manifest, jar, output, cache, as_of, phase0=False, pol
         if len(prs) < entry["pr_count"]:
             log(f"{entry['repo']}: only {len(prs)} of {entry['pr_count']} PRs found in the sampling window")
         if phase0:
-            prs = prs[: manifest["phase0_smoke_prs_per_repo"]]
+            prs = phase0_slice(prs, entry, manifest["phase0_smoke_prs_per_repo"])
+        wanted.update((entry["repo"], pr["number"]) for pr in prs)
         for pr in prs:
             if (entry["repo"], pr["number"]) in done:
                 continue
@@ -435,6 +447,7 @@ def run_ecosystem(github, manifest, jar, output, cache, as_of, phase0=False, pol
             with results.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(row, sort_keys=True) + "\n")
             log(f"{entry['repo']}#{pr['number']}: {row['status']}")
+    rows = [r for r in rows if (r["repo"], r["number"]) in wanted]
     summary = summarize(rows, manifest)
     summary["sample"] = selected
     (eco_dir / ("phase0-summary.json" if phase0 else "summary.json")).write_text(
