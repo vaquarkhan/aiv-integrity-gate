@@ -16,8 +16,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import java.util.regex.Pattern;
@@ -101,6 +103,32 @@ public final class GitDiffProvider implements DiffProvider {
 
     private record GitCapture(int exitCode, String stdout, boolean timedOut) {}
 
+    /** Thrown when one git capture exceeds {@link #maxGitCaptureBytes()}. Still an {@link IllegalStateException}. */
+    static final class CaptureLimitExceededException extends IllegalStateException {
+        CaptureLimitExceededException(long limit) {
+            super("Git output exceeded capture limit of " + limit + " bytes");
+        }
+    }
+
+    record BatchedDiff(String diff, Set<String> omitted) {}
+
+    /** Windows command-line limit. A rename keeps its old and new path in the same batch. */
+    static final int PATHSPEC_BATCH_CHARS = 8000;
+
+    /** Tests may lower {@code aiv.git.pathspec.batch.chars} to force more than one path batch. */
+    static int pathspecBatchChars() {
+        String raw = System.getProperty("aiv.git.pathspec.batch.chars");
+        if (raw == null || raw.isBlank()) {
+            return PATHSPEC_BATCH_CHARS;
+        }
+        try {
+            int v = Integer.parseInt(raw.trim());
+            return v < 1 ? PATHSPEC_BATCH_CHARS : v;
+        } catch (NumberFormatException e) {
+            return PATHSPEC_BATCH_CHARS;
+        }
+    }
+
     record RawChange(String status, String oldPath, String newPath,
                              String oldMode, String newMode,
                              String oldObjectId, String newObjectId) {
@@ -136,8 +164,7 @@ public final class GitDiffProvider implements DiffProvider {
             int exit = p.exitValue();
             long capturedBytes = Files.size(tmp);
             if (capturedBytes > maxGitCaptureBytes()) {
-                throw new IllegalStateException("Git output exceeded capture limit of "
-                        + maxGitCaptureBytes() + " bytes");
+                throw new CaptureLimitExceededException(maxGitCaptureBytes());
             }
             // Lenient UTF-8: binary patches (e.g. PNG) must not abort the whole gate.
             byte[] bytes = Files.readAllBytes(tmp);
@@ -156,9 +183,22 @@ public final class GitDiffProvider implements DiffProvider {
         String pinnedBase = resolveCommit(workspace, baseRef);
         String pinnedHead = resolveCommit(workspace, headRef);
         List<String> warnings = new ArrayList<>();
-        String rawDiff = runGitDiffStrict(workspace, pinnedBase, pinnedHead);
+        String rawDiff;
+        Set<String> omitted = Set.of();
+        try {
+            rawDiff = runGitDiffStrict(workspace, pinnedBase, pinnedHead);
+        } catch (CaptureLimitExceededException tooLarge) {
+            BatchedDiff batched = runGitDiffBatched(workspace, pinnedBase, pinnedHead,
+                    parseRawChanges(workspace, pinnedBase, pinnedHead));
+            rawDiff = batched.diff();
+            omitted = batched.omitted();
+            if (!omitted.isEmpty()) {
+                warnings.add("Diff over " + maxGitCaptureBytes() + " bytes: patch for " + omitted.size()
+                        + " changed file(s) not scanned");
+            }
+        }
         NumStatResult num = parseNumStatStrict(workspace, pinnedBase, pinnedHead);
-        List<ChangedFile> files = parseChangedFiles(workspace, pinnedBase, pinnedHead, warnings);
+        List<ChangedFile> files = parseChangedFiles(workspace, pinnedBase, pinnedHead, warnings, omitted);
         String author = parseAuthor(workspace, pinnedHead);
         boolean signed = parseHeadCommitSigned(workspace, pinnedHead);
         boolean skip = parseSkipDirectiveInLatestCommit(workspace, pinnedHead);
@@ -340,22 +380,182 @@ public final class GitDiffProvider implements DiffProvider {
     }
 
     List<ChangedFile> parseChangedFiles(Path workspace, String baseRef, String headRef, List<String> warnings) {
+        return parseChangedFiles(workspace, baseRef, headRef, warnings, Set.of());
+    }
+
+    List<ChangedFile> parseChangedFiles(Path workspace, String baseRef, String headRef, List<String> warnings,
+                                        Set<String> omitted) {
         Map<String, RawChange> rawChanges = parseRawChanges(workspace, baseRef, headRef);
         List<ChangedFile> result = new ArrayList<>();
         for (RawChange raw : rawChanges.values()) {
             String path = raw.newPath() != null ? raw.newPath() : raw.oldPath();
             ChangedFile.ChangeType type = changeType(raw.status());
-            int warningsBefore = warnings.size();
-            String content = type == ChangedFile.ChangeType.DELETED || raw.objectType() == ChangedFile.ObjectType.GITLINK
-                    ? "" : readFileContent(workspace, path, headRef, warnings);
-            ChangedFile.SourceCompleteness completeness = warnings.size() == warningsBefore
-                    ? ChangedFile.SourceCompleteness.COMPLETE : ChangedFile.SourceCompleteness.TRUNCATED;
+            String content;
+            ChangedFile.SourceCompleteness completeness;
+            if (omitted.contains(path)) {
+                content = "";
+                completeness = ChangedFile.SourceCompleteness.TRUNCATED;
+            } else {
+                int warningsBefore = warnings.size();
+                content = type == ChangedFile.ChangeType.DELETED || raw.objectType() == ChangedFile.ObjectType.GITLINK
+                        ? "" : readFileContent(workspace, path, headRef, warnings);
+                completeness = warnings.size() == warningsBefore
+                        ? ChangedFile.SourceCompleteness.COMPLETE : ChangedFile.SourceCompleteness.TRUNCATED;
+            }
             result.add(new ChangedFile(path, type, content,
                     raw.oldPath(), raw.oldMode(), raw.newMode(), raw.oldObjectId(), raw.newObjectId(),
                     raw.objectType(), completeness,
                     ChangedFile.Provenance.TRUSTED_GIT_ADAPTER));
         }
         return result;
+    }
+
+    /**
+     * Rebuilds a unified diff that exceeded the capture limit, one path batch at a time.
+     * A file whose own patch is over the limit is omitted. Once a single file no longer fits on top of the
+     * kept output, every remaining file is omitted without another git call.
+     */
+    BatchedDiff runGitDiffBatched(Path workspace, String baseRef, String headRef, Map<String, RawChange> changes) {
+        List<RawChange> ordered = new ArrayList<>(changes.values());
+        StringBuilder kept = new StringBuilder();
+        Set<String> omitted = new LinkedHashSet<>();
+        appendBatches(workspace, baseRef, headRef, ordered, kept, omitted, new boolean[] {false});
+        return new BatchedDiff(kept.toString(), Set.copyOf(omitted));
+    }
+
+    private void appendBatches(Path workspace, String baseRef, String headRef, List<RawChange> changes,
+                               StringBuilder kept, Set<String> omitted, boolean[] budgetSpent) {
+        int i = 0;
+        while (i < changes.size()) {
+            int end = i;
+            int chars = 0;
+            List<String> paths = new ArrayList<>();
+            while (end < changes.size()) {
+                List<String> next = pathspecs(changes.get(end));
+                int add = pathspecChars(next);
+                if (!paths.isEmpty() && chars + add > pathspecBatchChars()) {
+                    break;
+                }
+                paths.addAll(next);
+                chars += add;
+                end++;
+            }
+            appendOrSplit(workspace, baseRef, headRef, changes.subList(i, end), paths, kept, omitted, budgetSpent);
+            if (budgetSpent[0]) {
+                omitFrom(changes, end, omitted);
+                return;
+            }
+            i = end;
+        }
+    }
+
+    /** @return false when the budget is spent and the caller must omit the rest of the change list */
+    private boolean appendOrSplit(Path workspace, String baseRef, String headRef, List<RawChange> batch,
+                                  List<String> paths, StringBuilder kept, Set<String> omitted, boolean[] budgetSpent) {
+        String patch;
+        try {
+            patch = runGitDiffPaths(workspace, baseRef, headRef, paths);
+        } catch (CaptureLimitExceededException tooLarge) {
+            if (batch.size() == 1) {
+                omitted.add(changeKey(batch.get(0)));
+                return true;
+            }
+            int mid = batch.size() / 2;
+            appendOrSplit(workspace, baseRef, headRef, batch.subList(0, mid),
+                    pathspecsOf(batch.subList(0, mid)), kept, omitted, budgetSpent);
+            if (budgetSpent[0]) {
+                omitChanges(batch.subList(mid, batch.size()), omitted);
+                return true;
+            }
+            return appendOrSplit(workspace, baseRef, headRef, batch.subList(mid, batch.size()),
+                    pathspecsOf(batch.subList(mid, batch.size())), kept, omitted, budgetSpent);
+        }
+        if (kept.length() + patch.length() > maxGitCaptureBytes()) {
+            if (batch.size() == 1) {
+                omitted.add(changeKey(batch.get(0)));
+                budgetSpent[0] = true;
+                return true;
+            }
+            int mid = batch.size() / 2;
+            appendOrSplit(workspace, baseRef, headRef, batch.subList(0, mid),
+                    pathspecsOf(batch.subList(0, mid)), kept, omitted, budgetSpent);
+            if (budgetSpent[0]) {
+                omitChanges(batch.subList(mid, batch.size()), omitted);
+                return true;
+            }
+            return appendOrSplit(workspace, baseRef, headRef, batch.subList(mid, batch.size()),
+                    pathspecsOf(batch.subList(mid, batch.size())), kept, omitted, budgetSpent);
+        }
+        kept.append(patch);
+        return true;
+    }
+
+    String runGitDiffPaths(Path workspace, String baseRef, String headRef, List<String> paths) {
+        try {
+            List<String> cmd = new ArrayList<>();
+            cmd.add(gitCommand());
+            cmd.add("--literal-pathspecs");
+            cmd.add("diff");
+            cmd.add(baseRef + "..." + headRef);
+            cmd.add("--");
+            cmd.addAll(paths);
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.directory(workspace.toFile());
+            configureGitChild(pb);
+            GitCapture cap = runGitCapture(pb, gitTimeoutSeconds());
+            if (cap.timedOut()) {
+                throw new IllegalStateException("git diff timed out");
+            }
+            if (cap.exitCode() != 0) {
+                throw new IllegalStateException("git diff failed with exit " + cap.exitCode());
+            }
+            return cap.stdout() == null ? "" : cap.stdout();
+        } catch (IllegalStateException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException("git diff failed: " + e.getMessage(), e);
+        }
+    }
+
+    static String changeKey(RawChange raw) {
+        return raw.newPath() != null ? raw.newPath() : raw.oldPath();
+    }
+
+    static List<String> pathspecs(RawChange raw) {
+        List<String> paths = new ArrayList<>();
+        if (raw.oldPath() != null) {
+            paths.add(raw.oldPath());
+        }
+        if (raw.newPath() != null && !raw.newPath().equals(raw.oldPath())) {
+            paths.add(raw.newPath());
+        }
+        return paths;
+    }
+
+    private static List<String> pathspecsOf(List<RawChange> batch) {
+        List<String> paths = new ArrayList<>();
+        for (RawChange raw : batch) {
+            paths.addAll(pathspecs(raw));
+        }
+        return paths;
+    }
+
+    static int pathspecChars(List<String> paths) {
+        int n = 0;
+        for (String path : paths) {
+            n += path.length() + 1;
+        }
+        return n;
+    }
+
+    private static void omitFrom(List<RawChange> changes, int from, Set<String> omitted) {
+        omitChanges(changes.subList(from, changes.size()), omitted);
+    }
+
+    private static void omitChanges(List<RawChange> changes, Set<String> omitted) {
+        for (RawChange raw : changes) {
+            omitted.add(changeKey(raw));
+        }
     }
 
     static ChangedFile.ChangeType changeType(String status) {

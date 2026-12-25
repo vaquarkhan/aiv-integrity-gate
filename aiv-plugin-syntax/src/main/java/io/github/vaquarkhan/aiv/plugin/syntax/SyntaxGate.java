@@ -231,6 +231,11 @@ public final class SyntaxGate implements QualityGate {
             // mkdocs' !ENV or !!python/name: are valid YAML that SafeConstructor would refuse.
             LoaderOptions options = new LoaderOptions();
             options.setTagInspector(tag -> true);
+            // composeAll builds the node graph and never expands an alias into a copy: every alias points at the
+            // one anchored node, so memory stays linear in the file size. SnakeYAML's default limit of 50 aliases
+            // guards object construction (billion laughs); here it only rejected valid files such as Docker
+            // Compose files that reuse anchors many times. The 2 MB file cap and the code-point limit still apply.
+            options.setMaxAliasesForCollections(Integer.MAX_VALUE);
             Yaml yaml = new Yaml(new SafeConstructor(options));
             for (Node ignored : yaml.composeAll(new StringReader(content))) {
                 // drive parse

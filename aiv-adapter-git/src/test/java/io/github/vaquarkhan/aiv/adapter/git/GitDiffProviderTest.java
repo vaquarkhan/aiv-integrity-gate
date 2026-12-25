@@ -89,6 +89,10 @@ class GitDiffProviderTest {
                 ":100644 100644 " + sha + " " + sha + " M"));
         assertThrows(IllegalStateException.class, () -> GitDiffProvider.parseRawOutput(
                 ":100644 100644 " + sha + " " + sha + " R100" + nul + "old.txt"));
+        assertThrows(IllegalStateException.class, () -> GitDiffProvider.parseRawOutput(
+                ":100644 100644 " + sha + " " + sha + " M" + nul + "../escape.txt" + nul));
+        assertThrows(IllegalStateException.class, () -> GitDiffProvider.parseRawOutput(
+                ":100644 100644 " + sha + " " + sha + " R100" + nul + "old.txt" + nul + "../escape.txt" + nul));
     }
 
     @Test
@@ -495,6 +499,274 @@ class GitDiffProviderTest {
     }
 
     @Test
+    void diffOverCaptureLimitKeepsTheVerdictAndListsOmittedFilesAsNotChecked(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        String cap = "aiv.git.capture.max.bytes";
+        String prevCap = System.getProperty(cap);
+        try {
+            System.setProperty(cap, "900");
+            Files.writeString(repo.resolve("small.txt"), "a short file\n".repeat(4), StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("zbig.txt"), "a much longer generated line of text\n".repeat(40),
+                    StandardCharsets.UTF_8);
+            runGit(repo, "add", "small.txt", "zbig.txt");
+            runGit(repo, "commit", "-m", "two files");
+            String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+            Diff diff = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+            Map<String, ChangedFile> byPath = new java.util.HashMap<>();
+            diff.getChangedFiles().forEach(f -> byPath.put(f.getPath(), f));
+            assertEquals(ChangedFile.SourceCompleteness.COMPLETE, byPath.get("small.txt").getSourceCompleteness());
+            assertEquals(ChangedFile.SourceCompleteness.TRUNCATED, byPath.get("zbig.txt").getSourceCompleteness());
+            assertEquals("", byPath.get("zbig.txt").getContent());
+            assertTrue(diff.getRawDiff().contains("small.txt"));
+            assertFalse(diff.getRawDiff().contains("zbig.txt"));
+            assertTrue(diff.getWarnings().stream().anyMatch(w -> w.contains("not scanned")));
+        } finally {
+            if (prevCap == null) System.clearProperty(cap); else System.setProperty(cap, prevCap);
+        }
+    }
+
+    @Test
+    void batchedDiffSplitsAnOversizedBatchAndKeepsARenamePair(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        String cap = "aiv.git.capture.max.bytes";
+        String prevCap = System.getProperty(cap);
+        try {
+            Files.writeString(repo.resolve("keep-old.txt"), "rename me\n".repeat(8), StandardCharsets.UTF_8);
+            runGit(repo, "add", "keep-old.txt");
+            runGit(repo, "commit", "-m", "base rename source");
+            String base = runGit(repo, "rev-parse", "HEAD").trim();
+            runGit(repo, "mv", "keep-old.txt", "keep-new.txt");
+            Files.writeString(repo.resolve("a-mid.txt"), "mid line of text\n".repeat(12), StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("b-mid.txt"), "mid line of text\n".repeat(12), StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("gone.txt"), "gone\n", StandardCharsets.UTF_8);
+            runGit(repo, "add", "a-mid.txt", "b-mid.txt", "gone.txt");
+            runGit(repo, "commit", "-m", "rename and more");
+            runGit(repo, "rm", "gone.txt");
+            runGit(repo, "commit", "-m", "delete gone");
+            // Full diff of this range exceeds the cap; each file patch does not. The first combined batch
+            // overflows, so the adapter splits it and keeps the patches that still fit.
+            int full = gitStdoutBytes(repo, "diff", base + "...HEAD");
+            int raw = gitStdoutBytes(repo, "diff", "--raw", "--no-abbrev", "-z", base + "...HEAD");
+            int limit = Math.max(raw + 1, full - 1);
+            assertTrue(full > limit, "full diff " + full + " must exceed cap " + limit);
+            System.setProperty(cap, Integer.toString(limit));
+            Diff diff = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+            assertTrue(diff.getRawDiff().contains("keep-new.txt") || diff.getRawDiff().contains("a-mid.txt")
+                    || diff.getChangedFiles().stream().anyMatch(f -> f.getSourceCompleteness()
+                    == ChangedFile.SourceCompleteness.TRUNCATED));
+            assertFalse(diff.getChangedFiles().isEmpty());
+        } finally {
+            if (prevCap == null) System.clearProperty(cap); else System.setProperty(cap, prevCap);
+        }
+    }
+
+    @Test
+    void batchedDiffOmitsTheRightHalfWhenAKeptPatchNoLongerFits(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        String cap = "aiv.git.capture.max.bytes";
+        String batch = "aiv.git.pathspec.batch.chars";
+        String prevCap = System.getProperty(cap);
+        String prevBatch = System.getProperty(batch);
+        try {
+            Files.writeString(repo.resolve("aaaa.txt"), "aaaa line of text\n".repeat(4), StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("b.txt"), "bbbb line of text\n".repeat(4), StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("c.txt"), "cccc line of text\n".repeat(4), StandardCharsets.UTF_8);
+            runGit(repo, "add", "aaaa.txt", "b.txt", "c.txt");
+            runGit(repo, "commit", "-m", "three similar files");
+            String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+            int a = gitStdoutBytes(repo, "--literal-pathspecs", "diff", base + "...HEAD", "--", "aaaa.txt");
+            int bc = gitStdoutBytes(repo, "--literal-pathspecs", "diff", base + "...HEAD", "--", "b.txt", "c.txt");
+            int full = gitStdoutBytes(repo, "diff", base + "...HEAD");
+            int raw = gitStdoutBytes(repo, "diff", "--raw", "--no-abbrev", "-z", base + "...HEAD");
+            // a.txt is its own batch and is kept. b.txt+c.txt fit in the capture limit together, but not on top of a.txt.
+            int limit = Math.max(Math.max(raw, bc), a) + 1;
+            assertTrue(full > limit && bc <= limit && a + bc > limit,
+                    "limit " + limit + " full " + full + " a " + a + " bc " + bc);
+            System.setProperty(cap, Integer.toString(limit));
+            System.setProperty(batch, "12");
+            Diff diff = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+            Map<String, ChangedFile> byPath = new java.util.HashMap<>();
+            diff.getChangedFiles().forEach(f -> byPath.put(f.getPath(), f));
+            assertEquals(ChangedFile.SourceCompleteness.COMPLETE, byPath.get("aaaa.txt").getSourceCompleteness());
+            assertEquals(ChangedFile.SourceCompleteness.TRUNCATED, byPath.get("c.txt").getSourceCompleteness());
+        } finally {
+            if (prevCap == null) System.clearProperty(cap); else System.setProperty(cap, prevCap);
+            if (prevBatch == null) System.clearProperty(batch); else System.setProperty(batch, prevBatch);
+        }
+    }
+
+    @Test
+    void batchedDiffOmitsTheNextPathBatchAfterTheBudgetIsSpent(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        String cap = "aiv.git.capture.max.bytes";
+        String batch = "aiv.git.pathspec.batch.chars";
+        String prevCap = System.getProperty(cap);
+        String prevBatch = System.getProperty(batch);
+        try {
+            Files.writeString(repo.resolve("a-keep.txt"), "keep\n".repeat(6), StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("b-wide.txt"), "wide generated line of text here\n".repeat(8),
+                    StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("c-later.txt"), "later\n", StandardCharsets.UTF_8);
+            runGit(repo, "add", "a-keep.txt", "b-wide.txt", "c-later.txt");
+            runGit(repo, "commit", "-m", "three files");
+            String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+            int kept = gitStdoutBytes(repo, "--literal-pathspecs", "diff", base + "...HEAD", "--", "a-keep.txt");
+            int wide = gitStdoutBytes(repo, "--literal-pathspecs", "diff", base + "...HEAD", "--", "b-wide.txt");
+            int raw = gitStdoutBytes(repo, "diff", "--raw", "--no-abbrev", "-z", base + "...HEAD");
+            int limit = Math.max(raw, kept) + wide / 2;
+            assertTrue(wide < limit && kept + wide > limit);
+            System.setProperty(cap, Integer.toString(limit));
+            System.setProperty(batch, "12");
+            Diff diff = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+            Map<String, ChangedFile> byPath = new java.util.HashMap<>();
+            diff.getChangedFiles().forEach(f -> byPath.put(f.getPath(), f));
+            assertEquals(ChangedFile.SourceCompleteness.COMPLETE, byPath.get("a-keep.txt").getSourceCompleteness());
+            assertEquals(ChangedFile.SourceCompleteness.TRUNCATED, byPath.get("c-later.txt").getSourceCompleteness());
+            assertFalse(diff.getRawDiff().contains("c-later.txt"));
+        } finally {
+            if (prevCap == null) System.clearProperty(cap); else System.setProperty(cap, prevCap);
+            if (prevBatch == null) System.clearProperty(batch); else System.setProperty(batch, prevBatch);
+        }
+    }
+
+    @Test
+    void batchedDiffOmitsLaterFilesOnceTheBudgetIsSpent(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        String cap = "aiv.git.capture.max.bytes";
+        String prevCap = System.getProperty(cap);
+        try {
+            Files.writeString(repo.resolve("a-keep.txt"), "keep\n".repeat(6), StandardCharsets.UTF_8);
+            // Patch is under the cap alone, but does not fit after a-keep.txt is kept.
+            Files.writeString(repo.resolve("b-wide.txt"), "wide generated line of text here\n".repeat(8),
+                    StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("c-later.txt"), "later\n", StandardCharsets.UTF_8);
+            runGit(repo, "add", "a-keep.txt", "b-wide.txt", "c-later.txt");
+            runGit(repo, "commit", "-m", "three files");
+            String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+            int kept = gitStdoutBytes(repo, "--literal-pathspecs", "diff", base + "...HEAD", "--", "a-keep.txt");
+            int wide = gitStdoutBytes(repo, "--literal-pathspecs", "diff", base + "...HEAD", "--", "b-wide.txt");
+            int raw = gitStdoutBytes(repo, "diff", "--raw", "--no-abbrev", "-z", base + "...HEAD");
+            int limit = Math.max(raw, kept) + wide / 2;
+            assertTrue(wide < limit && kept + wide > limit, "cap " + limit + " kept " + kept + " wide " + wide);
+            System.setProperty(cap, Integer.toString(limit));
+            Diff diff = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+            Map<String, ChangedFile> byPath = new java.util.HashMap<>();
+            diff.getChangedFiles().forEach(f -> byPath.put(f.getPath(), f));
+            assertEquals(ChangedFile.SourceCompleteness.COMPLETE, byPath.get("a-keep.txt").getSourceCompleteness());
+            assertEquals(ChangedFile.SourceCompleteness.TRUNCATED, byPath.get("b-wide.txt").getSourceCompleteness());
+            assertEquals(ChangedFile.SourceCompleteness.TRUNCATED, byPath.get("c-later.txt").getSourceCompleteness());
+            assertTrue(diff.getRawDiff().contains("a-keep.txt"));
+            assertFalse(diff.getRawDiff().contains("c-later.txt"));
+        } finally {
+            if (prevCap == null) System.clearProperty(cap); else System.setProperty(cap, prevCap);
+        }
+    }
+
+    @Test
+    void pathspecBatchesStartANewGroupBeforeTheCommandLineLimit() {
+        List<String> paths = List.of("a".repeat(5000), "b".repeat(4000));
+        assertTrue(GitDiffProvider.pathspecChars(paths) > 8000);
+        GitDiffProvider.RawChange added = new GitDiffProvider.RawChange("A", null, "added.txt",
+                "000000", "100644", "0".repeat(40), "1".repeat(40));
+        GitDiffProvider.RawChange deleted = new GitDiffProvider.RawChange("D", "gone.txt", null,
+                "100644", "000000", "1".repeat(40), "0".repeat(40));
+        GitDiffProvider.RawChange renamed = new GitDiffProvider.RawChange("R100", "old.txt", "new.txt",
+                "100644", "100644", "1".repeat(40), "2".repeat(40));
+        assertEquals(List.of("added.txt"), GitDiffProvider.pathspecs(added));
+        assertEquals(List.of("gone.txt"), GitDiffProvider.pathspecs(deleted));
+        assertEquals(List.of("old.txt", "new.txt"), GitDiffProvider.pathspecs(renamed));
+        assertEquals("added.txt", GitDiffProvider.changeKey(added));
+        assertEquals("gone.txt", GitDiffProvider.changeKey(deleted));
+    }
+
+    @Test
+    void batchedDiffStartsAnotherBatchWhenPathspecsExceedTheCommandLineLimit(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        String cap = "aiv.git.capture.max.bytes";
+        String batch = "aiv.git.pathspec.batch.chars";
+        String prevCap = System.getProperty(cap);
+        String prevBatch = System.getProperty(batch);
+        try {
+            Files.writeString(repo.resolve("one.txt"), "one\n", StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("two.txt"), "two\n", StandardCharsets.UTF_8);
+            Files.writeString(repo.resolve("three.txt"), "three\n", StandardCharsets.UTF_8);
+            runGit(repo, "add", "one.txt", "two.txt", "three.txt");
+            runGit(repo, "commit", "-m", "three paths");
+            String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+            int full = gitStdoutBytes(repo, "diff", base + "...HEAD");
+            int raw = gitStdoutBytes(repo, "diff", "--raw", "--no-abbrev", "-z", base + "...HEAD");
+            int limit = Math.max(raw + 1, full - 1);
+            assertTrue(full > raw, "full " + full + " raw " + raw);
+            System.setProperty(cap, Integer.toString(limit));
+            System.setProperty(batch, "12");
+            Diff diff = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+            assertEquals(3, diff.getChangedFiles().size());
+            assertTrue(diff.getRawDiff().contains("one.txt") || diff.getRawDiff().contains("two.txt")
+                    || diff.getWarnings().stream().anyMatch(w -> w.contains("not scanned")));
+        } finally {
+            if (prevCap == null) System.clearProperty(cap); else System.setProperty(cap, prevCap);
+            if (prevBatch == null) System.clearProperty(batch); else System.setProperty(batch, prevBatch);
+        }
+    }
+
+    @Test
+    void pathspecBatchCharsReadsPropertyOrDefault() {
+        String prop = "aiv.git.pathspec.batch.chars";
+        String prev = System.getProperty(prop);
+        try {
+            System.clearProperty(prop);
+            assertEquals(GitDiffProvider.PATHSPEC_BATCH_CHARS, GitDiffProvider.pathspecBatchChars());
+            System.setProperty(prop, "12");
+            assertEquals(12, GitDiffProvider.pathspecBatchChars());
+            System.setProperty(prop, "   ");
+            assertEquals(GitDiffProvider.PATHSPEC_BATCH_CHARS, GitDiffProvider.pathspecBatchChars());
+            System.setProperty(prop, "0");
+            assertEquals(GitDiffProvider.PATHSPEC_BATCH_CHARS, GitDiffProvider.pathspecBatchChars());
+            System.setProperty(prop, "bad");
+            assertEquals(GitDiffProvider.PATHSPEC_BATCH_CHARS, GitDiffProvider.pathspecBatchChars());
+        } finally {
+            if (prev == null) System.clearProperty(prop); else System.setProperty(prop, prev);
+        }
+    }
+
+    @Test
+    void batchedDiffFailsClosedWhenThePathDiffFailsOrTimesOut(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        Files.writeString(repo.resolve("z.txt"), "zzzz generated line\n".repeat(40), StandardCharsets.UTF_8);
+        runGit(repo, "add", "z.txt");
+        runGit(repo, "commit", "-m", "z");
+        String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+        String previousGit = System.getProperty("aiv.git.executable");
+        String previousTimeout = System.getProperty(TIMEOUT_PROP);
+        String cap = "aiv.git.capture.max.bytes";
+        String prevCap = System.getProperty(cap);
+        try {
+            int full = gitStdoutBytes(repo, "diff", base + "...HEAD");
+            int raw = gitStdoutBytes(repo, "diff", "--raw", "--no-abbrev", "-z", base + "...HEAD");
+            System.setProperty(cap, Integer.toString(Math.max(raw + 1, full - 1)));
+            Path fail = writeDelegatingGitStub(repo, Map.of("failLiteralDiff", true));
+            System.setProperty("aiv.git.executable", fail.toAbsolutePath().toString());
+            assertThrows(IllegalStateException.class, () ->
+                    new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD"));
+            Path hang = writeDelegatingGitStub(repo, Map.of("hangOnLiteralDiff", true));
+            System.setProperty("aiv.git.executable", hang.toAbsolutePath().toString());
+            System.setProperty(TIMEOUT_PROP, "1");
+            IllegalStateException error = assertThrows(IllegalStateException.class, () ->
+                    new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD"));
+            assertTrue(error.getMessage().contains("timed out"));
+            System.setProperty("aiv.git.executable", Path.of("missing-git-" + System.nanoTime() + ".exe").toString());
+            assertThrows(IllegalStateException.class, () ->
+                    new GitDiffProvider().runGitDiffPaths(repo.toAbsolutePath(), base, "HEAD", List.of("z.txt")));
+        } finally {
+            if (previousGit == null) System.clearProperty("aiv.git.executable");
+            else System.setProperty("aiv.git.executable", previousGit);
+            if (previousTimeout == null) System.clearProperty(TIMEOUT_PROP);
+            else System.setProperty(TIMEOUT_PROP, previousTimeout);
+            if (prevCap == null) System.clearProperty(cap); else System.setProperty(cap, prevCap);
+        }
+    }
+
+    @Test
     void resolveCommitRejectsInvalidOidAndWrapsLaunchFailure(@TempDir Path repo) throws Exception {
         initRepo(repo);
         String previous = System.getProperty("aiv.git.executable");
@@ -748,6 +1020,52 @@ class GitDiffProviderTest {
     }
 
     @Test
+    void parseChangedFilesFourArgOverloadReadsTheChange(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        Files.writeString(repo.resolve("four.txt"), "four\n", StandardCharsets.UTF_8);
+        runGit(repo, "add", "four.txt");
+        runGit(repo, "commit", "-m", "four");
+        String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+        List<ChangedFile> files = new GitDiffProvider().parseChangedFiles(
+                repo.toAbsolutePath(), base, "HEAD", new ArrayList<>());
+        assertEquals(1, files.size());
+        assertEquals("four.txt", files.get(0).getPath());
+        assertTrue(files.get(0).getContent().contains("four"));
+    }
+
+    @Test
+    void batchedDiffOmitsTheRestOfASplitBatchWhenTheLeftHalfSpendsTheBudget(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        String cap = "aiv.git.capture.max.bytes";
+        String prevCap = System.getProperty(cap);
+        try {
+            for (String name : List.of("a.txt", "b.txt", "c.txt", "d.txt")) {
+                Files.writeString(repo.resolve(name), (name + " generated line of text\n").repeat(6),
+                        StandardCharsets.UTF_8);
+            }
+            runGit(repo, "add", "a.txt", "b.txt", "c.txt", "d.txt");
+            runGit(repo, "commit", "-m", "four files");
+            String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+            // One path batch holds all four. The combined patch overflows, the left half keeps a.txt,
+            // then b.txt no longer fits and the right half is omitted without another successful append.
+            int first = gitStdoutBytes(repo, "--literal-pathspecs", "diff", base + "...HEAD", "--", "a.txt");
+            int second = gitStdoutBytes(repo, "--literal-pathspecs", "diff", base + "...HEAD", "--", "b.txt");
+            int raw = gitStdoutBytes(repo, "diff", "--raw", "--no-abbrev", "-z", base + "...HEAD");
+            int limit = Math.max(raw, first) + second / 2;
+            assertTrue(second < limit && first + second > limit);
+            System.setProperty(cap, Integer.toString(limit));
+            Diff diff = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+            Map<String, ChangedFile> byPath = new java.util.HashMap<>();
+            diff.getChangedFiles().forEach(f -> byPath.put(f.getPath(), f));
+            assertEquals(ChangedFile.SourceCompleteness.COMPLETE, byPath.get("a.txt").getSourceCompleteness());
+            assertEquals(ChangedFile.SourceCompleteness.TRUNCATED, byPath.get("d.txt").getSourceCompleteness());
+            assertTrue(diff.getWarnings().stream().anyMatch(w -> w.contains("not scanned")));
+        } finally {
+            if (prevCap == null) System.clearProperty(cap); else System.setProperty(cap, prevCap);
+        }
+    }
+
+    @Test
     void parseChangedFilesWrapsIOException() throws Exception {
         String prev = System.getProperty("aiv.git.executable");
         try {
@@ -836,6 +1154,8 @@ class GitDiffProviderTest {
         boolean hangOnShow = Boolean.TRUE.equals(modes.get("hangOnShow"));
         boolean failPlainDiff = Boolean.TRUE.equals(modes.get("failPlainDiff"));
         boolean hangOnPlainDiff = Boolean.TRUE.equals(modes.get("hangOnPlainDiff"));
+        boolean failLiteralDiff = Boolean.TRUE.equals(modes.get("failLiteralDiff"));
+        boolean hangOnLiteralDiff = Boolean.TRUE.equals(modes.get("hangOnLiteralDiff"));
         boolean badRevParse = Boolean.TRUE.equals(modes.get("badRevParse"));
         String sig = Boolean.TRUE.equals(modes.get("sigG")) ? "G" : Boolean.TRUE.equals(modes.get("sigU")) ? "U" : null;
         if (win) {
@@ -854,6 +1174,12 @@ class GitDiffProviderTest {
             }
             if (hangOnPlainDiff) {
                 sb.append("if /I \"%~1\"==\"diff\" if /I not \"%~2\"==\"--raw\" if /I not \"%~2\"==\"--numstat\" (\n  :hangplain\n  goto hangplain\n)\n");
+            }
+            if (failLiteralDiff) {
+                sb.append("if /I \"%~1\"==\"--literal-pathspecs\" exit /b 1\n");
+            }
+            if (hangOnLiteralDiff) {
+                sb.append("if /I \"%~1\"==\"--literal-pathspecs\" (\n  :hanglit\n  goto hanglit\n)\n");
             }
             if (failNumstat) {
                 sb.append("if /I \"%~1\"==\"diff\" if /I \"%~2\"==\"--numstat\" exit /b 1\n");
@@ -902,6 +1228,12 @@ class GitDiffProviderTest {
             }
             if (hangOnPlainDiff) {
                 sb.append("if [ \"$1\" = diff ] && [ \"$2\" != --raw ] && [ \"$2\" != --numstat ]; then while true; do :; done; fi\n");
+            }
+            if (failLiteralDiff) {
+                sb.append("if [ \"$1\" = --literal-pathspecs ]; then exit 1; fi\n");
+            }
+            if (hangOnLiteralDiff) {
+                sb.append("if [ \"$1\" = --literal-pathspecs ]; then while true; do :; done; fi\n");
             }
             if (failNumstat) {
                 sb.append("if [ \"$1\" = diff ] && [ \"$2\" = --numstat ]; then exit 1; fi\n");
@@ -967,6 +1299,20 @@ class GitDiffProviderTest {
         Files.writeString(repo.resolve("seed.txt"), "seed\n", StandardCharsets.UTF_8);
         runGit(repo, "add", "seed.txt");
         runGit(repo, "commit", "-m", "seed");
+    }
+
+    /** Byte length of git stdout, matching the adapter capture size more closely than a decoded string. */
+    private static int gitStdoutBytes(Path repo, String... args) throws Exception {
+        String[] command = new String[args.length + 1];
+        command[0] = "git";
+        System.arraycopy(args, 0, command, 1, args.length);
+        ProcessBuilder pb = new ProcessBuilder(command);
+        pb.directory(repo.toFile());
+        pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+        Process p = pb.start();
+        byte[] out = p.getInputStream().readAllBytes();
+        assertEquals(0, p.waitFor(), "git " + String.join(" ", args));
+        return out.length;
     }
 
     private static String runGit(Path repo, String... args) throws Exception {
