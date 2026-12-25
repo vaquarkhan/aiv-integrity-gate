@@ -211,6 +211,24 @@ class SyntaxGateTest {
     }
 
     @Test
+    void acceptsYamlWithMoreThanFiftyAliases() {
+        // apache/arrow compose.yaml reuses anchors well over 50 times; it is valid YAML.
+        StringBuilder yaml = new StringBuilder("x-common: &common\n  image: base\n  env: [A, B]\nservices:\n");
+        for (int i = 0; i < 120; i++) {
+            yaml.append("  svc").append(i).append(":\n    <<: *common\n    extra: *common\n");
+        }
+        ValidationResult r = SyntaxGate.validateYamlLike(yaml.toString());
+        assertTrue(r.valid(), r.detail());
+    }
+
+    @Test
+    void stillRejectsAnUnquotedAsteriskThatIsNotAValidAlias() {
+        // apache/kafka#21698 added "- *gradlew*" to a YAML list: a YAML loader cannot read it.
+        String yaml = "labels:\n  build:\n    - gradle/**\n    - *gradlew*\n    - build.gradle\n";
+        assertFalse(SyntaxGate.validateYamlLike(yaml).valid());
+    }
+
+    @Test
     void acceptsYamlWithApplicationTags() {
         SyntaxGate gate = new SyntaxGate(src -> ValidationResult.ok());
         GateResult r = gate.evaluate(ctx(file("site/mkdocs.yml",
