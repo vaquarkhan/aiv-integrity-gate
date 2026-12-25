@@ -427,10 +427,6 @@ public final class GitDiffProvider implements DiffProvider {
                                StringBuilder kept, Set<String> omitted, boolean[] budgetSpent) {
         int i = 0;
         while (i < changes.size()) {
-            if (budgetSpent[0]) {
-                omitFrom(changes, i, omitted);
-                return;
-            }
             int end = i;
             int chars = 0;
             List<String> paths = new ArrayList<>();
