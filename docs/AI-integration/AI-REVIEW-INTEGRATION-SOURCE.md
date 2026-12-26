@@ -11105,7 +11105,7 @@ def test_appendix_has_no_em_or_en_dashes_outside_embedded_sources():
 
 ## Part 2: changed regions in existing files
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 94 to 99
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 100 to 105
 
 Component A: pass excluded files to gates (inserted right after `filteredDiff` is built).
 
@@ -11118,7 +11118,7 @@ Component A: pass excluded files to gates (inserted right after `filteredDiff` i
                 Map.of(AIVContext.EXCLUDED_CHANGED_FILES, excluded));
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 345 to 348
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 403 to 406
 
 Component C: review-routing and change-policy are default-off.
 
@@ -11129,7 +11129,7 @@ Component C: review-routing and change-policy are default-off.
                     "review-effort", "change-category");
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 221 to 223
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 279 to 281
 
 Component J: rule actions honour gate-rated advisory rules inside a blocking result.
 

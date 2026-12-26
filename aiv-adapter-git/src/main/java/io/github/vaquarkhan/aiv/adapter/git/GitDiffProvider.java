@@ -386,6 +386,7 @@ public final class GitDiffProvider implements DiffProvider {
     List<ChangedFile> parseChangedFiles(Path workspace, String baseRef, String headRef, List<String> warnings,
                                         Set<String> omitted) {
         Map<String, RawChange> rawChanges = parseRawChanges(workspace, baseRef, headRef);
+        Map<String, GitCatFileBatch.Blob> batched = prefetchContents(workspace, headRef, rawChanges, omitted);
         List<ChangedFile> result = new ArrayList<>();
         for (RawChange raw : rawChanges.values()) {
             String path = raw.newPath() != null ? raw.newPath() : raw.oldPath();
@@ -397,8 +398,15 @@ public final class GitDiffProvider implements DiffProvider {
                 completeness = ChangedFile.SourceCompleteness.TRUNCATED;
             } else {
                 int warningsBefore = warnings.size();
-                content = type == ChangedFile.ChangeType.DELETED || raw.objectType() == ChangedFile.ObjectType.GITLINK
-                        ? "" : readFileContent(workspace, path, headRef, warnings);
+                boolean skipRead = type == ChangedFile.ChangeType.DELETED
+                        || raw.objectType() == ChangedFile.ObjectType.GITLINK;
+                if (skipRead) {
+                    content = "";
+                } else if (batched != null && batched.containsKey(path)) {
+                    content = decodeBlob(path, batched.get(path), warnings);
+                } else {
+                    content = readFileContent(workspace, path, headRef, warnings);
+                }
                 completeness = warnings.size() == warningsBefore
                         ? ChangedFile.SourceCompleteness.COMPLETE : ChangedFile.SourceCompleteness.TRUNCATED;
             }
@@ -643,6 +651,47 @@ public final class GitDiffProvider implements DiffProvider {
                 .anyMatch(".."::equals);
         if (parentSegment || normalized.startsWith("/") || normalized.matches("^[A-Za-z]:/.*")) return null;
         return normalized;
+    }
+
+    /**
+     * Reads every needed blob through one {@code git cat-file --batch} process.
+     * Returns null when the batch process cannot be used, so the caller falls back to {@code git show}.
+     */
+    Map<String, GitCatFileBatch.Blob> prefetchContents(Path workspace, String headRef, Map<String, RawChange> rawChanges,
+                                         Set<String> omitted) {
+        if (Boolean.getBoolean("aiv.git.batch.disable")) {
+            return null;
+        }
+        List<String> paths = new ArrayList<>();
+        for (RawChange raw : rawChanges.values()) {
+            String path = raw.newPath() != null ? raw.newPath() : raw.oldPath();
+            if (path == null || omitted.contains(path) || changeType(raw.status()) == ChangedFile.ChangeType.DELETED
+                    || raw.objectType() == ChangedFile.ObjectType.GITLINK) {
+                continue;
+            }
+            paths.add(path);
+        }
+        if (paths.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            return GitCatFileBatch.read(workspace, headRef, paths, gitTimeoutSeconds(), MAX_FILE_SIZE_BYTES);
+        } catch (Exception e) {
+            log.debug("git cat-file --batch failed, falling back to git show: {}", e.toString());
+            return null;
+        }
+    }
+
+    static String decodeBlob(String relativePath, GitCatFileBatch.Blob blob, List<String> warnings) {
+        if (blob.oversized()) {
+            warnings.add("File over " + MAX_FILE_SIZE_BYTES + " bytes, content not scanned: " + relativePath);
+            return "";
+        }
+        if (looksBinary(blob.bytes())) {
+            warnings.add("Binary file content not scanned: " + relativePath);
+            return "";
+        }
+        return new String(blob.bytes(), StandardCharsets.UTF_8);
     }
 
     String readFileContent(Path workspace, String relativePath, String headRef, List<String> warnings) {

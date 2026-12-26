@@ -1290,6 +1290,51 @@ class GitDiffProviderTest {
         }
     }
 
+    @Test
+    void batchPrefetchMatchesGitShowAndFallsBackWhenDisabled(@TempDir Path repo) throws Exception {
+        initRepo(repo);
+        Files.writeString(repo.resolve("batch.txt"), "from-batch\n", StandardCharsets.UTF_8);
+        Files.write(repo.resolve("bin.dat"), new byte[] {0, 1, 2, 3});
+        byte[] big = new byte[2 * 1024 * 1024 + 8];
+        new Random(2).nextBytes(big);
+        Files.write(repo.resolve("big.txt"), big);
+        runGit(repo, "add", "batch.txt", "bin.dat", "big.txt");
+        runGit(repo, "commit", "-m", "batch files");
+        String base = runGit(repo, "rev-parse", "HEAD~1").trim();
+
+        Diff batched = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+        ChangedFile text = batched.getChangedFiles().stream().filter(f -> "batch.txt".equals(f.getPath())).findFirst().orElseThrow();
+        assertTrue(text.getContent().contains("from-batch"));
+        ChangedFile binary = batched.getChangedFiles().stream().filter(f -> "bin.dat".equals(f.getPath())).findFirst().orElseThrow();
+        assertTrue(binary.getContent().isEmpty());
+        ChangedFile oversized = batched.getChangedFiles().stream().filter(f -> "big.txt".equals(f.getPath())).findFirst().orElseThrow();
+        assertTrue(oversized.getContent().isEmpty());
+        assertEquals(ChangedFile.SourceCompleteness.TRUNCATED, oversized.getSourceCompleteness());
+
+        String prev = System.getProperty("aiv.git.batch.disable");
+        try {
+            System.setProperty("aiv.git.batch.disable", "true");
+            Diff shown = new GitDiffProvider().getDiff(repo.toAbsolutePath(), base, "HEAD");
+            ChangedFile again = shown.getChangedFiles().stream().filter(f -> "batch.txt".equals(f.getPath())).findFirst().orElseThrow();
+            assertEquals(text.getContent(), again.getContent());
+        } finally {
+            if (prev == null) {
+                System.clearProperty("aiv.git.batch.disable");
+            } else {
+                System.setProperty("aiv.git.batch.disable", prev);
+            }
+        }
+
+        var raw = new GitDiffProvider.RawChange("A", null, "missing.txt", "000000", "100644",
+                "0".repeat(40), "1".repeat(40));
+        assertEquals(null, new GitDiffProvider().prefetchContents(
+                repo.toAbsolutePath(), "HEAD", Map.of("missing.txt", raw), java.util.Set.of()));
+        assertEquals(Map.of(), new GitDiffProvider().prefetchContents(
+                repo.toAbsolutePath(), "HEAD", Map.of(), java.util.Set.of()));
+        assertEquals("ok", GitDiffProvider.decodeBlob("a.txt",
+                new GitCatFileBatch.Blob("ok".getBytes(StandardCharsets.UTF_8), false), new ArrayList<>()));
+    }
+
     private static void initRepo(Path repo) throws Exception {
         runGit(repo, "init");
         runGit(repo, "config", "user.email", "test@example.com");

@@ -69,6 +69,7 @@ Shared keys accepted by the gates that scan source files (`density`, `design`, `
 | `schema_version` | integer | `1` | Must be `1`. |
 | `exclude_paths` | list of globs | empty | Repository-relative globs removed from every gate. `**` is supported; negation is not. |
 | `fail_fast` | boolean | `false` | Stop at the first blocking gate instead of collecting all findings. |
+| `gate_timeout_seconds` | integer | `0` | Per-gate time limit. `0` means unlimited. When a gate exceeds the limit, the run continues and the gate is listed under `not_checked` as `SKIPPED`. |
 | `baseline` | string | none | Path to a baseline file. Findings listed as `rule_id|file` are ignored. |
 | `skip_allowlist` | list of emails | empty | Parsed for compatibility and has no effect. `/aiv skip` is never honored; every attempt is reported as `[SKIP-IGNORED]`. |
 | `advisory_pr_label` | string | `aiv:advisory` | Label applied by `--label-pr-on-advisory` when advisory findings exist. |
@@ -155,7 +156,7 @@ Rules: `invariant.merge-conflict`, `invariant.placeholder`, `invariant.ai-edit-a
 
 | Key | Default | Meaning |
 |---|---|---|
-| `check_assertions` | `true` | Flag test functions added by the change whose body contains no assertion, expectation, verification or exception check. Java, Kotlin, Scala, Python, JavaScript, TypeScript, Go. |
+| `check_assertions` | `true` | Flag test functions added by the change whose body contains no assertion, expectation, verification or exception check. A call to `assumeThat`, a helper named `runTest` or `test*`, or a `try`/`finally` smoke test counts. Java, Kotlin, Scala, Python, JavaScript, TypeScript, Go. |
 | `require_tests` | `true` | Flag production source files changed with no test file in the diff and no conventionally named test in the workspace (`FooTest`, `test_foo`, `foo.spec`, `foo_test`, and similar). Always advisory. |
 | `ignore_comment_only_changes` | `true` | Skip `missing-tests` for a production file whose diff only changes comments or blank lines (Javadoc, license headers, comment typos). |
 | `check_test_references` | `true` | When production and test files both change, flag tests that never mention a changed production symbol. Always advisory; lexical only. |
@@ -182,7 +183,7 @@ Rules: `package-existence.unknown-package` (hard), `package-existence.unverified
 
 ### `dependency` (hard)
 
-Java and Python imports must be backed by the root `pom.xml` or `requirements.txt` / `pyproject.toml`. Python standard library and first-party packages are allowed automatically.
+Java and Python imports must be backed by the root `pom.xml` or a Python manifest (`requirements*.txt`, `pyproject.toml`, a lockfile, or conda `environment.yml`). Python standard library and first-party packages are allowed automatically, including a folder of Python files that has no `__init__.py`.
 
 | Key | Default | Meaning |
 |---|---|---|

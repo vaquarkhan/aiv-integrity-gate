@@ -33,7 +33,7 @@ import java.util.List;
 public final class SyntaxGate implements QualityGate {
 
     private static final JavaParser JAVA_PARSER = new JavaParser(
-            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_17));
+            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.RAW));
 
     private final SourceValidator pythonValidator;
     private final SourceValidator jsValidator;
@@ -135,6 +135,9 @@ public final class SyntaxGate implements QualityGate {
             if (isTsConfig(lowerPath)) {
                 return ValidationResult.skipped("tsconfig JSON may contain comments and requires a TypeScript parser");
             }
+            if (isFixturePath(lowerPath)) {
+                return ValidationResult.skipped("JSON fixture is not required to be valid JSON");
+            }
             return validateJson(content);
         }
         return null;
@@ -149,6 +152,14 @@ public final class SyntaxGate implements QualityGate {
             return c == '#';
         }
         return false;
+    }
+
+    /** Fixture trees hold payloads that are deliberately not the language the extension names. */
+    static boolean isFixturePath(String lowerPath) {
+        String path = lowerPath.replace('\\', '/');
+        return path.contains("/testdata/") || path.startsWith("testdata/")
+                || path.contains("/fixtures/") || path.startsWith("fixtures/")
+                || path.contains("/fixture/") || path.startsWith("fixture/");
     }
 
     static boolean isTsConfig(String lowerPath) {

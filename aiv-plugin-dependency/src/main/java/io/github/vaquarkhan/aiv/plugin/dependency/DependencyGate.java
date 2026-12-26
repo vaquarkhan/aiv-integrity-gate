@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
 public final class DependencyGate implements QualityGate {
 
     private static final JavaParser JAVA_PARSER = new JavaParser(
-            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_17));
+            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.RAW));
 
     private static final Logger log = LoggerFactory.getLogger(DependencyGate.class);
     private static final Set<String> JAVA_BUILTIN_PREFIXES = Set.of("java.", "javax.", "jakarta.", "com.sun.");
@@ -55,8 +55,9 @@ public final class DependencyGate implements QualityGate {
     private static final Pattern GROUP_ID_TAG = Pattern.compile("<groupId>\\s*([^<]+?)\\s*</groupId>");
     private static final Pattern PY_REQUIREMENT = Pattern.compile(
             "[\"']([A-Za-z0-9][A-Za-z0-9._-]*)\\s*(?:\\[[^\\]\"']*\\])?\\s*(?:[<>=!~;@][^\"']*)?[\"']");
-    private static final List<String> PY_MANIFESTS = List.of(
-            "requirements.txt", "pyproject.toml", "uv.lock", "poetry.lock", "pdm.lock");
+    private static final List<String> PY_LOCKFILES = List.of("uv.lock", "poetry.lock", "pdm.lock");
+    private static final Pattern CONDA_DEP = Pattern.compile(
+            "^\\s*-\\s+['\"]?([A-Za-z0-9][A-Za-z0-9._-]*)");
     private static final Pattern LOCK_PACKAGE = Pattern.compile("(?m)^name = \"([^\"]+)\"");
     private static final Pattern TRIPLE_QUOTE = Pattern.compile("\"\"\"|'''");
     private static final Pattern TOML_KEY_VALUE = Pattern.compile("^([A-Za-z0-9_.\"-]+)\\s*=\\s*(.*)$");
@@ -335,7 +336,7 @@ public final class DependencyGate implements QualityGate {
         Path dir = root.resolve(path).normalize().getParent();
         while (dir != null && dir.startsWith(root) && !dir.equals(root)) {
             Path d = dir;
-            if (PY_MANIFESTS.stream().anyMatch(n -> Files.isRegularFile(d.resolve(n)))) {
+            if (hasPythonManifest(d)) {
                 allowed.addAll(cache.computeIfAbsent(d, this::loadPythonDependencies));
             }
             dir = dir.getParent();
@@ -469,31 +470,96 @@ public final class DependencyGate implements QualityGate {
         return text.replaceAll("\"[^\"]*\"|'[^']*'", "").replaceAll("#.*$", "");
     }
 
+    /** Test hook: force the manifest directory listing to fail. */
+    static boolean manifestListFailureForTest;
+    /** Test hook: force a manifest file read to fail. */
+    static boolean manifestReadFailureForTest;
+
+    static boolean hasPythonManifest(Path dir) {
+        if (dir == null || !Files.isDirectory(dir)) {
+            return false;
+        }
+        try (var stream = Files.list(dir)) {
+            if (manifestListFailureForTest) {
+                throw new java.io.IOException("forced manifest list failure");
+            }
+            return stream.anyMatch(p -> Files.isRegularFile(p) && isPythonManifestName(p.getFileName().toString()));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static boolean isPythonManifestName(String name) {
+        if (name == null) {
+            return false;
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        return (lower.startsWith("requirements") && lower.endsWith(".txt"))
+                || lower.equals("pyproject.toml")
+                || PY_LOCKFILES.contains(lower)
+                || lower.equals("environment.yml")
+                || lower.equals("environment.yaml");
+    }
+
     private Set<String> loadPythonDependencies(Path workspace) {
         Set<String> allowed = new HashSet<>();
-        for (String name : PY_MANIFESTS) {
-            Path p = workspace.resolve(name);
-            if (!Files.exists(p)) continue;
-            try {
-                String content = Files.readString(p);
-                if (name.endsWith(".lock")) {
-                    // A lockfile lists every installed package, including those a package gets
-                    // through another dependency (pydantic through apache-airflow).
-                    Matcher m = LOCK_PACKAGE.matcher(content);
-                    while (m.find()) allowed.add(m.group(1));
-                } else if (name.endsWith(".txt")) {
-                    for (String line : content.split("\n")) {
-                        String pkg = line.split("[=<>!]")[0].trim().replace("_", "-");
-                        if (!pkg.isEmpty() && !pkg.startsWith("#")) allowed.add(pkg);
-                    }
-                } else {
-                    allowed.addAll(pyprojectDependencies(content));
-                }
-            } catch (Exception e) {
-                log.debug("Could not load Python dependencies from {}", name, e);
+        if (workspace == null || !Files.isDirectory(workspace)) {
+            return allowed;
+        }
+        try (var stream = Files.list(workspace)) {
+            if (manifestListFailureForTest) {
+                throw new java.io.IOException("forced manifest list failure");
             }
+            stream.filter(Files::isRegularFile).forEach(p -> readPythonManifest(p, allowed));
+        } catch (Exception e) {
+            log.debug("Could not list Python manifests in {}", workspace, e);
         }
         return allowed;
+    }
+
+    private void readPythonManifest(Path file, Set<String> allowed) {
+        String name = file.getFileName().toString();
+        if (!isPythonManifestName(name)) {
+            return;
+        }
+        try {
+            if (manifestReadFailureForTest) {
+                throw new java.io.IOException("forced manifest read failure");
+            }
+            String content = Files.readString(file);
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".lock")) {
+                // A lockfile lists every installed package, including those a package gets
+                // through another dependency (pydantic through apache-airflow).
+                Matcher m = LOCK_PACKAGE.matcher(content);
+                while (m.find()) allowed.add(m.group(1));
+            } else if (lower.endsWith(".txt")) {
+                for (String line : content.split("\n")) {
+                    String pkg = line.split("[=<>!]")[0].trim().replace("_", "-");
+                    if (!pkg.isEmpty() && !pkg.startsWith("#")) allowed.add(pkg);
+                }
+            } else if (lower.startsWith("environment.")) {
+                condaDependencies(content, allowed);
+            } else {
+                allowed.addAll(pyprojectDependencies(content));
+            }
+        } catch (Exception e) {
+            log.debug("Could not load Python dependencies from {}", name, e);
+        }
+    }
+
+    /** Package names from a conda environment file, including the nested pip list. */
+    static void condaDependencies(String content, Set<String> out) {
+        for (String line : content.split("\n")) {
+            Matcher m = CONDA_DEP.matcher(line);
+            if (!m.find()) {
+                continue;
+            }
+            String name = m.group(1);
+            if (!name.equalsIgnoreCase("pip")) {
+                out.add(name);
+            }
+        }
     }
 
     /**
@@ -541,6 +607,14 @@ public final class DependencyGate implements QualityGate {
                         modules.add(file.getParent().getFileName().toString());
                     } else if (name.endsWith(".py")) {
                         modules.add(name.substring(0, name.length() - 3));
+                    }
+                    if (name.endsWith(".py")) {
+                        // Namespace folders such as FastAPI's docs_src have no __init__.py, but
+                        // imports still use the folder name: from docs_src.events import ...
+                        for (Path dir = file.getParent(); dir != null && dir.startsWith(workspace)
+                                && !dir.equals(workspace); dir = dir.getParent()) {
+                            modules.add(dir.getFileName().toString());
+                        }
                     }
                     return FileVisitResult.CONTINUE;
                 }

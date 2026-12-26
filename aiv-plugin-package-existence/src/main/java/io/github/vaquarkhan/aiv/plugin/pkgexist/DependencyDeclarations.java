@@ -51,6 +51,7 @@ final class DependencyDeclarations {
         List<Decl> out = new ArrayList<>();
         String[] lines = content.split("\n", -1);
         boolean[] tomlDepLine = base.equals("pyproject.toml") ? tomlDependencyLines(lines) : null;
+        boolean[] npmDepLine = base.equals("package.json") ? packageJsonDependencyLines(lines) : null;
         for (int i = 0; i < lines.length; i++) {
             String t = lines[i].trim();
             if (t.isEmpty() || !(fileIsAdded || addedLines.contains(t))) {
@@ -66,7 +67,7 @@ final class DependencyDeclarations {
                 if (tomlDepLine[i] && m.find()) {
                     out.add(new Decl("pypi", m.group(1), i + 1));
                 }
-            } else {
+            } else if (npmDepLine != null && npmDepLine[i]) {
                 Matcher m = JSON_DEP.matcher(t);
                 if (m.find() && !isJsonMetadataKey(m.group(1))) {
                     out.add(new Decl("npm", m.group(1), i + 1));
@@ -130,6 +131,69 @@ final class DependencyDeclarations {
         }
         Matcher m = PEP508_NAME.matcher(line);
         return m.find() ? m.group(1) : null;
+    }
+
+    private static final Set<String> NPM_DEPENDENCY_SECTIONS = Set.of(
+            "dependencies", "devDependencies", "optionalDependencies", "peerDependencies");
+
+    /**
+     * Lines inside an npm dependency object. Top-level package.json strings such as
+     * {@code "copilotRuntimeVersion": "1.0.120-2"} are not packages (microsoft/vscode#351802).
+     */
+    static boolean[] packageJsonDependencyLines(String[] lines) {
+        boolean[] out = new boolean[lines.length];
+        int depth = 0;
+        int sectionDepth = -1;
+        boolean pendingSection = false;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (sectionDepth >= 0) {
+                out[i] = true;
+            }
+            for (int c = 0; c < line.length(); c++) {
+                char ch = line.charAt(c);
+                if (ch == '"') {
+                    int end = closingQuote(line, c + 1);
+                    if (end < 0) {
+                        break;
+                    }
+                    String key = line.substring(c + 1, end);
+                    String rest = line.substring(end + 1).trim();
+                    if (depth == 1 && NPM_DEPENDENCY_SECTIONS.contains(key) && rest.startsWith(":")) {
+                        pendingSection = true;
+                    }
+                    c = end;
+                    continue;
+                }
+                if (ch == '{') {
+                    depth++;
+                    if (pendingSection) {
+                        sectionDepth = depth;
+                        pendingSection = false;
+                        out[i] = true;
+                    }
+                } else if (ch == '}') {
+                    if (sectionDepth == depth) {
+                        sectionDepth = -1;
+                    }
+                    depth = Math.max(0, depth - 1);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Index of the closing quote, or -1 when the string is unterminated. */
+    static int closingQuote(String line, int from) {
+        for (int i = from; i < line.length(); i++) {
+            char ch = line.charAt(i);
+            if (ch == '\\' && i + 1 < line.length()) {
+                i++;
+            } else if (ch == '"') {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private static boolean isJsonMetadataKey(String key) {
