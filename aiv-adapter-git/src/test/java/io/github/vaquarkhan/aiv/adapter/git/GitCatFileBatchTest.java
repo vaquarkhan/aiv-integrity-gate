@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -84,8 +85,14 @@ class GitCatFileBatchTest {
         assertThrows(IOException.class, () -> GitCatFileBatch.read(
                 repo.resolve("missing-dir"), "HEAD", List.of("a.txt"), 1, 1024));
 
-        Path hung = repo.resolve("hung-git.cmd");
-        Files.writeString(hung, "@echo off\r\n:loop\r\ngoto loop\r\n");
+        boolean win = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+        Path hung = repo.resolve(win ? "hung-git.cmd" : "hung-git.sh");
+        if (win) {
+            Files.writeString(hung, "@echo off\r\n:loop\r\ngoto loop\r\n");
+        } else {
+            Files.writeString(hung, "#!/bin/sh\nwhile true; do :; done\n");
+            hung.toFile().setExecutable(true, true);
+        }
         String prev = System.getProperty("aiv.git.executable");
         try {
             System.setProperty("aiv.git.executable", hung.toAbsolutePath().toString());
