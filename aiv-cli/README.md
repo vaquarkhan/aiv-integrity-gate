@@ -9,7 +9,7 @@ mvn -pl aiv-cli -am clean package
 java -jar aiv-cli/target/aiv-cli-<version>.jar --version
 ```
 
-The source branch can contain capabilities that are not released yet. The current release on Maven Central is 3.0.4 (`io.github.vaquarkhan:aiv-cli:3.0.4`).
+The source branch can contain capabilities that are not released yet. The current release on Maven Central is 3.0.5 (`io.github.vaquarkhan:aiv-cli:3.0.5`).
 
 ## Commands
 

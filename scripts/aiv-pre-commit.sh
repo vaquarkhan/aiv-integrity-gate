@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "${AIV_WORKSPACE:-.}"
 
-VERSION="${AIV_VERSION:-3.0.4}"
+VERSION="${AIV_VERSION:-3.0.5}"
 JAR="${AIV_CLI_JAR:-}"
 EXPECTED_SHA256="$(printf '%s' "${AIV_CLI_JAR_SHA256:-}" | tr 'A-F' 'a-f')"
 

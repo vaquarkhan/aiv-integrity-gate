@@ -172,7 +172,7 @@ Airflow uses `prek` as its pre-commit runner. Add AIV so contributors see the ev
 # .pre-commit-config.yaml (excerpt)
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.4
+    rev: v3.0.5
     hooks:
       - id: aiv-gate
 ```
@@ -203,11 +203,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.4
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.5
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: 3.0.4
-          cli-jar-sha256: 32906656c8baeb45c1cb8254d4785656cb5106bfa837092896ac28cd4726abd4   # aiv-cli-3.0.4.jar on Maven Central
+          aiv-version: 3.0.5
           label-deterministic-findings: 'true'
           comment-deterministic-findings: 'true'
 ```
