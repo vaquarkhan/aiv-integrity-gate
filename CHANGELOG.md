@@ -7,6 +7,7 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 ### Maintainer-facing
 
 - **Maven Central 429 retries:** `.mvn/maven.config` raises the resolver HTTP retry count so a cold Maven cache after a release version bump does not fail CI on the first Maven Central `429 Too Many Requests` burst. Release workflows call the same Maven build.
+- **Docs pins for 3.0.5:** `docs/DEPLOYMENT.md` and `docs/GITHUB-QUICKSTART.md` now pin CLI 3.0.5, the published SHA-256 `65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c`, and Action commit `a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75`.
 
 ## 3.0.5
 
