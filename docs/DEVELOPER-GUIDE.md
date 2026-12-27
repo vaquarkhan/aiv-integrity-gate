@@ -345,6 +345,7 @@ Design rules for gates:
 | Symptom | Likely cause |
 |---|---|
 | `jacoco:check` failed | Missed lines in new code; open the HTML report |
+| Maven Central `429 Too Many Requests` | A release version bump changes every `pom.xml`, so the Actions Maven cache misses. `.mvn/maven.config` retries those downloads; wait and rerun if Central stays rate-limited |
 | Gate missing from the report | Module not on the CLI classpath, or `enabled: false` |
 | `package-existence` reports `UNVERIFIED` | No network or registry unreachable; set `pypi_url`/`npm_url`/`maven_url` to a mirror or `strict: true` to fail |
 | Python files never fail the syntax gate | No Python interpreter on `PATH`; set `-Daiv.python.command` |
