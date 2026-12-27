@@ -909,6 +909,79 @@ class OrchestratorTest {
     }
 
     @Test
+    void gateTimeoutReturnsSkippedResultAndKeepsTheRunGoing() {
+        var diffProvider = (DiffProvider) (workspace, baseRef, headRef) ->
+                new Diff(baseRef, headRef, List.of(), "");
+        var configProvider = (ConfigProvider) workspace -> new AIVConfig(allGatesDisabled(),
+                Map.of("gate_timeout_seconds", 1));
+        var results = new ArrayList<AIVResult>();
+        int exit = new Orchestrator(diffProvider, configProvider, results::add)
+                .run(Paths.get("."), "main", "HEAD");
+        assertEquals(0, exit);
+        assertEquals(0, Orchestrator.gateTimeoutSeconds(new AIVConfig(List.of(), Map.of())));
+        assertEquals(4, Orchestrator.gateTimeoutSeconds(new AIVConfig(List.of(), Map.of("gate_timeout_seconds", 4))));
+        assertEquals(7, Orchestrator.gateTimeoutSeconds(new AIVConfig(List.of(), Map.of("gate_timeout_seconds", "7"))));
+        assertEquals(0, Orchestrator.gateTimeoutSeconds(new AIVConfig(List.of(), Map.of("gate_timeout_seconds", -3))));
+        assertThrows(IllegalArgumentException.class, () ->
+                Orchestrator.gateTimeoutSeconds(new AIVConfig(List.of(), Map.of("gate_timeout_seconds", "nope"))));
+
+        var context = new AIVContext(Paths.get("."), new Diff("main", "HEAD", List.of(), ""),
+                new AIVConfig(List.of(), Map.of()));
+        assertTrue(Orchestrator.evaluateGate(new io.github.vaquarkhan.aiv.core.testgates.PassGate(), context, 0).isPassed());
+        assertTrue(Orchestrator.evaluateGate(new io.github.vaquarkhan.aiv.core.testgates.PassGate(), context, 2).isPassed());
+        GateResult timed = Orchestrator.evaluateGate(new SlowGate(), context, 1);
+        assertTrue(timed.isPassed());
+        assertTrue(timed.getMessage().startsWith("SKIPPED"));
+        assertEquals(1, NotChecked.of(new AIVResult(true, List.of(timed), List.of())).size());
+        assertThrows(IllegalStateException.class, () -> Orchestrator.evaluateGate(new BoomGate(), context, 2));
+        assertThrows(IllegalStateException.class, () -> Orchestrator.evaluateGate(new ErrorGate(), context, 2));
+        Thread.currentThread().interrupt();
+        assertThrows(IllegalStateException.class, () -> Orchestrator.evaluateGate(new SlowGate(), context, 5));
+        assertTrue(Thread.interrupted());
+    }
+
+    private static final class SlowGate implements io.github.vaquarkhan.aiv.port.QualityGate {
+        @Override
+        public String getId() {
+            return "slow";
+        }
+
+        @Override
+        public GateResult evaluate(AIVContext context) {
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return GateResult.pass(getId());
+        }
+    }
+
+    private static final class BoomGate implements io.github.vaquarkhan.aiv.port.QualityGate {
+        @Override
+        public String getId() {
+            return "boom";
+        }
+
+        @Override
+        public GateResult evaluate(AIVContext context) {
+            throw new IllegalStateException("boom");
+        }
+    }
+
+    private static final class ErrorGate implements io.github.vaquarkhan.aiv.port.QualityGate {
+        @Override
+        public String getId() {
+            return "error";
+        }
+
+        @Override
+        public GateResult evaluate(AIVContext context) {
+            throw new AssertionError("error");
+        }
+    }
+
+    @Test
     void applyBaselineNoopWithoutConfig() {
         var raw = GateResult.fail("invariant", "x", List.of(
                 Finding.atLine("invariant.placeholder", "a.java", 1, "FIXME")));

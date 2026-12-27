@@ -21,8 +21,10 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -144,6 +146,43 @@ public final class GithubPrDeterministicFindingsPublisher {
         return body;
     }
 
+    /**
+     * Up to five rules, hard rules first, then by finding count. Each rule lists up to three files.
+     * Omitted when the comment has only one finding.
+     */
+    static String topIssues(List<SelectedFinding> selected) {
+        if (selected == null || selected.size() < 2) {
+            return "";
+        }
+        Map<String, List<SelectedFinding>> byRule = new LinkedHashMap<>();
+        for (SelectedFinding s : selected) {
+            byRule.computeIfAbsent(s.finding().getRuleId(), k -> new ArrayList<>()).add(s);
+        }
+        List<String> rules = new ArrayList<>(byRule.keySet());
+        rules.sort(Comparator
+                .comparing((String rule) -> byRule.get(rule).stream().noneMatch(SelectedFinding::blocksCi))
+                .thenComparing((String rule) -> -byRule.get(rule).size())
+                .thenComparing(rule -> rule));
+        StringBuilder out = new StringBuilder("**Fix first**\n\n");
+        int shown = 0;
+        for (String rule : rules) {
+            if (shown++ == 5) {
+                break;
+            }
+            List<SelectedFinding> group = byRule.get(rule);
+            out.append("- `").append(rule).append("` (").append(group.size()).append("): ");
+            List<String> files = new ArrayList<>();
+            for (SelectedFinding s : group) {
+                String file = s.finding().getFilePath();
+                if (file != null && !files.contains(file) && files.size() < 3) {
+                    files.add(file);
+                }
+            }
+            out.append(String.join(", ", files.stream().map(f -> "`" + f + "`").toList())).append('\n');
+        }
+        return out.toString();
+    }
+
     /** Stable Markdown rendering, deliberately free of AI-authorship claims and model output. */
     public static String render(List<SelectedFinding> selected) {
         return renderBody(selected, List.of());
@@ -169,6 +208,10 @@ public final class GithubPrDeterministicFindingsPublisher {
                     .append(" need review under repository policy.");
         }
         out.append("\n\n");
+        String fixFirst = topIssues(selected);
+        if (!fixFirst.isEmpty()) {
+            out.append(fixFirst).append('\n');
+        }
         if (!notChecked.isEmpty()) {
             out.append("**Not checked:** ").append(NotChecked.summary(notChecked))
                     .append(". Review these parts by hand; a pass does not cover them.\n\n");

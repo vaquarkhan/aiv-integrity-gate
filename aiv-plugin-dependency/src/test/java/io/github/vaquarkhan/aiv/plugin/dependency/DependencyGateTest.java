@@ -467,6 +467,47 @@ class DependencyGateTest {
         assertEquals(Set.of("flask", "pendulum", "kubernetes", "pytest", "python", "sqlalchemy", "mock"), deps);
     }
 
+    @Test
+    void readsDevRequirementsCondaEnvAndNamespaceFolders(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("requirements-dev.txt"), "feedparser\n");
+        Files.writeString(dir.resolve("environment.yml"), "dependencies:\n  - python=3.11\n  - sqlalchemy\n  - pip:\n    - httpx\n");
+        Path docs = Files.createDirectories(dir.resolve("docs_src").resolve("events"));
+        Files.writeString(docs.resolve("main.py"), "VALUE = 1\n");
+        var gate = new DependencyGate();
+        assertTrue(gate.evaluate(context(dir, List.of(new ChangedFile("tests/test_feed.py", ChangedFile.ChangeType.ADDED,
+                "import feedparser\nimport sqlalchemy\nimport httpx\nfrom docs_src.events import main\n")))).isPassed());
+        assertFalse(gate.evaluate(context(dir, List.of(new ChangedFile("app.py", ChangedFile.ChangeType.ADDED,
+                "import not_declared_anywhere\n")))).isPassed());
+        assertTrue(DependencyGate.isPythonManifestName("requirements-dev.txt"));
+        assertFalse(DependencyGate.isPythonManifestName("notes.txt"));
+        assertFalse(DependencyGate.hasPythonManifest(dir.resolve("missing")));
+        assertFalse(DependencyGate.hasPythonManifest(null));
+        assertFalse(DependencyGate.isPythonManifestName(null));
+        assertTrue(DependencyGate.isPythonManifestName("environment.yaml"));
+        java.util.Set<String> conda = new java.util.HashSet<>();
+        DependencyGate.condaDependencies("name: x\n  - pip\n  - feedparser>=1\n", conda);
+        assertEquals(java.util.Set.of("feedparser"), conda);
+        Path fileWs = dir.resolve("not-a-dir");
+        Files.writeString(fileWs, "x");
+        assertTrue(gate.evaluate(context(fileWs, List.of(new ChangedFile("z.py", ChangedFile.ChangeType.ADDED,
+                "import os\n")))).isPassed());
+        DependencyGate.manifestListFailureForTest = true;
+        try {
+            assertFalse(DependencyGate.hasPythonManifest(dir));
+            assertTrue(gate.evaluate(context(dir, List.of(new ChangedFile("z.py", ChangedFile.ChangeType.ADDED,
+                    "import os\n")))).isPassed());
+        } finally {
+            DependencyGate.manifestListFailureForTest = false;
+        }
+        DependencyGate.manifestReadFailureForTest = true;
+        try {
+            assertTrue(gate.evaluate(context(dir, List.of(new ChangedFile("z.py", ChangedFile.ChangeType.ADDED,
+                    "import os\n")))).isPassed());
+        } finally {
+            DependencyGate.manifestReadFailureForTest = false;
+        }
+    }
+
     private AIVContext context(Path workspace, List<ChangedFile> files, String rawDiff) {
         var diff = new Diff("main", "HEAD", files, rawDiff);
         var config = new AIVConfig(List.of(new AIVConfig.GateConfig("dependency", true, Map.of())), Map.of());

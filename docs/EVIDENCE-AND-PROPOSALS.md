@@ -69,12 +69,12 @@ The chain is `h_i = SHA256(h_(i-1) || record_i)`. Without an anchor it proves in
 
 ```bash
 java -jar aiv-cli.jar report --audit-log .aiv/audit/aiv.log --out aiv-report.html \
-    --labels labels.csv --min-labeled 20 --export-jsonl out/
+    --labels labels.csv --min-labeled 20 --export-jsonl out/ --minutes-per-round 15
 ```
 
-The chain is verified before anything is counted; a broken chain still produces a report with the break called out, and the command exits `1`.
+The chain is verified before anything is counted; a broken chain still produces a report with the break called out, and the command exits `1`. The command also prints a `value:` line.
 
-The report is static HTML with no script and no external requests: per-rule findings, runs, files, findings seen in blocking versus advisory gate results, reviewer labels and a calibration verdict, per-gate failures, override counts, and proposal checks.
+The report is static HTML with no script and no external requests: a "Value over this period" table (runs blocked, advisory-only runs, blocked head refs fixed later, confirmed catches, false alarms, precision, blocks per gate, and review minutes saved when `--minutes-per-round` is set), per-rule findings, runs, files, findings seen in blocking versus advisory gate results, reviewer labels and a calibration verdict, per-gate failures, override counts, and proposal checks. Minutes saved is the later-fix count times the number you pass. Without that option the report does not invent a time figure.
 
 ### Calibrating a rule before you make it blocking
 

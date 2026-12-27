@@ -602,10 +602,155 @@ class TestAdequacyGateTest {
 
     @Test
     void braceBodyHelper() {
-        assertNull(AssertionScanner.braceBody(new String[]{"a", "b", "c", "d {", "}"}, 0));
+        assertEquals("{", AssertionScanner.braceBody(new String[]{"a", "b", "c", "d {", "}"}, 0).substring(0, 1));
         assertEquals("{ x }", AssertionScanner.braceBody(new String[]{"void a()", "{ x }"}, 0));
         assertNotNull(AssertionScanner.braceBody(new String[]{"{", "open"}, 0));
         assertNull(AssertionScanner.braceBody(new String[]{"no", "brace"}, 0));
+        assertNull(AssertionScanner.braceBody(new String[]{"void pending();"}, 0));
+        String jsonCall = AssertionScanner.braceBody(new String[]{
+                "void residual() {",
+                "  parse(\"{\\\"file-scan-tasks\\\":[}]}\");",
+                "  assertThat(tasks.get(0).residual()).isEqualTo(expected);",
+                "}"
+        }, 0);
+        assertTrue(jsonCall.contains("assertThat"), jsonCall);
+        assertTrue(AssertionScanner.braceBody(new String[]{
+                "void commented() {",
+                "  // }",
+                "  /* { */",
+                "  char c = '}';",
+                "  String s = \"\\\"}\";",
+                "  String t = \"\"\"",
+                "  } still text",
+                "  \"\"\";",
+                "  assertEquals(1, 1);",
+                "}"
+        }, 0).contains("assertEquals"));
+    }
+
+    @Test
+    void icebergAssertionStylesAreNotFlagged() {
+        AddedLines none = AddedLines.parse(null);
+        String multiLineCall = """
+            class TestTableScanResponseParser {
+              @Test
+              public void residualFilterTakesPrecedenceOverScanFilter() {
+                List tasks =
+                    TableScanResponseParser.parseFileScanTasks(
+                        JsonUtil.parse(
+                            "{\\"file-scan-tasks\\":[" + TASK + ",\\"residual-filter\\":true}]}",
+                            node -> node),
+                        List.of(),
+                        PARTITION_SPECS_BY_ID,
+                        true,
+                        Expressions.equal("id", 1));
+                assertThat(tasks.get(0).residual()).isEqualTo(Expressions.alwaysTrue());
+              }
+            }
+            """;
+        assertTrue(AssertionScanner.scan("TestTableScanResponseParser.java", multiLineCall, true, none).isEmpty());
+
+        String assumeThatOnly = """
+            class TestColumnStatsWatermarkExtractor {
+              @TestTemplate
+              public void testTimestampNanoAccepted() {
+                assumeThat(columnName).isEqualTo("timestamp_column");
+                new ColumnStatsWatermarkExtractor(NANO_SCHEMA, "timestamp_ns_column", null);
+              }
+            }
+            """;
+        assertTrue(AssertionScanner.scan("TestColumnStatsWatermarkExtractor.java", assumeThatOnly, true, none).isEmpty());
+
+        String helperDelegates = """
+            class TestSparkV2Filters {
+              @Test
+              public void testVariantGet() {
+                testUDF(vg, Expressions.extract("v", "$.city", "string"), "NYC", DataTypes.StringType);
+              }
+
+              @Test
+              public void testPrimitiveTypesWithLegacyTimestampMappingDisabled() throws Exception {
+                testConverter(new DataGenerators.Primitives(false), false);
+              }
+
+              @Test
+              void testWriteWithNullBranch() throws Exception {
+                runTest(rows, this.env, false, 1, props);
+              }
+
+              private void testUDF(
+                  Object udf,
+                  Object expectedTerm,
+                  Object value,
+                  Object dataType) {
+                assertEquals(expectedTerm, SparkV2Filters.convert(udf));
+              }
+            }
+            """;
+        assertTrue(AssertionScanner.scan("TestSparkV2Filters.java", helperDelegates, true, none).isEmpty());
+
+        String smoke = """
+            class TestViews {
+              @Test
+              void analyzeCachedTemporaryViewColumns() {
+                String viewName = viewName("analyze_view");
+                sql("CREATE VIEW %s AS SELECT id FROM %s", viewName, tableName);
+                try {
+                  sql("CACHE TABLE %s", viewName);
+                  sql("ANALYZE TABLE %s COMPUTE STATISTICS FOR COLUMNS temp_id", viewName);
+                } finally {
+                  sql("UNCACHE TABLE %s", viewName);
+                  sql("DROP VIEW %s", viewName);
+                }
+              }
+            }
+            """;
+        assertTrue(AssertionScanner.scan("TestViews.java", smoke, true, none).isEmpty());
+        assertFalse(AssertionScanner.smokeTest("{ helper(); }"));
+        assertTrue(AssertionScanner.smokeTest("{ try { sql(); } finally { sql(); } }"));
+    }
+
+    @Test
+    void sampleTestInsideTextBlockIsNotALiveTest() {
+        AddedLines none = AddedLines.parse(null);
+        String host = """
+            class HostTest {
+              @Test
+              void embedsSample() {
+                // \"\"\"
+                /* \"\"\"
+                   still comment \"\"\" */
+                String quoted = "a\\"b";
+                char quote = '\\'';
+                String sample = \"\"\"
+                    class Sample {
+                      @Test
+                      void noAssert() {
+                        work();
+                      }
+                      void helper() {
+                        assertEquals(1, 1);
+                      }
+                    }
+                    \\\"\"\"
+                    still sample
+                    \"\"\";
+                assertEquals(sample, sample);
+              }
+
+              @Test
+              void liveCallOnly() {
+                work();
+              }
+            }
+            """;
+        List<Finding> found = AssertionScanner.scan("HostTest.java", host, true, none);
+        assertEquals(1, found.size());
+        assertTrue(found.get(0).getMessage().contains("liveCallOnly"), found.get(0).getMessage());
+        assertFalse(AssertionScanner.assertingHelpers(host.split("\n", -1)).contains("helper"));
+        boolean[] sample = AssertionScanner.textBlockLines(host.split("\n", -1));
+        assertTrue(sample[9]);
+        assertFalse(sample[1]);
     }
 
     // ---------------- AddedLines ----------------

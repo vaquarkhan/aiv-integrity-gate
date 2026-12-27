@@ -105,6 +105,12 @@ public final class AuditReport {
     final List<Map<String, Object>> proposals = new ArrayList<>();
     final String firstTs;
     final String lastTs;
+    final int blockedRuns;
+    final int advisoryOnlyRuns;
+    final int fixedAfterBlock;
+    final int confirmed;
+    final int falseAlarms;
+    final Map<String, Integer> blocksPerGate;
 
     private AuditReport(VerifyResult chain, String head, List<Map<String, Object>> records, List<Label> labels) {
         this.chain = chain;
@@ -120,6 +126,12 @@ public final class AuditReport {
         }
         int runs = 0;
         int passed = 0;
+        int blocked = 0;
+        int advisoryOnly = 0;
+        int fixed = 0;
+        Map<String, Integer> blocks = new TreeMap<>();
+        java.util.Set<String> blockedHeads = new java.util.HashSet<>();
+        java.util.Set<String> fixedHeads = new java.util.HashSet<>();
         String first = null;
         String last = null;
         for (int i = 0; i < records.size(); i++) {
@@ -138,18 +150,27 @@ public final class AuditReport {
                 continue;
             }
             runs++;
-            if (Boolean.TRUE.equals(r.get("passed"))) {
+            boolean runPassed = Boolean.TRUE.equals(r.get("passed"));
+            if (runPassed) {
                 passed++;
+            } else {
+                blocked++;
             }
             countOverrides(r.get("overrides"));
+            boolean advisoryFail = false;
             for (Object go : JsonLite.list(r.get("gates"))) {
                 String gid = JsonLite.str(JsonLite.get(go, "id"));
                 int[] g = gates.computeIfAbsent(gid, k -> new int[3]);
                 g[0]++;
                 boolean gatePassed = Boolean.TRUE.equals(JsonLite.get(go, "passed"));
-                boolean blocks = Boolean.TRUE.equals(JsonLite.get(go, "blocks_ci"));
+                boolean blocksCi = Boolean.TRUE.equals(JsonLite.get(go, "blocks_ci"));
                 if (!gatePassed) {
-                    g[blocks ? 1 : 2]++;
+                    g[blocksCi ? 1 : 2]++;
+                    if (blocksCi) {
+                        blocks.merge(gid, 1, Integer::sum);
+                    } else {
+                        advisoryFail = true;
+                    }
                 }
                 for (Object fo : JsonLite.list(JsonLite.get(go, "findings"))) {
                     String rule = JsonLite.str(JsonLite.get(fo, "rule_id"));
@@ -159,7 +180,7 @@ public final class AuditReport {
                     s.findings++;
                     s.runs.add(i);
                     s.files.add(file);
-                    if (blocks) {
+                    if (blocksCi) {
                         s.blocking++;
                     } else {
                         s.advisory++;
@@ -177,9 +198,35 @@ public final class AuditReport {
                     }
                 }
             }
+            if (runPassed && advisoryFail) {
+                advisoryOnly++;
+            }
+            String headRef = JsonLite.str(r.get("head_sha"));
+            if (headRef == null || headRef.isBlank()) {
+                headRef = JsonLite.str(r.get("head_ref"));
+            }
+            if (headRef != null && !headRef.isBlank() && !"HEAD".equalsIgnoreCase(headRef)) {
+                if (!runPassed) {
+                    blockedHeads.add(headRef);
+                } else if (blockedHeads.contains(headRef) && fixedHeads.add(headRef)) {
+                    fixed++;
+                }
+            }
         }
         this.gateRuns = runs;
         this.passedRuns = passed;
+        this.blockedRuns = blocked;
+        this.advisoryOnlyRuns = advisoryOnly;
+        this.fixedAfterBlock = fixed;
+        this.blocksPerGate = blocks;
+        int tp = 0;
+        int fp = 0;
+        for (RuleStats s : rules.values()) {
+            tp += s.tp;
+            fp += s.fp;
+        }
+        this.confirmed = tp;
+        this.falseAlarms = fp;
         this.firstTs = first == null ? "" : first;
         this.lastTs = last == null ? "" : last;
     }
@@ -372,8 +419,44 @@ public final class AuditReport {
         Files.writeString(dir.resolve("findings.jsonl"), finds.toString(), StandardCharsets.UTF_8);
     }
 
+    /** Period totals for a maintainer: blocks, later fixes, and labelled precision. */
+    public record Value(int blockedRuns, int advisoryOnlyRuns, int fixedAfterBlock, int confirmed, int falseAlarms,
+                        double precision, Map<String, Integer> blocksPerGate, Integer minutesSaved) {
+    }
+
+    public Value value(Integer minutesPerReviewRound) {
+        double precision = confirmed + falseAlarms == 0 ? 0.0 : (double) confirmed / (confirmed + falseAlarms);
+        Integer minutes = minutesPerReviewRound == null ? null : fixedAfterBlock * minutesPerReviewRound;
+        return new Value(blockedRuns, advisoryOnlyRuns, fixedAfterBlock, confirmed, falseAlarms, precision,
+                Map.copyOf(blocksPerGate), minutes);
+    }
+
+    public String valueLine(Integer minutesPerReviewRound) {
+        Value v = value(minutesPerReviewRound);
+        StringBuilder line = new StringBuilder("value: blocked ").append(v.blockedRuns())
+                .append(", advisory-only ").append(v.advisoryOnlyRuns())
+                .append(", fixed after block ").append(v.fixedAfterBlock())
+                .append(", confirmed ").append(v.confirmed())
+                .append(", false alarms ").append(v.falseAlarms())
+                .append(", precision ").append(String.format(Locale.ROOT, "%.3f", v.precision()));
+        if (!v.blocksPerGate().isEmpty()) {
+            line.append(", blocks");
+            for (Map.Entry<String, Integer> e : v.blocksPerGate().entrySet()) {
+                line.append(' ').append(e.getKey()).append('=').append(e.getValue());
+            }
+        }
+        if (v.minutesSaved() != null) {
+            line.append(", minutes saved ").append(v.minutesSaved());
+        }
+        return line.toString();
+    }
+
     /** Self-contained static HTML (inline CSS, no script, no external requests). */
     public String html(int minLabeled) {
+        return html(minLabeled, null);
+    }
+
+    public String html(int minLabeled, Integer minutesPerReviewRound) {
         StringBuilder h = new StringBuilder(8192);
         h.append("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>AIV evidence report</title>\n")
                 .append("<style>body{font-family:system-ui,sans-serif;margin:2rem;color:#14213d;max-width:1100px}")
@@ -388,6 +471,26 @@ public final class AuditReport {
                 .append(" (passed ").append(passedRuns).append("). Proposal checks: ").append(proposals.size())
                 .append(". Period: ").append(esc(firstTs)).append(" to ").append(esc(lastTs)).append(".</p>\n")
                 .append("<p>Findings are deterministic evidence. They do not determine whether AI authored a change.</p>\n");
+
+        Value v = value(minutesPerReviewRound);
+        h.append("<table><caption>Value over this period</caption>\n")
+                .append("<tr><th scope=\"col\">Measure</th><th scope=\"col\">Count</th></tr>\n")
+                .append("<tr><td>Runs blocked</td><td>").append(v.blockedRuns()).append("</td></tr>\n")
+                .append("<tr><td>Advisory-only runs</td><td>").append(v.advisoryOnlyRuns()).append("</td></tr>\n")
+                .append("<tr><td>Blocked head refs fixed on a later run</td><td>").append(v.fixedAfterBlock())
+                .append("</td></tr>\n")
+                .append("<tr><td>Confirmed catches</td><td>").append(v.confirmed()).append("</td></tr>\n")
+                .append("<tr><td>False alarms</td><td>").append(v.falseAlarms()).append("</td></tr>\n")
+                .append("<tr><td>Precision</td><td>").append(esc(String.format(Locale.ROOT, "%.3f", v.precision())))
+                .append("</td></tr>\n");
+        for (Map.Entry<String, Integer> e : v.blocksPerGate().entrySet()) {
+            h.append("<tr><td>Blocks by <code>").append(esc(e.getKey())).append("</code></td><td>")
+                    .append(e.getValue()).append("</td></tr>\n");
+        }
+        if (v.minutesSaved() != null) {
+            h.append("<tr><td>Estimated review minutes saved</td><td>").append(v.minutesSaved()).append("</td></tr>\n");
+        }
+        h.append("</table>\n");
 
         h.append("<table><caption>Rules: counts and calibration (minimum ").append(minLabeled)
                 .append(" labelled findings and zero false positives to promote)</caption>\n")

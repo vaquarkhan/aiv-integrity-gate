@@ -254,4 +254,38 @@ class SyntaxGateTest {
         assertTrue(SyntaxGate.isTsConfig("dir\\tsconfig.json"));
         assertFalse(SyntaxGate.isTsConfig("data.json"));
     }
+
+    @Test
+    void acceptsJavaContextualKeywordsAsIdentifiers() {
+        // beam uses permits, record, sealed, yield and var as ordinary names.
+        String src = """
+                class Names {
+                  int permits;
+                  int record;
+                  int sealed;
+                  int yield;
+                  int var;
+                }
+                sealed class Shape permits Dot {}
+                final class Dot extends Shape {}
+                """;
+        assertTrue(SyntaxGate.validateJava(src).valid(), SyntaxGate.validateJava(src).detail());
+    }
+
+    @Test
+    void jsonFixtureThatIsNotJsonIsUnverifiedNotAParseFailure() {
+        // prometheus#19578: discovery/moby/testdata/swarmprom-plugin/_ping.json holds the text OK.
+        SyntaxGate gate = new SyntaxGate(src -> ValidationResult.ok());
+        GateResult r = gate.evaluate(ctx(file("discovery/moby/testdata/swarmprom-plugin/_ping.json", "OK\n")));
+        assertTrue(r.isPassed(), r.getMessage());
+        assertEquals("syntax.unverified", r.getFindings().get(0).getRuleId());
+        assertTrue(SyntaxGate.isFixturePath("test/fixtures/a.json"));
+        assertTrue(SyntaxGate.isFixturePath("pkg/fixtures/a.json"));
+        assertTrue(SyntaxGate.isFixturePath("testdata/a.json"));
+        assertTrue(SyntaxGate.isFixturePath("pkg\\testdata\\a.json"));
+        assertTrue(SyntaxGate.isFixturePath("fixture/a.json"));
+        assertTrue(SyntaxGate.isFixturePath("pkg/fixture/a.json"));
+        assertFalse(SyntaxGate.isFixturePath("data.json"));
+        assertFalse(gate.evaluate(ctx(file("data.json", "OK\n"))).isPassed());
+    }
 }

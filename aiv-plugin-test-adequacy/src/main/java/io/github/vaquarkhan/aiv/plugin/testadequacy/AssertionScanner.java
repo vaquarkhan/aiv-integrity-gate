@@ -35,7 +35,8 @@ final class AssertionScanner {
                     + "|\\bto[A-Z]\\w*\\s*\\(|\\bcheck\\w*\\s*\\(|\\bok\\s*\\(|\\bequal\\w*\\s*\\(|\\bstrictEqual"
                     + "|\\bdeepEqual|\\bmatch\\w*\\s*\\(|\\bapprove\\w*\\s*\\(|\\bpanic\\s*\\(|\\bt\\.(error|fatal)\\w*\\s*\\("
                     + "|validate\\w*\\s*\\(|does_not_raise|doesNotThrow|must not (?:raise|throw)|no exception|\\.wait\\s*\\("
-                    + "|\\bwarns\\s*\\(|\\bcheck\\s*=\\s*True\\b|(?:simplefilter|filterwarnings)\\s*\\(\\s*[\"']error|\\brequire\\.\\w+\\s*\\()");
+                    + "|\\bwarns\\s*\\(|\\bcheck\\s*=\\s*True\\b|(?:simplefilter|filterwarnings)\\s*\\(\\s*[\"']error|\\brequire\\.\\w+\\s*\\("
+                    + "|\\bassume(?:That|True|False)\\s*\\(|\\brunTest\\s*\\(|\\btest[A-Z]\\w*\\s*\\()");
     private static final Pattern PY_DEF = Pattern.compile("^\\s*(async\\s+)?def\\s");
     private static final Pattern TRIPLE_QUOTE = Pattern.compile("\"\"\"|'''");
     private static final Pattern PY_DEF_NAME = Pattern.compile("^(\\s*)(?:async\\s+)?def\\s+(\\w+)\\s*\\(");
@@ -84,8 +85,9 @@ final class AssertionScanner {
     private static void scanJava(String path, String[] lines, boolean fileIsAdded, AddedLines added,
                                  List<Finding> out) {
         Set<String> assertingHelpers = null;
+        boolean[] sample = textBlockLines(lines);
         for (int i = 0; i < lines.length; i++) {
-            if (!JAVA_TEST_ANNOTATION.matcher(lines[i]).find()) {
+            if (sample[i] || !JAVA_TEST_ANNOTATION.matcher(lines[i]).find()) {
                 continue;
             }
             // Signature = first following line that is not another annotation or an annotation's
@@ -114,7 +116,7 @@ final class AssertionScanner {
             if (assertingHelpers == null) {
                 assertingHelpers = assertingHelpers(lines);
             }
-            if (!callsAny(body, assertingHelpers)) {
+            if (!callsAny(body, assertingHelpers) && !smokeTest(body)) {
                 out.add(finding(path, sig + 1, lines[sig]));
             }
         }
@@ -126,7 +128,11 @@ final class AssertionScanner {
      */
     static Set<String> assertingHelpers(String[] lines) {
         Map<String, String> bodies = new HashMap<>();
+        boolean[] sample = textBlockLines(lines);
         for (int i = 0; i < lines.length; i++) {
+            if (sample[i]) {
+                continue;
+            }
             Matcher m = JAVA_METHOD_DECL.matcher(lines[i]);
             if (!m.find() || JAVA_KEYWORDS.contains(m.group(1))) {
                 continue;
@@ -293,20 +299,113 @@ final class AssertionScanner {
     }
 
     /**
-     * Text from the first {@code '{'} found on lines {@code [start, start+3)} to its matching {@code '}'}
-     * (or EOF). Returns null when no opening brace is near the start line (abstract / interface / one-liner).
+     * Lines whose first character sits inside a {@code """} text block. Sample tests embedded in a
+     * text block are fixtures for the scanner, not tests the change introduced.
+     */
+    static boolean[] textBlockLines(String[] lines) {
+        boolean[] inside = new boolean[lines.length];
+        boolean inText = false;
+        boolean inBlockComment = false;
+        boolean inString = false;
+        boolean inChar = false;
+        boolean escape = false;
+        for (int i = 0; i < lines.length; i++) {
+            inside[i] = inText;
+            String line = lines[i];
+            for (int c = 0; c < line.length(); c++) {
+                char ch = line.charAt(c);
+                char next = c + 1 < line.length() ? line.charAt(c + 1) : '\0';
+                if (inBlockComment) {
+                    if (ch == '*' && next == '/') {
+                        inBlockComment = false;
+                        c++;
+                    }
+                    continue;
+                }
+                if (inText) {
+                    if (escape) {
+                        escape = false;
+                        continue;
+                    }
+                    if (ch == '\\') {
+                        escape = true;
+                        continue;
+                    }
+                    if (ch == '"' && next == '"' && c + 2 < line.length() && line.charAt(c + 2) == '"') {
+                        inText = false;
+                        c += 2;
+                    }
+                    continue;
+                }
+                if (inString || inChar) {
+                    if (escape) {
+                        escape = false;
+                        continue;
+                    }
+                    if (ch == '\\') {
+                        escape = true;
+                        continue;
+                    }
+                    if (inString && ch == '"') {
+                        inString = false;
+                    } else if (inChar && ch == '\'') {
+                        inChar = false;
+                    }
+                    continue;
+                }
+                if (ch == '/' && next == '/') {
+                    break;
+                }
+                if (ch == '/' && next == '*') {
+                    inBlockComment = true;
+                    c++;
+                    continue;
+                }
+                if (ch == '"' && next == '"' && c + 2 < line.length() && line.charAt(c + 2) == '"') {
+                    inText = true;
+                    c += 2;
+                    continue;
+                }
+                if (ch == '"') {
+                    inString = true;
+                } else if (ch == '\'') {
+                    inChar = true;
+                }
+            }
+            if (!inText) {
+                inString = false;
+                inChar = false;
+                escape = false;
+            }
+        }
+        return inside;
+    }
+
+    /**
+     * Text from the opening {@code '{'} of the declaration at {@code start} to its matching {@code '}'}
+     * (or EOF). The opening brace may sit many lines below a multi-line signature. Braces inside strings,
+     * character literals and comments do not count. Returns null when the declaration has no body
+     * (abstract method, interface method, or a one-line signature that ends in {@code ;}).
      */
     static String braceBody(String[] lines, int start) {
         int depth = 0;
         boolean opened = false;
         StringBuilder sb = new StringBuilder();
+        BraceScan scan = new BraceScan();
         for (int i = start; i < lines.length; i++) {
-            if (!opened && i >= start + 3) {
-                return null;
-            }
             String line = lines[i];
             for (int c = 0; c < line.length(); c++) {
                 char ch = line.charAt(c);
+                if (!scan.code(line, c)) {
+                    if (opened) {
+                        sb.append(ch);
+                    }
+                    c += scan.skippedExtra();
+                    continue;
+                }
+                if (!opened && ch == ';') {
+                    return null;
+                }
                 if (ch == '{') {
                     depth++;
                     opened = true;
@@ -320,11 +419,112 @@ final class AssertionScanner {
                     return sb.toString();
                 }
             }
+            scan.endLine();
             if (opened) {
                 sb.append('\n');
             }
         }
         return opened ? sb.toString() : null;
+    }
+
+    /**
+     * A Java/Scala/Kotlin test that runs the code under a {@code try}/{@code finally} and lets an
+     * exception fail the test. Iceberg#18688 {@code analyzeCachedTemporaryViewColumns} is this style.
+     */
+    static boolean smokeTest(String body) {
+        return body != null && Pattern.compile("\\btry\\b").matcher(body).find()
+                && Pattern.compile("\\bfinally\\b").matcher(body).find()
+                && Pattern.compile("\\b\\w+\\s*\\(").matcher(body).find();
+    }
+
+    /** Tracks string, character, and comment state while scanning braces. */
+    private static final class BraceScan {
+        private boolean inString;
+        private boolean inChar;
+        private boolean inLineComment;
+        private boolean inBlockComment;
+        private boolean escape;
+        private boolean textBlock;
+        private int skippedExtra;
+
+        int skippedExtra() {
+            int n = skippedExtra;
+            skippedExtra = 0;
+            return n;
+        }
+
+        boolean code(String line, int c) {
+            skippedExtra = 0;
+            char ch = line.charAt(c);
+            char next = c + 1 < line.length() ? line.charAt(c + 1) : '\0';
+            if (inLineComment) {
+                return false;
+            }
+            if (inBlockComment) {
+                if (ch == '*' && next == '/') {
+                    inBlockComment = false;
+                    skippedExtra = 1;
+                }
+                return false;
+            }
+            if (inString || inChar) {
+                if (escape) {
+                    escape = false;
+                    return false;
+                }
+                if (ch == '\\' && !textBlock) {
+                    escape = true;
+                    return false;
+                }
+                if (inString && textBlock && ch == '"' && next == '"'
+                        && c + 2 < line.length() && line.charAt(c + 2) == '"') {
+                    inString = false;
+                    textBlock = false;
+                    skippedExtra = 2;
+                    return false;
+                }
+                if (inString && !textBlock && ch == '"') {
+                    inString = false;
+                } else if (inChar && ch == '\'') {
+                    inChar = false;
+                }
+                return false;
+            }
+            if (ch == '/' && next == '/') {
+                inLineComment = true;
+                skippedExtra = 1;
+                return false;
+            }
+            if (ch == '/' && next == '*') {
+                inBlockComment = true;
+                skippedExtra = 1;
+                return false;
+            }
+            if (ch == '"' && next == '"' && c + 2 < line.length() && line.charAt(c + 2) == '"') {
+                inString = true;
+                textBlock = true;
+                skippedExtra = 2;
+                return false;
+            }
+            if (ch == '"') {
+                inString = true;
+                return false;
+            }
+            if (ch == '\'') {
+                inChar = true;
+                return false;
+            }
+            return true;
+        }
+
+        void endLine() {
+            inLineComment = false;
+            if (!textBlock) {
+                inString = false;
+                inChar = false;
+                escape = false;
+            }
+        }
     }
 
     /**

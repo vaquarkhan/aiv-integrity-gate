@@ -59,6 +59,15 @@ class InvariantGateTest {
     }
 
     @Test
+    void markdownTableTbdIsNotAPlaceholder() {
+        // apache/airflow#78686: the unreleased maintenance date is a real table cell.
+        var gate = new InvariantGate();
+        var r = gate.evaluate(context(List.of(new ChangedFile("README.md", ChangedFile.ChangeType.ADDED,
+                "| 3 | 3.4.1 | Maintenance | Apr 22, 2025 | TBD | TBD |\n"))));
+        assertTrue(r.isPassed(), r.getMessage());
+    }
+
+    @Test
     void failsOnPlaceholderMarker() {
         var gate = new InvariantGate();
         var ctx = context(List.of(new ChangedFile("a.java", ChangedFile.ChangeType.MODIFIED,

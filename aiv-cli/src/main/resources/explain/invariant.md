@@ -8,7 +8,7 @@ Blocks objective text artifacts that should never reach mainline: unresolved mer
 
 - `invariant.merge-conflict`: `<<<<<<<` / `=======` / `>>>>>>>` conflict blocks.
 - `invariant.placeholder`: a configured marker (default `TBD`, `FIXME`, `XXX`) inside a comment on an added line. Markers in string literals, quoted markers and lower-case `xxx` are not findings.
-- `invariant.ai-edit-artifact`: elision lines, SEARCH/REPLACE blocks and assistant chatter in code files (not Markdown or other prose).
+- `invariant.ai-edit-artifact`: elision lines, SEARCH/REPLACE blocks, assistant chatter, and apply_patch envelopes (`*** Begin Patch`, `*** End Patch`, `*** Update/Add/Delete File:`) in code files (not Markdown or other prose).
 - `invariant.ai-provenance`: attribution or trailer text pasted into source.
 - `invariant.placeholder-test`: tautologies such as `assertTrue(true)` in test files.
 - `invariant.hidden-unicode`: zero-width, bidi control or tag characters on added lines.

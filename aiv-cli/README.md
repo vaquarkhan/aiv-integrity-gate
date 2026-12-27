@@ -38,8 +38,10 @@ java -jar aiv-cli.jar triage readiness --input aiv-report.json --output-json rea
 java -jar aiv-cli.jar triage apply --input triage-result.json --repo owner/name --approve-labels
 java -jar aiv-cli.jar attest --audit-log aiv.log --evidence-digest sha256:... --statement "A human reviewed this change"
 java -jar aiv-cli.jar fp record --report aiv-report.json --finding-id f-3c9a1e0b7d2f4a61 --verdict fp --reason "generated code"
-java -jar aiv-cli.jar report --audit-log aiv.log --false-positive-log .aiv/false-positives.jsonl --min-labeled 20
+java -jar aiv-cli.jar report --audit-log aiv.log --false-positive-log .aiv/false-positives.jsonl --min-labeled 20 --minutes-per-round 15
 ```
+
+`aiv report` prints a `value:` line and writes a "Value over this period" table. `--minutes-per-round` is optional; without it the report does not estimate review minutes.
 
 Snapshot is read-only. Replay is offline. Readiness writes local labels from a gate JSON report. Apply requires `--approve-labels` and writes only label actions. Attest is a tamper-evident review record, not an identity proof. `fp record --report` records a verdict only for a finding the report contains, bound to its evidence digest, policy digest and head commit, and never changes a gate verdict; see [Recording verdicts from a report](../docs/EVIDENCE-AND-PROPOSALS.md#recording-verdicts-from-a-report). See [TRIAGE-REPLAY.md](../docs/TRIAGE-REPLAY.md) and [AGENTS.md](../AGENTS.md).
 

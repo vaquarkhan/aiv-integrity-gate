@@ -298,6 +298,14 @@ class InlineDisableFilterTest {
     }
 
     @Test
+    void nullFileContentParsesAsNoDirectives() {
+        var directives = InlineDisableFilter.parseDirectives(null);
+        assertTrue(directives.fileDisable().isEmpty());
+        assertTrue(directives.nextLine().isEmpty());
+        assertTrue(directives.sameLine().isEmpty());
+    }
+
+    @Test
     void nullContentInChangedFileSkipped() {
         var file = new ChangedFile("a.java", ChangedFile.ChangeType.MODIFIED, null);
         var diff = new Diff("main", "HEAD", List.of(file), "");

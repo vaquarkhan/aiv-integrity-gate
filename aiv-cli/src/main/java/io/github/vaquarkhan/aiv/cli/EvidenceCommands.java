@@ -143,8 +143,8 @@ final class EvidenceCommands {
     /**
      * {@code aiv report --audit-log <log> [--out report.html] [--labels labels.csv]
      * [--false-positive-log fp.jsonl] [--export-jsonl dir]
-     * [--expect-head <hash>] [--min-labeled N]}. Exit 0 when the chain verifies, 1 when it does not (the report
-     * is still written, with the break called out), 2 usage.
+     * [--expect-head <hash>] [--min-labeled N] [--minutes-per-round M]}. Exit 0 when the chain verifies, 1 when
+     * it does not (the report is still written, with the break called out), 2 usage.
      */
     static int report(String[] args, PrintStream out, PrintStream err) {
         Map<String, String> o = new LinkedHashMap<>();
@@ -167,6 +167,14 @@ final class EvidenceCommands {
                 return 2;
             }
             int minLabeled = Integer.parseInt(o.getOrDefault("--min-labeled", "20"));
+            Integer minutesPerRound = null;
+            if (o.containsKey("--minutes-per-round")) {
+                minutesPerRound = Integer.parseInt(o.get("--minutes-per-round"));
+                if (minutesPerRound < 0) {
+                    err.println("--minutes-per-round must be >= 0");
+                    return 2;
+                }
+            }
             List<AuditReport.Label> labels = new ArrayList<>();
             if (o.containsKey("--labels")) {
                 labels.addAll(AuditReport.readLabels(Path.of(o.get("--labels"))));
@@ -180,17 +188,18 @@ final class EvidenceCommands {
             Path html = Path.of(o.getOrDefault("--out", "aiv-report.html"));
             Path parent = html.toAbsolutePath().getParent();
             Files.createDirectories(parent);
-            Files.writeString(html, r.html(minLabeled), StandardCharsets.UTF_8);
+            Files.writeString(html, r.html(minLabeled, minutesPerRound), StandardCharsets.UTF_8);
             if (o.containsKey("--export-jsonl")) {
                 r.exportJsonl(Path.of(o.get("--export-jsonl")));
                 out.println("exported records.jsonl and findings.jsonl to " + o.get("--export-jsonl"));
             }
             out.println(r.chainStatus());
+            out.println(r.valueLine(minutesPerRound));
             out.println("gate runs " + r.gateRuns() + ", rules " + r.rules().size() + ", proposal checks " + r.proposals().size()
                     + "; wrote " + html.toString().replace('\\', '/'));
             return r.chainIntact() ? 0 : 1;
         } catch (NumberFormatException e) {
-            err.println("--min-labeled must be an integer");
+            err.println("--min-labeled and --minutes-per-round must be integers");
             return 2;
         } catch (IllegalArgumentException | IllegalStateException e) {
             err.println("aiv report: " + e.getMessage());
@@ -203,7 +212,7 @@ final class EvidenceCommands {
 
     static final String REPORT_USAGE = "Usage: aiv report --audit-log <log> [--out report.html] [--labels labels.csv]"
             + " [--false-positive-log .aiv/false-positives.jsonl] [--export-jsonl dir] [--expect-head <sha256>]"
-            + " [--min-labeled N]";
+            + " [--min-labeled N] [--minutes-per-round M]";
 
     /**
      * {@code aiv attest --audit-log <log> --evidence-digest <sha256> --statement <text> [--reviewer <name>]}.

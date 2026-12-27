@@ -69,6 +69,7 @@ Shared keys accepted by the gates that scan source files (`density`, `design`, `
 | `schema_version` | integer | `1` | Must be `1`. |
 | `exclude_paths` | list of globs | empty | Repository-relative globs removed from every gate. `**` is supported; negation is not. |
 | `fail_fast` | boolean | `false` | Stop at the first blocking gate instead of collecting all findings. |
+| `gate_timeout_seconds` | integer | `0` | Per-gate time limit. `0` means unlimited. When a gate exceeds the limit, the run continues and the gate is listed under `not_checked` as `SKIPPED`. |
 | `baseline` | string | none | Path to a baseline file. Findings listed as `rule_id|file` are ignored. |
 | `skip_allowlist` | list of emails | empty | Parsed for compatibility and has no effect. `/aiv skip` is never honored; every attempt is reported as `[SKIP-IGNORED]`. |
 | `advisory_pr_label` | string | `aiv:advisory` | Label applied by `--label-pr-on-advisory` when advisory findings exist. |
@@ -123,9 +124,10 @@ With the policy on, each approved gap becomes a `[COVERAGE-ALLOWED]` notice that
 
 ### `syntax` (hard)
 
-Parses changed files. Java, YAML and JSON are parsed in process. Python, JavaScript,
+Parses changed files. Java is parsed at the Java 21 level. YAML and JSON are parsed in process. Python, JavaScript,
 TypeScript and Go use bounded local toolchains. Missing tools, unsupported transforms, templated
-YAML, `tsconfig*.json`, and JSX/TSX without a transform are reported as `syntax.unverified`.
+YAML, `tsconfig*.json`, JSX/TSX without a transform, JavaScript that Node cannot parse, fixture
+or vendored trees, and a parse failure that already existed on the base are reported as `syntax.unverified`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -155,7 +157,7 @@ Rules: `invariant.merge-conflict`, `invariant.placeholder`, `invariant.ai-edit-a
 
 | Key | Default | Meaning |
 |---|---|---|
-| `check_assertions` | `true` | Flag test functions added by the change whose body contains no assertion, expectation, verification or exception check. Java, Kotlin, Scala, Python, JavaScript, TypeScript, Go. |
+| `check_assertions` | `true` | Flag test functions added by the change whose body contains no assertion, expectation, verification or exception check. A call to `assumeThat`, a helper named `runTest` or `test*`, or a `try`/`finally` smoke test counts. Sample tests stored in a Java text block are ignored. Java, Kotlin, Scala, Python, JavaScript, TypeScript, Go. |
 | `require_tests` | `true` | Flag production source files changed with no test file in the diff and no conventionally named test in the workspace (`FooTest`, `test_foo`, `foo.spec`, `foo_test`, and similar). Always advisory. |
 | `ignore_comment_only_changes` | `true` | Skip `missing-tests` for a production file whose diff only changes comments or blank lines (Javadoc, license headers, comment typos). |
 | `check_test_references` | `true` | When production and test files both change, flag tests that never mention a changed production symbol. Always advisory; lexical only. |
@@ -167,7 +169,7 @@ Rules: `test-adequacy.assertion-free-test`, `test-adequacy.missing-tests`, `test
 
 ### `package-existence` (hard)
 
-Every dependency newly declared in `requirements*.txt`, `pyproject.toml` (dependency arrays only), `package.json` (`dependencies`, `devDependencies`) and `pom.xml` must exist in its registry.
+Every dependency newly declared in `requirements*.txt`, `pyproject.toml` (dependency arrays only), `package.json` (`dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`) and `pom.xml` must exist in its registry.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -182,7 +184,7 @@ Rules: `package-existence.unknown-package` (hard), `package-existence.unverified
 
 ### `dependency` (hard)
 
-Java and Python imports must be backed by the root `pom.xml` or `requirements.txt` / `pyproject.toml`. Python standard library and first-party packages are allowed automatically.
+Java and Python imports must be backed by the root `pom.xml`, a Maven module `pom.xml` between the file and the root, or a Python manifest (`requirements*.txt` / `.in`, `constraints*.txt`, a `requirements/` folder, `pyproject.toml`, a lockfile, conda `environment*.yml`, `setup.cfg`, or `setup.py`). Python standard library and first-party packages are allowed automatically, including every non-hidden top-level folder and a folder of Python files that has no `__init__.py`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -199,7 +201,7 @@ Secret patterns on added lines. On and blocking with no config file; off when a 
 | `allow_patterns` | empty | Regexes. Lines matching any pattern are ignored (test fixtures, documented examples). |
 | `extra_patterns` | empty | Map of `name: regex`. Each match reports rule `security.<name>`. |
 
-Built-in rules: `security.aws-key`, `security.github-token`, `security.slack-token`, `security.private-key`, `security.stripe-live`, `security.npm-token`, `security.google-api-key`, `security.openai-key`, `security.anthropic-key`, `security.sendgrid-key`, `security.assigned-secret`, `security.high-entropy-secret`.
+Built-in rules: `security.aws-key`, `security.github-token`, `security.slack-token`, `security.private-key`, `security.stripe-live`, `security.npm-token`, `security.google-api-key`, `security.openai-key`, `security.anthropic-key`, `security.sendgrid-key`, `security.assigned-secret`, `security.high-entropy-secret`. `security.private-key` matches only when key data follows the `BEGIN ... PRIVATE KEY` header. A header constant alone is not a finding.
 
 ### `design` (hard)
 
@@ -471,7 +473,7 @@ java -jar aiv-cli.jar init --workspace . [--preset minimal|java-ci|agent-paste-s
 java -jar aiv-cli.jar triage snapshot|replay|readiness|apply ...   (see TRIAGE-REPLAY.md)
 java -jar aiv-cli.jar explain <gate-or-rule-id>
 java -jar aiv-cli.jar audit verify <log> [--expect-head <sha256>]
-java -jar aiv-cli.jar report --audit-log <log> [--out report.html] [--labels labels.csv] [--export-jsonl dir] [--expect-head <sha256>] [--min-labeled N]
+java -jar aiv-cli.jar report --audit-log <log> [--out report.html] [--labels labels.csv] [--export-jsonl dir] [--expect-head <sha256>] [--min-labeled N] [--minutes-per-round M]
 java -jar aiv-cli.jar proposal check|scan ...      (see EVIDENCE-AND-PROPOSALS.md)
 java -jar aiv-cli.jar --version
 ```
@@ -492,7 +494,7 @@ java -jar aiv-cli.jar --version
 | `--publish-github-checks` | Post a GitHub Check with annotations. |
 | `--publish-pr-comments` | Post one review comment per finding with a fixed hint. |
 | `--label-deterministic-findings [name]` | Apply or remove the deterministic findings label. Default name `aiv:findings`. Legacy alias: `--label-ai-slop`. |
-| `--comment-deterministic-findings` | Create, update or delete the deterministic findings comment: a short summary first (verdict, counts per gate, what was not checked, next step), the findings table collapsed below. Legacy alias: `--comment-ai-slop`. |
+| `--comment-deterministic-findings` | Create, update or delete the deterministic findings comment: a short summary first (verdict, counts per gate, what was not checked, next step), then a "Fix first" list of hard rules before advisory ones, then the findings table collapsed below. The list is omitted when the run has a single finding. Legacy alias: `--comment-ai-slop`. |
 | `--label-pr-on-advisory [name]` | Apply or remove the advisory label. |
 | `--warnings-exit-code <n>` | Exit with `n` when the run passed with notices. |
 | `--quiet` | Suppress the human-readable report. |

@@ -55,6 +55,7 @@ public final class InvariantGate implements QualityGate {
             + "|\\bin a real[- ]world scenario\\b"
             + "|<<<<<<< SEARCH|>>>>>>> REPLACE"
             + "|\\b(YOUR_CODE_HERE|INSERT_YOUR_CODE|INSERT_CODE_HERE)\\b"
+            + "|^\\*\\*\\* (?:Begin|End) Patch\\s*$|^\\*\\*\\* (?:Update|Add|Delete) File: \\S"
             + ")");
 
     /**

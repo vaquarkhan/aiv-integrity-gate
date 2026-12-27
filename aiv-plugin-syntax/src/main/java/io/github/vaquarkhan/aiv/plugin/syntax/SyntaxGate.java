@@ -22,9 +22,14 @@ import org.yaml.snakeyaml.error.MarkedYAMLException;
 import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.Node;
 
+import java.io.IOException;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /**
  * Parse-validity pre-gate. Java / YAML / JSON in-process; Python / JS / TS / Go via external
@@ -33,12 +38,17 @@ import java.util.List;
 public final class SyntaxGate implements QualityGate {
 
     private static final JavaParser JAVA_PARSER = new JavaParser(
-            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_17));
+            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21));
+    private static final Pattern FIXTURE_DIR = Pattern.compile(
+            "(?i)(?:^|/)(?:fixtures?|__fixtures__|testdata|test-data|test_data|__snapshots__|golden|testcases)/");
+    private static final Pattern VENDORED_DIR = Pattern.compile("(?i)^deps/|(?:^|/)(?:third[_-]party|vendor)/");
+    private static final Pattern OBJECT_ID = Pattern.compile("(?i)^(?:[0-9a-f]{40}|[0-9a-f]{64})$");
 
     private final SourceValidator pythonValidator;
     private final SourceValidator jsValidator;
     private final SourceValidator tsValidator;
     private final SourceValidator goValidator;
+    private final BlobReader blobs;
 
     public SyntaxGate() {
         this(new PythonSyntaxValidator(new ProcessCommandExecutor()),
@@ -54,10 +64,17 @@ public final class SyntaxGate implements QualityGate {
 
     SyntaxGate(SourceValidator pythonValidator, SourceValidator jsValidator,
                SourceValidator tsValidator, SourceValidator goValidator) {
+        this(pythonValidator, jsValidator, tsValidator, goValidator, SyntaxGate::readGitBlob);
+    }
+
+    /** Test hook: inject the base-blob reader so pre-existing parse failures need no git process. */
+    SyntaxGate(SourceValidator pythonValidator, SourceValidator jsValidator,
+               SourceValidator tsValidator, SourceValidator goValidator, BlobReader blobs) {
         this.pythonValidator = pythonValidator;
         this.jsValidator = jsValidator;
         this.tsValidator = tsValidator;
         this.goValidator = goValidator;
+        this.blobs = blobs == null ? SyntaxGate::readGitBlob : blobs;
     }
 
     @Override
@@ -88,6 +105,19 @@ public final class SyntaxGate implements QualityGate {
                 continue;
             }
             if (vr.valid()) {
+                continue;
+            }
+            String lowerPath = file.getPath().toLowerCase();
+            if (isFixturePath(lowerPath) || isVendoredPath(lowerPath)) {
+                String msg = file.getPath() + " parse failure in a fixture or vendored tree is not checked";
+                skipped.add(msg);
+                findings.add(Finding.atLine("syntax.unverified", file.getPath(), 1, msg));
+                continue;
+            }
+            if (failedBeforeChange(context, file)) {
+                String msg = file.getPath() + " already did not parse before this change";
+                skipped.add(msg);
+                findings.add(Finding.atLine("syntax.unverified", file.getPath(), 1, msg));
                 continue;
             }
             int line = vr.line() != null ? vr.line() : 1;
@@ -135,6 +165,9 @@ public final class SyntaxGate implements QualityGate {
             if (isTsConfig(lowerPath)) {
                 return ValidationResult.skipped("tsconfig JSON may contain comments and requires a TypeScript parser");
             }
+            if (isFixturePath(lowerPath)) {
+                return ValidationResult.skipped("JSON fixture is not required to be valid JSON");
+            }
             return validateJson(content);
         }
         return null;
@@ -149,6 +182,78 @@ public final class SyntaxGate implements QualityGate {
             return c == '#';
         }
         return false;
+    }
+
+    /** Fixture trees hold payloads that are deliberately not the language the extension names. */
+    static boolean isFixturePath(String lowerPath) {
+        String path = lowerPath.replace('\\', '/');
+        return FIXTURE_DIR.matcher(path).find();
+    }
+
+    /** Vendored trees are upstream code the change did not author. */
+    static boolean isVendoredPath(String lowerPath) {
+        String path = lowerPath.replace('\\', '/');
+        return VENDORED_DIR.matcher(path).find();
+    }
+
+    /**
+     * True when a modified or renamed file already failed the same validator at the base object.
+     * Added files, missing object ids, unreadable bases and bases that parse keep the hard block.
+     */
+    boolean failedBeforeChange(AIVContext context, ChangedFile file) {
+        ChangedFile.ChangeType type = file.getChangeType();
+        if (type != ChangedFile.ChangeType.MODIFIED && type != ChangedFile.ChangeType.RENAMED) {
+            return false;
+        }
+        String oldId = file.getOldObjectId();
+        if (oldId == null || !OBJECT_ID.matcher(oldId).matches() || oldId.chars().allMatch(c -> c == '0')) {
+            return false;
+        }
+        String base = blobs.read(context.getWorkspace(), oldId);
+        if (base == null || base.isBlank()) {
+            return false;
+        }
+        ValidationResult before = validateByType(file.getPath().toLowerCase(), base);
+        return before != null && !before.valid() && !before.skipped();
+    }
+
+    /** Test hook: treat the next git blob read as timed out. */
+    static boolean blobReadTimeoutForTest;
+    /** Test hook: treat the next git blob read as interrupted. */
+    static boolean blobReadInterruptForTest;
+
+    static String readGitBlob(Path workspace, String objectId) {
+        if (workspace == null || objectId == null) {
+            return null;
+        }
+        try {
+            if (blobReadInterruptForTest) {
+                throw new InterruptedException("forced blob read interrupt");
+            }
+            ProcessBuilder pb = new ProcessBuilder("git", "cat-file", "-p", objectId);
+            pb.directory(workspace.toFile());
+            pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+            Process process = pb.start();
+            byte[] bytes = process.getInputStream().readAllBytes();
+            if (blobReadTimeoutForTest || !process.waitFor(30, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                return null;
+            }
+            if (process.exitValue() != 0) {
+                return null;
+            }
+            return new String(bytes, StandardCharsets.UTF_8);
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        }
+    }
+
+    @FunctionalInterface
+    interface BlobReader {
+        String read(Path workspace, String objectId);
     }
 
     static boolean isTsConfig(String lowerPath) {

@@ -41,8 +41,11 @@ java -jar aiv-cli.jar report \
   --labels reviewer-labels.csv \
   --export-jsonl report-data \
   --expect-head <sha256> \
-  --min-labeled 20
+  --min-labeled 20 \
+  --minutes-per-round 15
 ```
+
+The CLI prints a `value:` line. The HTML report includes a "Value over this period" table. `--minutes-per-round` is optional; without it the report does not estimate review minutes.
 
 Outputs:
 
@@ -59,7 +62,7 @@ This is calibration evidence, not a universal precision estimate. Results are on
 
 ## HTML contents
 
-The report includes chain status/head, run summary, gate/rule tables, finding details, override evidence, proposal outcomes, and calibration recommendations. User-controlled values are escaped before rendering.
+The report includes chain status/head, run summary, a value table, gate/rule tables, finding details, override evidence, proposal outcomes, and calibration recommendations. User-controlled values are escaped before rendering.
 
 ## Failure behavior
 

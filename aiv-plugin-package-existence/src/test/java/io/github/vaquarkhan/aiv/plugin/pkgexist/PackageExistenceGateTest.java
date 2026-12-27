@@ -127,6 +127,14 @@ class PackageExistenceGateTest {
         assertFalse(npm.isPassed());
         assertTrue(npm.getMessage().contains("@scope/ghost-ui"));
         assertTrue(npm.getMessage().contains("npm registry"));
+        // microsoft/vscode#351802: a version field is not an npm package.
+        GateResult versionField = gate().evaluate(ctx(Map.of(),
+                "--- a/package.json\n+++ b/package.json\n@@ -1,2 +1,2 @@\n"
+                        + "-  \"copilotRuntimeVersion\": \"1.0.120-1\"\n"
+                        + "+  \"copilotRuntimeVersion\": \"1.0.120-2\"\n",
+                new ChangedFile("package.json", ChangedFile.ChangeType.MODIFIED,
+                        "{\n  \"copilotRuntimeVersion\": \"1.0.120-2\",\n  \"dependencies\": {\n    \"left-pad\": \"1.0.0\"\n  }\n}\n")));
+        assertTrue(versionField.isPassed(), versionField.getMessage());
     }
 
     @Test
@@ -231,6 +239,23 @@ class PackageExistenceGateTest {
         assertEquals(Set.of("x"), idx.get("a.txt"));
         assertEquals(Set.of("z"), idx.get("b/dir/b.txt"));
         assertTrue(PackageExistenceGate.addedLinesByPath(" ").isEmpty());
+        boolean[] depLines = DependencyDeclarations.packageJsonDependencyLines(new String[] {
+                "{",
+                "  \"copilotRuntimeVersion\": \"1\",",
+                "  \"dependencies\":",
+                "  {",
+                "    \"left-pad\": \"1.0.0\",",
+                "    \"note\": \"brace } and \\\" quote\"",
+                "  },",
+                "  \"devDependencies\": { \"ghost\": \"1\" }",
+                "  \"broken\": \"unterminated",
+                "}"
+        });
+        assertFalse(depLines[1]);
+        assertTrue(depLines[4]);
+        assertTrue(depLines[7]);
+        assertEquals(-1, DependencyDeclarations.closingQuote("\"open", 1));
+        assertEquals(4, DependencyDeclarations.closingQuote("a\\\"b\"", 0));
     }
 
     @Test

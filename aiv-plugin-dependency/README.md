@@ -12,13 +12,13 @@ Default-on hard gate. It is a local manifest consistency check and makes no regi
 2. Extract import roots from source text.
 3. Read Maven and Python dependency metadata from the source workspace.
 4. Add Java standard roots and Python standard-library names.
-5. Discover first-party Python names with a bounded walk: every `name.py` and every package directory (`__init__.py`) at any depth, plus the directories that hold the change's own `.py` files. Hidden directories, `venv`, `site-packages`, `dist-packages`, `node_modules` and `__pycache__` are skipped so installed packages never count as first-party. The walk is bounded at 12 levels and 200,000 paths and runs only when the change touches a `.py` file.
+5. Discover first-party Python names with a bounded walk: every `name.py` and every package directory (`__init__.py`) at any depth, every non-hidden top-level folder, and a folder of Python files that has no `__init__.py`, plus the directories that hold the change's own `.py` files. Hidden directories, `venv`, `site-packages`, `dist-packages`, `node_modules` and `__pycache__` are skipped so installed packages never count as first-party. The walk is bounded at 12 levels and 200,000 paths and runs only when the change touches a `.py` file.
 6. Apply configured approved roots.
 7. Return unresolved-import findings.
 
 ## Inputs
 
-Java imports are compared with known JDK roots, project packages, Maven group/artifact-derived roots, and configured entries. Python imports are compared with requirements/pyproject dependency names, standard library, discovered first-party packages, and configured entries.
+Java imports are compared with known JDK roots, project packages, Maven group/artifact-derived roots from the root `pom.xml` and from Maven module `pom.xml` files between a file and the root, and configured entries. Python imports are compared with dependency names from `requirements*.txt` / `.in`, `constraints*.txt`, a `requirements/` folder, `pyproject.toml`, lockfiles, conda `environment*.yml`, `setup.cfg` and `setup.py`, plus the standard library, discovered first-party packages, and configured entries. Any recognized Python manifest turns import checking on.
 
 ## Configuration
 
@@ -63,7 +63,7 @@ Add manifest readers/import grammars only with tests for aliases, comments, mult
 
 ## Tests and build
 
-`DependencyGateTest` covers Java/Python imports, manifests, whitelist entries, standard and first-party packages, extensions, failures, and ServiceLoader. `KnownJavaPackageRootsTest` covers the JDK root catalog.
+`DependencyGateTest` covers Java/Python imports, manifests, whitelist entries, standard and first-party packages, extensions, failures, and ServiceLoader. `DependencyManifestsTest` covers the extra Python manifests, Maven module `pom.xml` files and top-level folders. `KnownJavaPackageRootsTest` covers the JDK root catalog.
 
 ```bash
 mvn -pl aiv-plugin-dependency test

@@ -27,6 +27,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 
@@ -119,7 +125,7 @@ public final class Orchestrator {
             if (!isGateEnabled(gate.getId(), config, filtered)) {
                 continue;
             }
-            GateResult raw = gate.evaluate(context);
+            GateResult raw = evaluateGate(gate, context, gateTimeoutSeconds(config));
             List<GateResult> actionResults = applyRuleActions(raw, gate.getId(), config);
             boolean stop = false;
             for (GateResult actionResult : actionResults) {
@@ -190,6 +196,58 @@ public final class Orchestrator {
         if (!unread.isEmpty()) {
             results.add(GateResult.advisory("source-completeness",
                     unread.size() + " changed file(s) not scanned", unread));
+        }
+    }
+
+    /** {@code 0} means no per-gate limit. YAML numbers and numeric strings are accepted. */
+    static long gateTimeoutSeconds(AIVConfig config) {
+        Object raw = config.getGlobalConfig().get("gate_timeout_seconds");
+        if (raw instanceof Number n) {
+            return Math.max(0L, n.longValue());
+        }
+        if (raw instanceof String s && !s.isBlank()) {
+            try {
+                return Math.max(0L, Long.parseLong(s.trim()));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("gate_timeout_seconds must be a non-negative integer");
+            }
+        }
+        return 0L;
+    }
+
+    /**
+     * Runs one gate. When {@code timeoutSeconds} is positive and the gate does not finish in time,
+     * the gate is reported as skipped so the run can still return the findings already collected.
+     */
+    static GateResult evaluateGate(QualityGate gate, AIVContext context, long timeoutSeconds) {
+        if (timeoutSeconds <= 0) {
+            return gate.evaluate(context);
+        }
+        ExecutorService pool = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "aiv-gate-" + gate.getId());
+            t.setDaemon(true);
+            return t;
+        });
+        Future<GateResult> future = pool.submit(() -> gate.evaluate(context));
+        try {
+            return future.get(timeoutSeconds, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(true);
+            log.warn("Gate {} exceeded gate_timeout_seconds={}", gate.getId(), timeoutSeconds);
+            return new GateResult(gate.getId(), true,
+                    "SKIPPED " + gate.getId() + ": exceeded gate_timeout_seconds=" + timeoutSeconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            future.cancel(true);
+            throw new IllegalStateException("Interrupted while running gate " + gate.getId(), e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            if (cause instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            throw new IllegalStateException("Gate " + gate.getId() + " failed: " + cause.getMessage(), cause);
+        } finally {
+            pool.shutdownNow();
         }
     }
 
