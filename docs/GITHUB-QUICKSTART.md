@@ -1,6 +1,6 @@
 # Five-minute GitHub setup
 
-This guide lets a repository run the released AIV CLI without building Maven or copying AIV source. The examples are pinned to release 3.0.4: CLI `3.0.4` from Maven Central and Action commit `45fcb77fc7f95991ca8eaec7a34a6595785956d8` (tag `v3.0.4`).
+This guide lets a repository run the released AIV CLI without building Maven or copying AIV source. The examples are pinned to release 3.0.5: CLI `3.0.5` from Maven Central and Action commit `a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75` (tag `v3.0.5`).
 
 ## Before you begin
 
@@ -48,7 +48,7 @@ Commit the policy to the base branch. Strict AIV runs read policy from that prot
 
 ## 2. Add the workflow
 
-From CLI 3.0.2 on, `java -jar aiv-cli.jar init --workflow` writes a starter `.github/workflows/aiv.yml` pinned to that CLI version. To write it by hand, create `.github/workflows/aiv.yml`. The Action is pinned to the full commit SHA of `v3.0.4`, so a moved tag cannot change what runs.
+From CLI 3.0.2 on, `java -jar aiv-cli.jar init --workflow` writes a starter `.github/workflows/aiv.yml` pinned to that CLI version. To write it by hand, create `.github/workflows/aiv.yml`. The Action is pinned to the full commit SHA of `v3.0.5`, so a moved tag cannot change what runs.
 
 ```yaml
 name: AIV
@@ -72,11 +72,11 @@ jobs:
       - name: Run AIV
         id: aiv
         continue-on-error: true
-        uses: vaquarkhan/aiv-integrity-gate@45fcb77fc7f95991ca8eaec7a34a6595785956d8 # v3.0.4
+        uses: vaquarkhan/aiv-integrity-gate@a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75 # v3.0.5
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: "3.0.4"
-          cli-jar-sha256: 32906656c8baeb45c1cb8254d4785656cb5106bfa837092896ac28cd4726abd4   # aiv-cli-3.0.4.jar on Maven Central
+          aiv-version: "3.0.5"
+          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
           output-json: aiv-report.json
           output-sarif: aiv-results.sarif
           publish-github-checks: "true"

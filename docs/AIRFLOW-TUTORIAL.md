@@ -207,6 +207,7 @@ jobs:
         with:
           base-ref: origin/${{ github.base_ref }}
           aiv-version: 3.0.5
+          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
           label-deterministic-findings: 'true'
           comment-deterministic-findings: 'true'
 ```
