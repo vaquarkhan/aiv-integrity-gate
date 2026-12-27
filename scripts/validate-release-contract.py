@@ -57,6 +57,17 @@ if not source_version.endswith("-SNAPSHOT"):
     for label, value in shipped.items():
         if value != source_version:
             errors.append(f"{label} is {value} but pom.xml is release {source_version}; run scripts/sync-action-version")
+maven_config = ROOT / ".mvn" / "maven.config"
+if not maven_config.is_file():
+    errors.append(".mvn/maven.config is missing; Maven Central 429 retries would fall back to the short resolver default")
+else:
+    maven_text = maven_config.read_text(encoding="utf-8")
+    for prop in (
+        "-Daether.connector.http.retryHandler.count=10",
+        "-Daether.transport.http.retryHandler.count=10",
+    ):
+        if prop not in maven_text:
+            errors.append(f".mvn/maven.config no longer sets {prop}")
 shared_checks = ROOT / ".github" / "workflows" / "checks.yml"
 if not shared_checks.is_file():
     errors.append(".github/workflows/checks.yml (the maintained checks) is missing")

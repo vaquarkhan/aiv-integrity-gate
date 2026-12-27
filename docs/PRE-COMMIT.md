@@ -13,12 +13,12 @@ Pre-commit gives developers and coding agents immediate feedback on staged chang
 - pre-commit (for the hook-repository option).
 - curl/PowerShell only when a script downloads a released jar, plus `sha256sum` or `shasum` for the bash script to check it.
 
-## Release 3.0.4 hook
+## Release 3.0.5 hook
 
 ```yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.4
+    rev: v3.0.5
     hooks:
       - id: aiv-gate
       # - id: aiv-gate-windows
@@ -30,7 +30,7 @@ repos:
 pre-commit install --hook-type pre-push
 ```
 
-`aiv-gate-push` gates every commit being pushed (`PRE_COMMIT_FROM_REF` to `PRE_COMMIT_TO_REF`). A new branch is compared with the merge base against `origin/HEAD`. An empty range prints `AIV: nothing to compare` and passes. The published 3.0.4 hook set is `aiv-gate`; the pre-push ids ship with the next release.
+`aiv-gate-push` gates every commit being pushed (`PRE_COMMIT_FROM_REF` to `PRE_COMMIT_TO_REF`). A new branch is compared with the merge base against `origin/HEAD`. An empty range prints `AIV: nothing to compare` and passes. Release 3.0.5 includes `aiv-gate`, `aiv-gate-windows`, `aiv-gate-push` and `aiv-gate-push-windows`.
 
 ```bash
 pre-commit install
@@ -48,18 +48,18 @@ AIV_DIFF_BASE=origin/main AIV_DIFF_HEAD=HEAD pre-commit run aiv-gate
 
 ## Local jar
 
-To run a jar built from tag `v3.0.4`, point the wrapper at it:
+To run a jar built from tag `v3.0.5`, point the wrapper at it:
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_CLI_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.4.jar"
+export AIV_CLI_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar"
 ./scripts/aiv-pre-commit.sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-$env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.4.jar").Path
+$env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.5.jar").Path
 .\scripts\aiv-pre-commit.ps1
 ```
 
@@ -73,7 +73,7 @@ $env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.4.jar").Path
 | `AIV_WORKSPACE` | repository root |
 | `AIV_DIFF_BASE`, `AIV_DIFF_HEAD` | override staged mode with explicit refs |
 
-When neither `AIV_CLI_JAR`, `./aiv-cli.jar` nor a local build exists, the wrapper downloads the jar from Maven Central into a cache (`~/.cache/aiv` or `%LOCALAPPDATA%\aiv`). It checks the download against `AIV_CLI_JAR_SHA256`, or against the `.sha256` that Maven Central publishes next to the jar when the variable is unset, and keeps the jar only if they match. The `.sha256` from the same server catches a corrupted or truncated download; setting `AIV_CLI_JAR_SHA256` yourself also pins the bytes against a changed upstream file. For 3.0.4 the value is `32906656c8baeb45c1cb8254d4785656cb5106bfa837092896ac28cd4726abd4`.
+When neither `AIV_CLI_JAR`, `./aiv-cli.jar` nor a local build exists, the wrapper downloads the jar from Maven Central into a cache (`~/.cache/aiv` or `%LOCALAPPDATA%\aiv`). It checks the download against `AIV_CLI_JAR_SHA256`, or against the `.sha256` that Maven Central publishes next to the jar when the variable is unset, and keeps the jar only if they match. The `.sha256` from the same server catches a corrupted or truncated download; setting `AIV_CLI_JAR_SHA256` yourself also pins the bytes against a changed upstream file. For the published JAR, copy the digest from the `.sha256` file next to that JAR.
 
 ## Recommended local profile
 

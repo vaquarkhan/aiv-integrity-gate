@@ -4,6 +4,12 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### Maintainer-facing
+
+- **Maven Central 429 retries:** `.mvn/maven.config` raises the resolver HTTP retry count so a cold Maven cache after a release version bump does not fail CI on the first Maven Central `429 Too Many Requests` burst. Release workflows call the same Maven build.
+
+## 3.0.5
+
 ### User-facing
 
 - **Fail-closed coverage policy:** new global `coverage_policy`. With `require_fully_checked: true`, every file a gate left unverified and every check a gate skipped (the `not_checked` list) must match an `allow_not_checked` entry (`rule`, optional `paths` globs, required `reason`), or a blocking `coverage-policy` result fails the run with one `coverage-policy.not-checked` finding per gap. Approved gaps are listed as `[COVERAGE-ALLOWED]` notices with their reason. Off by default, so existing configurations behave as before; a malformed policy is a configuration error (exit 2). See `docs/DEVELOPER-CONFIGURATION.md#coverage-policy-fail-when-part-of-the-change-was-not-checked`.

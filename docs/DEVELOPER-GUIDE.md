@@ -85,7 +85,7 @@ Build the current source jar so this walkthrough includes schema-v2 verify, immu
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.4.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
@@ -228,11 +228,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { fetch-depth: 0 }
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.4
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.5
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: 3.0.4
-          cli-jar-sha256: 32906656c8baeb45c1cb8254d4785656cb5106bfa837092896ac28cd4726abd4   # aiv-cli-3.0.4.jar on Maven Central
+          aiv-version: 3.0.5
           label-deterministic-findings: 'true'
           comment-deterministic-findings: 'true'
 ```
@@ -245,7 +244,7 @@ When selected findings exist, the PR receives the `aiv:findings` label and one c
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.4
+    rev: v3.0.5
     hooks:
       - id: aiv-gate
 ```
@@ -346,6 +345,7 @@ Design rules for gates:
 | Symptom | Likely cause |
 |---|---|
 | `jacoco:check` failed | Missed lines in new code; open the HTML report |
+| Maven Central `429 Too Many Requests` | A release version bump changes every `pom.xml`, so the Actions Maven cache misses. `.mvn/maven.config` retries those downloads; wait and rerun if Central stays rate-limited |
 | Gate missing from the report | Module not on the CLI classpath, or `enabled: false` |
 | `package-existence` reports `UNVERIFIED` | No network or registry unreachable; set `pypi_url`/`npm_url`/`maven_url` to a mirror or `strict: true` to fail |
 | Python files never fail the syntax gate | No Python interpreter on `PATH`; set `-Daiv.python.command` |
