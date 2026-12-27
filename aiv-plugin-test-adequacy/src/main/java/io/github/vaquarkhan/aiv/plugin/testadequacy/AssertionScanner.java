@@ -85,8 +85,9 @@ final class AssertionScanner {
     private static void scanJava(String path, String[] lines, boolean fileIsAdded, AddedLines added,
                                  List<Finding> out) {
         Set<String> assertingHelpers = null;
+        boolean[] sample = textBlockLines(lines);
         for (int i = 0; i < lines.length; i++) {
-            if (!JAVA_TEST_ANNOTATION.matcher(lines[i]).find()) {
+            if (sample[i] || !JAVA_TEST_ANNOTATION.matcher(lines[i]).find()) {
                 continue;
             }
             // Signature = first following line that is not another annotation or an annotation's
@@ -127,7 +128,11 @@ final class AssertionScanner {
      */
     static Set<String> assertingHelpers(String[] lines) {
         Map<String, String> bodies = new HashMap<>();
+        boolean[] sample = textBlockLines(lines);
         for (int i = 0; i < lines.length; i++) {
+            if (sample[i]) {
+                continue;
+            }
             Matcher m = JAVA_METHOD_DECL.matcher(lines[i]);
             if (!m.find() || JAVA_KEYWORDS.contains(m.group(1))) {
                 continue;
@@ -291,6 +296,89 @@ final class AssertionScanner {
                 out.add(finding(path, i + 1, lines[i]));
             }
         }
+    }
+
+    /**
+     * Lines whose first character sits inside a {@code """} text block. Sample tests embedded in a
+     * text block are fixtures for the scanner, not tests the change introduced.
+     */
+    static boolean[] textBlockLines(String[] lines) {
+        boolean[] inside = new boolean[lines.length];
+        boolean inText = false;
+        boolean inBlockComment = false;
+        boolean inString = false;
+        boolean inChar = false;
+        boolean escape = false;
+        for (int i = 0; i < lines.length; i++) {
+            inside[i] = inText;
+            String line = lines[i];
+            for (int c = 0; c < line.length(); c++) {
+                char ch = line.charAt(c);
+                char next = c + 1 < line.length() ? line.charAt(c + 1) : '\0';
+                if (inBlockComment) {
+                    if (ch == '*' && next == '/') {
+                        inBlockComment = false;
+                        c++;
+                    }
+                    continue;
+                }
+                if (inText) {
+                    if (escape) {
+                        escape = false;
+                        continue;
+                    }
+                    if (ch == '\\') {
+                        escape = true;
+                        continue;
+                    }
+                    if (ch == '"' && next == '"' && c + 2 < line.length() && line.charAt(c + 2) == '"') {
+                        inText = false;
+                        c += 2;
+                    }
+                    continue;
+                }
+                if (inString || inChar) {
+                    if (escape) {
+                        escape = false;
+                        continue;
+                    }
+                    if (ch == '\\') {
+                        escape = true;
+                        continue;
+                    }
+                    if (inString && ch == '"') {
+                        inString = false;
+                    } else if (inChar && ch == '\'') {
+                        inChar = false;
+                    }
+                    continue;
+                }
+                if (ch == '/' && next == '/') {
+                    break;
+                }
+                if (ch == '/' && next == '*') {
+                    inBlockComment = true;
+                    c++;
+                    continue;
+                }
+                if (ch == '"' && next == '"' && c + 2 < line.length() && line.charAt(c + 2) == '"') {
+                    inText = true;
+                    c += 2;
+                    continue;
+                }
+                if (ch == '"') {
+                    inString = true;
+                } else if (ch == '\'') {
+                    inChar = true;
+                }
+            }
+            if (!inText) {
+                inString = false;
+                inChar = false;
+                escape = false;
+            }
+        }
+        return inside;
     }
 
     /**

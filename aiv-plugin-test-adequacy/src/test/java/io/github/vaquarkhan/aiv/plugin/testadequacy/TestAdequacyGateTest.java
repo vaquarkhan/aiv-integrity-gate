@@ -710,6 +710,49 @@ class TestAdequacyGateTest {
         assertTrue(AssertionScanner.smokeTest("{ try { sql(); } finally { sql(); } }"));
     }
 
+    @Test
+    void sampleTestInsideTextBlockIsNotALiveTest() {
+        AddedLines none = AddedLines.parse(null);
+        String host = """
+            class HostTest {
+              @Test
+              void embedsSample() {
+                // \"\"\"
+                /* \"\"\"
+                   still comment \"\"\" */
+                String quoted = "a\\"b";
+                char quote = '\\'';
+                String sample = \"\"\"
+                    class Sample {
+                      @Test
+                      void noAssert() {
+                        work();
+                      }
+                      void helper() {
+                        assertEquals(1, 1);
+                      }
+                    }
+                    \\\"\"\"
+                    still sample
+                    \"\"\";
+                assertEquals(sample, sample);
+              }
+
+              @Test
+              void liveCallOnly() {
+                work();
+              }
+            }
+            """;
+        List<Finding> found = AssertionScanner.scan("HostTest.java", host, true, none);
+        assertEquals(1, found.size());
+        assertTrue(found.get(0).getMessage().contains("liveCallOnly"), found.get(0).getMessage());
+        assertFalse(AssertionScanner.assertingHelpers(host.split("\n", -1)).contains("helper"));
+        boolean[] sample = AssertionScanner.textBlockLines(host.split("\n", -1));
+        assertTrue(sample[9]);
+        assertFalse(sample[1]);
+    }
+
     // ---------------- AddedLines ----------------
 
     @Test

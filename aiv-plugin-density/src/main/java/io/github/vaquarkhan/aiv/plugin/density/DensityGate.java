@@ -39,7 +39,7 @@ public final class DensityGate implements QualityGate {
     private static final Logger log = LoggerFactory.getLogger(DensityGate.class);
 
     private static final JavaParser JAVA_PARSER = new JavaParser(
-            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.RAW));
+            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21));
 
     private static final double DEFAULT_LDR_THRESHOLD = 0.25;
     private static final double DEFAULT_ENTROPY_THRESHOLD = 4.0;

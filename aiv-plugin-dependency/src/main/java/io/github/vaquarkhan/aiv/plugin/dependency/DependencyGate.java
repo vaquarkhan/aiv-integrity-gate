@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
 public final class DependencyGate implements QualityGate {
 
     private static final JavaParser JAVA_PARSER = new JavaParser(
-            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.RAW));
+            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21));
 
     private static final Logger log = LoggerFactory.getLogger(DependencyGate.class);
     private static final Set<String> JAVA_BUILTIN_PREFIXES = Set.of("java.", "javax.", "jakarta.", "com.sun.");
@@ -118,9 +118,11 @@ public final class DependencyGate implements QualityGate {
             pyFirstParty.addAll(loadPythonFirstPartyPackages(workspace));
             pyFirstParty.addAll(srcLayoutPackages(workspace));
             pyFirstParty.addAll(changedPythonPackages(changed));
+            pyFirstParty.addAll(topLevelDirectories(workspace));
         }
         Map<String, Set<String>> added = parseAddedLines(context.getDiff().getRawDiff());
         Map<Path, Set<String>> manifests = new HashMap<>();
+        Map<Path, Set<String>> javaManifests = new HashMap<>();
 
         List<String> violations = new ArrayList<>();
         List<Finding> findings = new ArrayList<>();
@@ -136,7 +138,8 @@ public final class DependencyGate implements QualityGate {
                 }
             }
             if (path.endsWith(".java")) {
-                checkJavaImports(content, path, javaAllowedPrefixes, whitelist, scope, violations, findings);
+                Set<String> allowed = nearestJavaPrefixes(workspace, path, javaAllowedPrefixes, javaManifests);
+                checkJavaImports(content, path, allowed, whitelist, scope, violations, findings);
             } else if (path.endsWith(".py")) {
                 Set<String> allowed = nearestPythonDependencies(workspace, path, pyAllowed, manifests);
                 Set<String> firstParty = new HashSet<>(pyFirstParty);
@@ -278,6 +281,45 @@ public final class DependencyGate implements QualityGate {
             log.debug("Could not load Maven dependencies from pom.xml", e);
         }
         return allowed;
+    }
+
+    /** Dependencies declared by every {@code pom.xml} between {@code path} and the workspace root. */
+    Set<String> nearestJavaPrefixes(Path workspace, String path, Set<String> rootPrefixes, Map<Path, Set<String>> cache) {
+        if (workspace == null) {
+            return rootPrefixes;
+        }
+        Set<String> allowed = new HashSet<>(rootPrefixes);
+        Path root = workspace.toAbsolutePath().normalize();
+        Path dir = root.resolve(path).normalize().getParent();
+        while (dir != null && dir.startsWith(root) && !dir.equals(root)) {
+            Path d = dir;
+            if (Files.isRegularFile(d.resolve("pom.xml"))) {
+                allowed.addAll(cache.computeIfAbsent(d, this::loadJavaDependencyPrefixes));
+            }
+            dir = dir.getParent();
+        }
+        return allowed;
+    }
+
+    /** Non-hidden top-level folders are first-party import roots. */
+    static Set<String> topLevelDirectories(Path workspace) {
+        Set<String> names = new HashSet<>();
+        if (workspace == null || !Files.isDirectory(workspace)) {
+            return names;
+        }
+        java.io.File[] children = topLevelListFailureForTest
+                ? null
+                : workspace.toFile().listFiles(java.io.File::isDirectory);
+        if (children == null) {
+            return names;
+        }
+        for (java.io.File child : children) {
+            String name = child.getName();
+            if (!name.startsWith(".") && !SCAN_SKIP_DIRS.contains(name)) {
+                names.add(name);
+            }
+        }
+        return names;
     }
 
     static String extractGroupId(String xml) {
@@ -474,6 +516,10 @@ public final class DependencyGate implements QualityGate {
     static boolean manifestListFailureForTest;
     /** Test hook: force a manifest file read to fail. */
     static boolean manifestReadFailureForTest;
+    /** Test hook: force listing top-level folders to fail. */
+    static boolean topLevelListFailureForTest;
+    /** Test hook: force listing the requirements folder to fail. */
+    static boolean requirementsListFailureForTest;
 
     static boolean hasPythonManifest(Path dir) {
         if (dir == null || !Files.isDirectory(dir)) {
@@ -494,11 +540,13 @@ public final class DependencyGate implements QualityGate {
             return false;
         }
         String lower = name.toLowerCase(Locale.ROOT);
-        return (lower.startsWith("requirements") && lower.endsWith(".txt"))
+        return (lower.startsWith("requirements") && (lower.endsWith(".txt") || lower.endsWith(".in")))
+                || (lower.startsWith("constraints") && lower.endsWith(".txt"))
                 || lower.equals("pyproject.toml")
+                || lower.equals("setup.cfg")
+                || lower.equals("setup.py")
                 || PY_LOCKFILES.contains(lower)
-                || lower.equals("environment.yml")
-                || lower.equals("environment.yaml");
+                || (lower.startsWith("environment") && (lower.endsWith(".yml") || lower.endsWith(".yaml")));
     }
 
     private Set<String> loadPythonDependencies(Path workspace) {
@@ -514,12 +562,28 @@ public final class DependencyGate implements QualityGate {
         } catch (Exception e) {
             log.debug("Could not list Python manifests in {}", workspace, e);
         }
+        Path requirements = workspace.resolve("requirements");
+        if (Files.isDirectory(requirements)) {
+            try (var stream = Files.list(requirements)) {
+                if (requirementsListFailureForTest) {
+                    throw new java.io.IOException("forced requirements list failure");
+                }
+                stream.filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".txt"))
+                        .forEach(p -> readPythonManifest(p, allowed));
+            } catch (Exception e) {
+                log.debug("Could not list requirements folder in {}", workspace, e);
+            }
+        }
         return allowed;
     }
 
     private void readPythonManifest(Path file, Set<String> allowed) {
         String name = file.getFileName().toString();
-        if (!isPythonManifestName(name)) {
+        boolean requirementsFolder = file.getParent() != null && file.getParent().getFileName() != null
+                && file.getParent().getFileName().toString().equalsIgnoreCase("requirements")
+                && name.toLowerCase(Locale.ROOT).endsWith(".txt");
+        if (!isPythonManifestName(name) && !requirementsFolder) {
             return;
         }
         try {
@@ -533,19 +597,94 @@ public final class DependencyGate implements QualityGate {
                 // through another dependency (pydantic through apache-airflow).
                 Matcher m = LOCK_PACKAGE.matcher(content);
                 while (m.find()) allowed.add(m.group(1));
-            } else if (lower.endsWith(".txt")) {
-                for (String line : content.split("\n")) {
-                    String pkg = line.split("[=<>!]")[0].trim().replace("_", "-");
-                    if (!pkg.isEmpty() && !pkg.startsWith("#")) allowed.add(pkg);
-                }
-            } else if (lower.startsWith("environment.")) {
+            } else if (lower.endsWith(".txt") || lower.endsWith(".in") || requirementsFolder) {
+                allowed.addAll(requirementsNames(content));
+            } else if (lower.startsWith("environment")) {
                 condaDependencies(content, allowed);
+            } else if (lower.equals("setup.cfg")) {
+                allowed.addAll(setupCfgNames(content));
+            } else if (lower.equals("setup.py")) {
+                allowed.addAll(setupPyNames(content));
             } else {
                 allowed.addAll(pyprojectDependencies(content));
             }
         } catch (Exception e) {
             log.debug("Could not load Python dependencies from {}", name, e);
         }
+    }
+
+    static Set<String> requirementsNames(String content) {
+        Set<String> out = new HashSet<>();
+        for (String line : content.split("\n")) {
+            String pkg = line.split("[=<>!]")[0].trim().replace("_", "-");
+            if (!pkg.isEmpty() && !pkg.startsWith("#") && !pkg.startsWith("-")) {
+                out.add(pkg);
+            }
+        }
+        return out;
+    }
+
+    static Set<String> setupCfgNames(String content) {
+        Set<String> out = new HashSet<>();
+        if (content == null) {
+            return out;
+        }
+        String table = "";
+        boolean collecting = false;
+        for (String raw : content.split("\n", -1)) {
+            String line = raw.trim();
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith(";")) {
+                continue;
+            }
+            if (line.startsWith("[") && line.endsWith("]")) {
+                table = line.substring(1, line.length() - 1).trim().toLowerCase(Locale.ROOT);
+                collecting = false;
+                continue;
+            }
+            boolean indented = raw.startsWith(" ") || raw.startsWith("\t");
+            if (!indented && line.contains("=")) {
+                int eq = line.indexOf('=');
+                String key = line.substring(0, eq).trim().toLowerCase(Locale.ROOT);
+                String value = line.substring(eq + 1);
+                collecting = "options.extras_require".equals(table)
+                        || ("options".equals(table) && (key.equals("install_requires")
+                        || key.equals("tests_require") || key.equals("setup_requires")));
+                if (collecting) {
+                    addSetupNames(value, out);
+                }
+                continue;
+            }
+            if (collecting) {
+                addSetupNames(line, out);
+            }
+        }
+        return out;
+    }
+
+    private static void addSetupNames(String text, Set<String> out) {
+        for (String part : text.split("[,\\s]+")) {
+            String pkg = part.trim();
+            if (pkg.isEmpty() || pkg.startsWith("#")) {
+                continue;
+            }
+            pkg = pkg.split("[=<>!~\\[]")[0];
+            if (!pkg.isEmpty() && Character.isLetterOrDigit(pkg.charAt(0))) {
+                out.add(pkg);
+            }
+        }
+    }
+
+    static void environmentNames(String content, Set<String> out) {
+        condaDependencies(content, out);
+    }
+
+    static Set<String> setupPyNames(String content) {
+        Set<String> out = new HashSet<>();
+        Matcher m = PY_REQUIREMENT.matcher(content);
+        while (m.find()) {
+            out.add(m.group(1));
+        }
+        return out;
     }
 
     /** Package names from a conda environment file, including the nested pip list. */

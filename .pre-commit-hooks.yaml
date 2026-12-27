@@ -32,3 +32,25 @@
   stages: [pre-commit]
   require_serial: true
   types_or: [file]
+
+- id: aiv-gate-push
+  name: AIV Integrity Gate (pre-push)
+  description: >
+    Gates every commit being pushed. Uses PRE_COMMIT_FROM_REF and PRE_COMMIT_TO_REF.
+    A new branch is compared with the merge base against origin/HEAD.
+  entry: scripts/aiv-pre-commit.sh
+  language: script
+  pass_filenames: false
+  stages: [pre-push]
+  always_run: true
+  require_serial: true
+
+- id: aiv-gate-push-windows
+  name: AIV Integrity Gate (pre-push, Windows)
+  description: Same as aiv-gate-push for PowerShell hosts.
+  entry: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/aiv-pre-commit.ps1
+  language: system
+  pass_filenames: false
+  stages: [pre-push]
+  always_run: true
+  require_serial: true

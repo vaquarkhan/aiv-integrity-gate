@@ -22,7 +22,15 @@ repos:
     hooks:
       - id: aiv-gate
       # - id: aiv-gate-windows
+      # - id: aiv-gate-push
+      # - id: aiv-gate-push-windows
 ```
+
+```bash
+pre-commit install --hook-type pre-push
+```
+
+`aiv-gate-push` gates every commit being pushed (`PRE_COMMIT_FROM_REF` to `PRE_COMMIT_TO_REF`). A new branch is compared with the merge base against `origin/HEAD`. An empty range prints `AIV: nothing to compare` and passes. The published 3.0.4 hook set is `aiv-gate`; the pre-push ids ship with the next release.
 
 ```bash
 pre-commit install

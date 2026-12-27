@@ -79,20 +79,37 @@ if (-not $Base -or -not $Head) {
     if ($LASTEXITCODE -ne 0) {
         Write-Error "AIV: not a git repo; set AIV_DIFF_BASE and AIV_DIFF_HEAD"
     }
-    git diff --cached --quiet
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host "AIV: no staged changes; skipping."
-        exit 0
-    }
-    git rev-parse --verify -q HEAD 2>$null | Out-Null
-    if ($LASTEXITCODE -eq 0) {
-        $Base = "HEAD"
+    if ($env:PRE_COMMIT_FROM_REF -and $env:PRE_COMMIT_TO_REF) {
+        $Base = $env:PRE_COMMIT_FROM_REF
+        $Head = $env:PRE_COMMIT_TO_REF
+        if ($Base -match '^0+$') {
+            $Upstream = git rev-parse --abbrev-ref origin/HEAD 2>$null
+            if (-not $Upstream) {
+                $Upstream = "origin/main"
+            }
+            $Base = (git merge-base $Head $Upstream).Trim()
+        }
+        git diff --quiet $Base $Head
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "AIV: nothing to compare"
+            exit 0
+        }
     } else {
-        # First commit: compare the index with the empty tree.
-        $Base = (git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "aiv-pre-commit-empty-base").Trim()
+        git diff --cached --quiet
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "AIV: no staged changes; skipping."
+            exit 0
+        }
+        git rev-parse --verify -q HEAD 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            $Base = "HEAD"
+        } else {
+            # First commit: compare the index with the empty tree.
+            $Base = (git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "aiv-pre-commit-empty-base").Trim()
+        }
+        $Tree = (git write-tree).Trim()
+        $Head = (git commit-tree $Tree -p $Base -m "aiv-pre-commit-index").Trim()
     }
-    $Tree = (git write-tree).Trim()
-    $Head = (git commit-tree $Tree -p $Base -m "aiv-pre-commit-index").Trim()
 }
 
 & java -jar $Jar --quiet --workspace . --diff $Base --head $Head

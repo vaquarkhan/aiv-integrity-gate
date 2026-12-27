@@ -23,6 +23,13 @@ public final class NodeSyntaxValidator implements SourceValidator {
     /** Top-level ES module syntax. Node before 22.7 reads a .js file as CommonJS and rejects it. */
     private static final Pattern ESM_SYNTAX = Pattern.compile(
             "(?m)^\\s*(?:import\\s+[\\w{*\"']|export\\s+(?:default\\b|[{*]|const\\b|let\\b|var\\b|function\\b|class\\b|async\\b))");
+    /** Syntax Node's {@code --check} rejects even when the file is valid for another toolchain. */
+    static final Pattern NODE_UNSUPPORTED_SYNTAX = Pattern.compile(
+            "(?m)(?:\\bimport\\s+(?:defer|source)\\b|\\bimport\\.(?:defer|source)\\s*\\("
+                    + "|^\\s*@[A-Za-z_$][\\w$]*"
+                    + "|(?:^|\\breturn\\b|=>|[=(:,?|&])\\s*<[A-Za-z][\\w:.-]*"
+                    + "|</[A-Za-z][\\w:.-]*\\s*>"
+                    + "|%[A-Za-z_][A-Za-z0-9_]*\\s*\\()");
 
     private final CommandExecutor executor;
     private final String nodeCommand;
@@ -79,6 +86,11 @@ public final class NodeSyntaxValidator implements SourceValidator {
                         "TypeScript/JSX not verifiable with node strip-types (type eraser, not a parser): "
                                 + lastLine(err));
             }
+            if (NODE_UNSUPPORTED_SYNTAX.matcher(maskStringsAndComments(source)).find()) {
+                return ValidationResult.skipped(
+                        "JSX, decorators or a TC39 proposal Node does not parse yet; not verifiable with node --check: "
+                                + lastLine(err));
+            }
             return ValidationResult.fail(parseLine(err), lastLine(err));
         } catch (Exception e) {
             return ValidationResult.skipped("node validator failed: " + e.getMessage());
@@ -116,6 +128,69 @@ public final class NodeSyntaxValidator implements SourceValidator {
             }
         }
         return found;
+    }
+
+    /**
+     * Blanks the inside of quoted strings, template literals and comments, keeping line breaks, so HTML
+     * held in a string is not read as JSX.
+     */
+    static String maskStringsAndComments(String source) {
+        if (source == null || source.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(source.length());
+        int i = 0;
+        while (i < source.length()) {
+            char c = source.charAt(i);
+            char next = i + 1 < source.length() ? source.charAt(i + 1) : '\0';
+            if (c == '/' && next == '/') {
+                out.append("  ");
+                i += 2;
+                while (i < source.length() && source.charAt(i) != '\n') {
+                    out.append(' ');
+                    i++;
+                }
+                continue;
+            }
+            if (c == '/' && next == '*') {
+                out.append("  ");
+                i += 2;
+                while (i < source.length()) {
+                    char d = source.charAt(i);
+                    if (d == '*' && i + 1 < source.length() && source.charAt(i + 1) == '/') {
+                        out.append("  ");
+                        i += 2;
+                        break;
+                    }
+                    out.append(d == '\n' ? '\n' : ' ');
+                    i++;
+                }
+                continue;
+            }
+            if (c == '"' || c == '\'' || c == '`') {
+                out.append(c);
+                i++;
+                while (i < source.length()) {
+                    char d = source.charAt(i);
+                    if (d == '\\' && i + 1 < source.length()) {
+                        out.append("  ");
+                        i += 2;
+                        continue;
+                    }
+                    if (d == c) {
+                        out.append(c);
+                        i++;
+                        break;
+                    }
+                    out.append(d == '\n' ? '\n' : ' ');
+                    i++;
+                }
+                continue;
+            }
+            out.append(c);
+            i++;
+        }
+        return out.toString();
     }
 
     /** The SyntaxError line when Node printed one, else the last line that is not Node's version banner. */

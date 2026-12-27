@@ -17,6 +17,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -94,13 +96,16 @@ public final class GithubPrReviewCommentsPublisher {
         String owner = repo.substring(0, slash);
         String name = repo.substring(slash + 1);
 
-        List<Finding> findings = new ArrayList<>();
+        List<Ranked> ranked = new ArrayList<>();
         for (GateResult g : result.getGateResults()) {
             if (g.isPassed()) {
                 continue;
             }
-            findings.addAll(g.getFindings());
+            for (Finding finding : g.getFindings()) {
+                ranked.add(new Ranked(finding, g.blocksCi()));
+            }
         }
+        List<Finding> findings = rank(ranked);
         if (findings.isEmpty()) {
             return;
         }
@@ -139,6 +144,32 @@ public final class GithubPrReviewCommentsPublisher {
             }
             posted++;
         }
+    }
+
+    record Ranked(Finding finding, boolean blocksCi) {
+    }
+
+    /**
+     * Blocking findings first. Each rule gets up to five comments before any rule gets more,
+     * then leftover budget is filled in the same rank order.
+     */
+    static List<Finding> rank(List<Ranked> ranked) {
+        List<Ranked> order = new ArrayList<>(ranked);
+        order.sort(Comparator.comparing((Ranked r) -> !r.blocksCi()));
+        Map<String, Integer> seen = new HashMap<>();
+        List<Finding> first = new ArrayList<>();
+        List<Finding> rest = new ArrayList<>();
+        for (Ranked item : order) {
+            String rule = item.finding().getRuleId();
+            int n = seen.merge(rule, 1, Integer::sum);
+            if (n <= 5) {
+                first.add(item.finding());
+            } else {
+                rest.add(item.finding());
+            }
+        }
+        first.addAll(rest);
+        return first;
     }
 
     static String buildBody(Finding f) {

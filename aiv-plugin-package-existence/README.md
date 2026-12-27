@@ -10,7 +10,7 @@ Default-on gate in the current source configuration. It reads changed manifests,
 
 - Python requirements files.
 - dependency sections in `pyproject.toml`.
-- `dependencies` / `devDependencies` in `package.json`.
+- `dependencies`, `devDependencies`, `peerDependencies` and `optionalDependencies` in `package.json`. Other top-level string fields are not package names.
 - Maven `<dependency>` declarations in `pom.xml`.
 
 With a raw diff, only newly declared dependency lines/entries are eligible. File-only requests without raw diff evaluate the supplied manifest content.
@@ -73,7 +73,7 @@ Add an ecosystem by extending declaration parsing plus the registry client contr
 
 ## Tests and build
 
-`PackageExistenceGateTest`, declaration parser tests, and `HttpRegistryClientTest` cover supported manifests, added-line scope, caching, allow lists, mirrors, timeouts, 404/2xx/5xx, strict mode, and structured findings.
+`PackageExistenceGateTest`, declaration parser tests, `PackageJsonMapsTest` and `HttpRegistryClientTest` cover supported manifests, added-line scope, caching, allow lists, mirrors, timeouts, 404/2xx/5xx, strict mode, and structured findings.
 
 ```bash
 mvn -pl aiv-plugin-package-existence test

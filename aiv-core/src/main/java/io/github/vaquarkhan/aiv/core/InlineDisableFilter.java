@@ -54,9 +54,10 @@ public final class InlineDisableFilter {
             return raw;
         }
         Map<String, String> contentByPath = indexContents(context);
+        Map<String, Directives> parsed = new HashMap<>();
         List<Finding> kept = new ArrayList<>();
         for (Finding f : findings) {
-            if (!isSuppressed(f, contentByPath, context.getWorkspace())) {
+            if (!isSuppressed(f, contentByPath, context.getWorkspace(), parsed)) {
                 kept.add(f);
             }
         }
@@ -73,7 +74,8 @@ public final class InlineDisableFilter {
         return GateResult.advisory(raw.getGateId(), msg, kept);
     }
 
-    static boolean isSuppressed(Finding f, Map<String, String> contentByPath, Path workspace) {
+    static boolean isSuppressed(Finding f, Map<String, String> contentByPath, Path workspace,
+                                Map<String, Directives> parsed) {
         String path = BaselineFilter.norm(f.getFilePath());
         String content = contentByPath.get(path);
         if (content == null && workspace != null) {
@@ -82,25 +84,45 @@ public final class InlineDisableFilter {
         if (content == null || content.isBlank()) {
             return false;
         }
-        String[] lines = content.split("\n", -1);
+        Directives directives = parsed.get(path);
+        if (directives == null) {
+            directives = parseDirectives(content);
+            parsed.put(path, directives);
+        }
+        if (matchesRules(directives.fileDisable, f.getRuleId())) {
+            return true;
+        }
+        int line = f.getStartLine();
+        if (matchesRules(directives.nextLine.getOrDefault(line, Set.of()), f.getRuleId())) {
+            return true;
+        }
+        return matchesRules(directives.sameLine.getOrDefault(line, Set.of()), f.getRuleId());
+    }
+
+    /** Parsed {@code aiv-disable} directives for one file. */
+    record Directives(String content, Set<String> fileDisable, Map<Integer, Set<String>> nextLine,
+                      Map<Integer, Set<String>> sameLine) {
+    }
+
+    static Directives parseDirectives(String content) {
         Set<String> fileDisable = new HashSet<>();
         Map<Integer, Set<String>> nextLine = new HashMap<>();
         Map<Integer, Set<String>> sameLine = new HashMap<>();
+        if (content == null) {
+            return new Directives("", fileDisable, nextLine, sameLine);
+        }
+        String[] lines = content.split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
             Matcher m = DIRECTIVE.matcher(lines[i].trim());
             if (!m.find()) {
-                // also allow trailing comment forms
                 m = DIRECTIVE.matcher(lines[i]);
                 if (!m.find()) {
                     continue;
                 }
             }
-            String kind = m.group(1); // null | next-line | line
+            String kind = m.group(1);
             Set<String> rules = parseRules(m.group(2));
             if (kind == null) {
-                // File-level suppression must name a rule (or rule family). A bare "aiv-disable" or a
-                // lone "*" would silence every gate for the whole file with one comment; that is an
-                // evasion path, not a suppression, so it is ignored.
                 rules.remove("*");
                 fileDisable.addAll(rules);
             } else if ("next-line".equalsIgnoreCase(kind)) {
@@ -109,14 +131,7 @@ public final class InlineDisableFilter {
                 sameLine.computeIfAbsent(i + 1, k -> new HashSet<>()).addAll(rules);
             }
         }
-        if (matchesRules(fileDisable, f.getRuleId())) {
-            return true;
-        }
-        int line = f.getStartLine();
-        if (matchesRules(nextLine.getOrDefault(line, Set.of()), f.getRuleId())) {
-            return true;
-        }
-        return matchesRules(sameLine.getOrDefault(line, Set.of()), f.getRuleId());
+        return new Directives(content, fileDisable, nextLine, sameLine);
     }
 
     private static Set<String> parseRules(String raw) {

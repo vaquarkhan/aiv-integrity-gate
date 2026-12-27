@@ -19,7 +19,7 @@ import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
 final class JavaDesignSurface {
 
     private static final JavaParser JAVA_PARSER = new JavaParser(
-            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.RAW));
+            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21));
 
     static String lowerForRuleMatching(String path, String content) {
         if (content == null) {

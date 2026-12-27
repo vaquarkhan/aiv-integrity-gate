@@ -205,7 +205,8 @@ public final class SecurityGate implements QualityGate {
                         s, failures, findings);
             }
             Matcher key = PRIVATE_KEY.matcher(line);
-            if (key.find() && !PRIVATE_KEY_PLACEHOLDER.matcher(line.substring(key.end())).lookingAt()) {
+            if (key.find() && !PRIVATE_KEY_PLACEHOLDER.matcher(line.substring(key.end())).lookingAt()
+                    && hasKeyBody(lines, i, key.end())) {
                 hit(path, i + 1, "security.private-key", "Private key block on added line in " + path,
                         s, failures, findings);
             }
@@ -262,6 +263,49 @@ public final class SecurityGate implements QualityGate {
         }
         failures.add(msg);
         findings.add(Finding.atLine(rule, path, line, msg));
+    }
+
+    /**
+     * True when key data follows the PEM header: on the same line after a real or escaped line break,
+     * or on the next non-blank line. Encrypted PEM may put {@code Proc-Type} and {@code DEK-Info} first.
+     * A header constant with no body is not a leaked key.
+     */
+    static boolean hasKeyBody(String[] lines, int index, int headerEnd) {
+        String rest = lines[index].substring(Math.min(headerEnd, lines[index].length()));
+        String same = rest.replace("\\n", "\n");
+        for (String part : same.split("\n", -1)) {
+            if (isKeyData(part)) {
+                return true;
+            }
+        }
+        boolean encrypted = false;
+        for (int j = index + 1; j < lines.length; j++) {
+            String t = lines[j].trim();
+            if (t.isEmpty() || t.equals("\"") || t.equals("'") || t.equals("+") || t.equals("\\")) {
+                continue;
+            }
+            t = t.replaceAll("^[\"'+\\s]+|[\"'+,;\\s]+$", "");
+            if (t.regionMatches(true, 0, "Proc-Type:", 0, 10) || t.regionMatches(true, 0, "DEK-Info:", 0, 9)) {
+                encrypted = true;
+                continue;
+            }
+            if (encrypted && t.isEmpty()) {
+                continue;
+            }
+            return isKeyData(t);
+        }
+        return false;
+    }
+
+    static boolean isKeyData(String text) {
+        if (text == null) {
+            return false;
+        }
+        String t = text.trim().replaceAll("^[\"']+|[\"',;]+$", "");
+        if (t.startsWith("MII") || t.startsWith("b3BlbnNzaC1rZXktdjE")) {
+            return true;
+        }
+        return t.matches("[A-Za-z0-9+/=]{40,}");
     }
 
     /** True when {@code line} holds a match of {@code shape} that is not a documented or fixture value. */

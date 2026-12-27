@@ -26,6 +26,9 @@ final class GitCatFileBatch {
     record Blob(byte[] bytes, boolean oversized) {
     }
 
+    /** Ids per {@code git cat-file --batch} process. Package-private so tests can force a second call. */
+    static int batchSize = 500;
+
     private GitCatFileBatch() {
     }
 
@@ -34,6 +37,20 @@ final class GitCatFileBatch {
         if (paths.isEmpty()) {
             return Map.of();
         }
+        int size = batchSize < 1 ? 500 : batchSize;
+        if (paths.size() > size) {
+            Map<String, Blob> out = new LinkedHashMap<>();
+            for (int from = 0; from < paths.size(); from += size) {
+                int to = Math.min(from + size, paths.size());
+                out.putAll(readOnce(workspace, headRef, paths.subList(from, to), timeoutSeconds, maxBytes));
+            }
+            return out;
+        }
+        return readOnce(workspace, headRef, paths, timeoutSeconds, maxBytes);
+    }
+
+    private static Map<String, Blob> readOnce(Path workspace, String headRef, List<String> paths, long timeoutSeconds,
+                                              long maxBytes) throws IOException {
         ProcessBuilder pb = new ProcessBuilder(gitCommand(), "cat-file", "--batch");
         pb.directory(workspace.toFile());
         pb.redirectError(ProcessBuilder.Redirect.DISCARD);

@@ -5,7 +5,7 @@ Diff-scoped tripwire for **high-confidence secrets on added lines**:
 - AWS access key ids (`AKIA…` / `ASIA…`)
 - GitHub tokens (`ghp_` / `github_pat_` / …)
 - Slack tokens (`xox…-`)
-- PEM/OpenSSH private key headers
+- PEM/OpenSSH private key headers, only when key data follows the header
 - Stripe live (`sk_live_`), npm (`npm_`), Google (`AIza…`)
 - OpenAI project (`sk-proj-`), Anthropic (`sk-ant-`), SendGrid (`SG.…`)
 - Obvious `api_key = "…"` assignments

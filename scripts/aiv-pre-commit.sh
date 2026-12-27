@@ -76,18 +76,31 @@ if [[ -z "$BASE" || -z "$HEAD_REF" ]]; then
     echo "AIV: not a git repo; set AIV_DIFF_BASE and AIV_DIFF_HEAD" >&2
     exit 1
   fi
-  if git diff --cached --quiet; then
-    echo "AIV: no staged changes; skipping."
-    exit 0
-  fi
-  if git rev-parse --verify -q HEAD >/dev/null; then
-    BASE="HEAD"
+  if [[ -n "${PRE_COMMIT_FROM_REF:-}" && -n "${PRE_COMMIT_TO_REF:-}" ]]; then
+    BASE="$PRE_COMMIT_FROM_REF"
+    HEAD_REF="$PRE_COMMIT_TO_REF"
+    if [[ "$BASE" =~ ^0+$ ]]; then
+      UPSTREAM="$(git rev-parse --abbrev-ref origin/HEAD 2>/dev/null || echo origin/main)"
+      BASE="$(git merge-base "$HEAD_REF" "$UPSTREAM")"
+    fi
+    if git diff --quiet "$BASE" "$HEAD_REF"; then
+      echo "AIV: nothing to compare"
+      exit 0
+    fi
   else
-    # First commit: compare the index with the empty tree.
-    BASE="$(git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "aiv-pre-commit-empty-base")"
+    if git diff --cached --quiet; then
+      echo "AIV: no staged changes; skipping."
+      exit 0
+    fi
+    if git rev-parse --verify -q HEAD >/dev/null; then
+      BASE="HEAD"
+    else
+      # First commit: compare the index with the empty tree.
+      BASE="$(git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "aiv-pre-commit-empty-base")"
+    fi
+    TREE="$(git write-tree)"
+    HEAD_REF="$(git commit-tree "$TREE" -p "$BASE" -m "aiv-pre-commit-index")"
   fi
-  TREE="$(git write-tree)"
-  HEAD_REF="$(git commit-tree "$TREE" -p "$BASE" -m "aiv-pre-commit-index")"
 fi
 
 exec java -jar "$JAR" --quiet --workspace . --diff "$BASE" --head "$HEAD_REF"

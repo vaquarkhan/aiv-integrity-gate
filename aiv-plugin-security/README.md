@@ -1,6 +1,6 @@
 # Module: `aiv-plugin-security` (gate `security`)
 
-The security gate is a high-precision added-line tripwire for credential material. It catches recognizable vendor token formats, private-key headers, keyword-bound assigned secrets, and configurable organization patterns before a change reaches a repository.
+The security gate is a high-precision added-line tripwire for credential material. It catches recognizable vendor token formats, private-key headers when key data follows the header, keyword-bound assigned secrets, and configurable organization patterns before a change reaches a repository.
 
 ## Architecture role
 
@@ -65,7 +65,7 @@ Add built-in patterns only when format confidence is high and legitimate counter
 
 ## Tests and build
 
-`SecurityGateTest` covers every vendor rule, entropy/assignment logic, placeholders, paths, added-line scoping, extensions, and findings. `SecurityGateConfigTest` covers disables, allows, custom patterns, and thresholds.
+`SecurityGateTest` covers every vendor rule, entropy/assignment logic, placeholders, paths, added-line scoping, extensions, and findings. `PrivateKeyBodyTest` covers a PEM header with and without key data. `SecurityGateConfigTest` covers disables, allows, custom patterns, and thresholds.
 
 ```bash
 mvn -pl aiv-plugin-security test

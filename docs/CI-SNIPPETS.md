@@ -80,16 +80,26 @@ Use an image built from the same reviewed source/release as the policy contract.
 
 ## Pre-push
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-ROOT="$(git rev-parse --show-toplevel)"
-JAR="${AIV_CLI_JAR:?set AIV_CLI_JAR to a compatible jar}"
-BASE="$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || echo origin/main)"
-java -jar "$JAR" --workspace "$ROOT" --diff "$BASE" --head HEAD
+```yaml
+repos:
+  - repo: https://github.com/vaquarkhan/aiv-integrity-gate
+    rev: <release that contains aiv-gate-push>
+    hooks:
+      - id: aiv-gate-push
+      # - id: aiv-gate-push-windows
 ```
 
-Local pre-push is feedback; strict CI remains the enforcement boundary. See [DEPLOYMENT.md](DEPLOYMENT.md).
+```bash
+pre-commit install --hook-type pre-push
+```
+
+The hook reads `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF`. A new branch is compared with the merge base against `origin/HEAD`. An empty range is skipped. These hook ids ship with the next release; until then, run the same range by hand:
+
+```bash
+java -jar aiv-cli.jar --workspace . --diff "$FROM" --head "$TO"
+```
+
+Local pre-push is feedback; strict CI remains the enforcement boundary. See [DEPLOYMENT.md](DEPLOYMENT.md) and [PRE-COMMIT.md](PRE-COMMIT.md).
 
 ## Review-readiness labels
 

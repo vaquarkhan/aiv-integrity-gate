@@ -14,7 +14,7 @@ ChangedFile -> extension dispatch -> parser/tool -> ValidationResult -> GateResu
 
 | Files | Validator | External process |
 |-------|-----------|------------------|
-| `.java` | JavaParser at Java 17 language level | no |
+| `.java` | JavaParser at Java 21 language level | no |
 | `.yaml`, `.yml` | SnakeYAML safe constructor | no |
 | ordinary `.json` | strict RFC 8259 `JsonLite` | no |
 | `.py` | configured Python `ast.parse` | yes |
@@ -22,7 +22,7 @@ ChangedFile -> extension dispatch -> parser/tool -> ValidationResult -> GateResu
 | `.ts`, `.mts` | Node experimental strip-types + check when supported | yes |
 | `.go` | `gofmt` on stdin | yes |
 
-`tsconfig*.json`, JSX/TSX without a transform, templated YAML/JSON, and hash-prefixed Java-like files produce `syntax.unverified` rather than a false parse claim.
+`tsconfig*.json`, JSX/TSX without a transform, templated YAML/JSON, hash-prefixed Java-like files, JavaScript that Node cannot parse (JSX in `.js`, `import defer` / `import source`, decorators, V8 `%Name(`), fixture and vendored trees, and a modified file whose base version already failed produce `syntax.unverified` rather than a false parse claim.
 
 ## Strict JSON
 
