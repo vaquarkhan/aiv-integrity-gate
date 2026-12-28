@@ -208,6 +208,44 @@ class JevAdjudicatorTest {
     }
 
     @Test
+    void remainingRunBudgetLimitsAdjudication() {
+        List<java.time.Duration> timeouts = new CopyOnWriteArrayList<>();
+        JevAdjudicator adjudicator = new JevAdjudicator((url, h, body, timeout) -> {
+            timeouts.add(timeout);
+            return new JevGate.Response(200, "{\"answers\":{\"real\":{\"noul\":1}}}");
+        }, k -> null);
+        List<Finding> findings = List.of(finding("tests/test_a.py", 3));
+        AIVContext context = ctx(on(Map.of()));
+
+        FindingAdjudicator.Verdicts limited = adjudicator.adjudicate(context.withMetadata(AIVContext.ADJUDICATION_REMAINING, java.time.Duration.ofMillis(2500)), findings);
+        assertEquals(List.of(Label.LIKELY_REAL), limited.labels());
+        assertEquals(java.time.Duration.ofMillis(2500), timeouts.get(0));
+        assertTrue(limited.summary().contains("Limited to 2500ms remaining in the run budget."), limited.summary());
+
+        FindingAdjudicator.Verdicts partial = adjudicator.adjudicate(context.withMetadata(AIVContext.ADJUDICATION_REMAINING, java.time.Duration.ofSeconds(40)), findings);
+        assertEquals(java.time.Duration.ofSeconds(30), timeouts.get(1));
+        assertTrue(partial.summary().contains("Limited to 40000ms"));
+
+        FindingAdjudicator.Verdicts plenty = adjudicator.adjudicate(context.withMetadata(AIVContext.ADJUDICATION_REMAINING, java.time.Duration.ofSeconds(100)), findings);
+        assertEquals(java.time.Duration.ofSeconds(30), timeouts.get(2));
+        assertFalse(plenty.summary().contains("Limited to"));
+
+        for (java.time.Duration expired : List.of(java.time.Duration.ZERO, java.time.Duration.ofMillis(-1))) {
+            FindingAdjudicator.Verdicts skipped = adjudicator.adjudicate(context.withMetadata(AIVContext.ADJUDICATION_REMAINING, expired), findings);
+            assertEquals(List.of(Label.UNSURE), skipped.labels());
+            assertEquals("run budget reached; nothing rated", skipped.summary());
+        }
+        assertEquals(3, timeouts.size(), "an expired budget sends no requests");
+
+        JevAdjudicator slow = new JevAdjudicator((url, h, body, timeout) -> {
+            Thread.sleep(5_000);
+            return new JevGate.Response(200, "{\"answers\":{\"real\":{\"noul\":1}}}");
+        }, k -> null);
+        FindingAdjudicator.Verdicts timedOut = slow.adjudicate(context.withMetadata(AIVContext.ADJUDICATION_REMAINING, java.time.Duration.ofMillis(100)), findings);
+        assertEquals(List.of(Label.UNSURE), timedOut.labels());
+    }
+
+    @Test
     void hunkIsBoundedToTheFile() {
         AIVContext context = ctx(on(Map.of()));
         assertEquals("", JevAdjudicator.hunk(context, finding("missing.py", 1), 3));

@@ -72,6 +72,11 @@ public final class JevAdjudicator implements FindingAdjudicator {
 
     @Override
     public Verdicts adjudicate(AIVContext context, List<Finding> findings) {
+        Duration remaining = context.getMetadata().get(AIVContext.ADJUDICATION_REMAINING) instanceof Duration duration
+                ? duration : null;
+        if (remaining != null && (remaining.isZero() || remaining.isNegative())) {
+            return unsure(findings, "run budget reached; nothing rated");
+        }
         Map<String, Object> cfg = config(context);
         String baseUrl = (cfg.get("base_url") == null ? "https://api.typesafe.ai" : cfg.get("base_url").toString().trim())
                 .replaceAll("/+$", "");
@@ -96,7 +101,12 @@ public final class JevAdjudicator implements FindingAdjudicator {
         }
         List<Label> labels = new ArrayList<>();
         int failed = 0;
-        Duration requestTimeout = Duration.ofSeconds(Math.min(timeout, totalTimeout));
+        Duration configuredTimeout = Duration.ofSeconds(totalTimeout);
+        boolean limitedByRun = remaining != null && remaining.compareTo(configuredTimeout) < 0;
+        Duration effectiveTimeout = limitedByRun ? remaining : configuredTimeout;
+        Duration configuredRequestTimeout = Duration.ofSeconds(Math.min(timeout, totalTimeout));
+        Duration requestTimeout = configuredRequestTimeout.compareTo(effectiveTimeout) > 0
+                ? effectiveTimeout : configuredRequestTimeout;
         ExecutorService pool = Executors.newFixedThreadPool(Math.min(maxParallel, Math.max(1, findings.size())), r -> {
             Thread thread = new Thread(r, "aiv-jev-adjudicator");
             thread.setDaemon(true);
@@ -112,7 +122,7 @@ public final class JevAdjudicator implements FindingAdjudicator {
             if (Thread.interrupted()) {
                 throw new InterruptedException();
             }
-            List<Future<Answer>> futures = pool.invokeAll(tasks, totalTimeout, TimeUnit.SECONDS);
+            List<Future<Answer>> futures = pool.invokeAll(tasks, effectiveTimeout.toNanos(), TimeUnit.NANOSECONDS);
             for (Future<Answer> future : futures) {
                 if (future.isCancelled()) {
                     labels.add(Label.UNSURE);
@@ -134,9 +144,13 @@ public final class JevAdjudicator implements FindingAdjudicator {
         } finally {
             pool.shutdownNow();
         }
-        return new Verdicts(labels, String.format(Locale.ROOT, "model %s, noise_at %.2f, real_at %.2f, %d of %d requests"
+        String summary = String.format(Locale.ROOT, "model %s, noise_at %.2f, real_at %.2f, %d of %d requests"
                 + " gave no answer (parallel %d, total timeout %ds, %d hide-rule patterns).", model, noiseAt, realAt,
-                failed, findings.size(), maxParallel, totalTimeout, hideRules.size()));
+                failed, findings.size(), maxParallel, totalTimeout, hideRules.size());
+        if (limitedByRun) {
+            summary += " Limited to " + effectiveTimeout.toMillis() + "ms remaining in the run budget.";
+        }
+        return new Verdicts(labels, summary);
     }
 
     record Answer(Label label, boolean failed) {

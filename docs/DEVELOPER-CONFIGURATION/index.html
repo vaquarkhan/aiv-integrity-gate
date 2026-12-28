@@ -178,7 +178,7 @@ gates:
 <td><code>max_seconds</code></td>
 <td>number</td>
 <td><code>600</code></td>
-<td>Wall-clock budget for deterministic gates. A gate still running at the deadline and every later gate become visible skipped checks. <code>0</code> disables the budget. <code>AIV_MAX_SECONDS</code> overrides it.</td>
+<td>Wall-clock budget for deterministic gates and optional adjudication. A gate still running at the deadline and every later gate become visible skipped checks. Adjudication uses only the remaining time; if it is skipped or stopped, advisory findings remain visible. Diff capture and report publication are outside this budget. <code>0</code> disables the budget. <code>AIV_MAX_SECONDS</code> overrides it.</td>
 </tr>
 <tr>
 <td><code>review_router</code></td>
@@ -1224,11 +1224,15 @@ java -jar aiv-cli.jar --version
 </tr>
 <tr>
 <td><code>AIV_MAX_SECONDS</code></td>
-<td>Wall-clock gate budget in seconds; overrides global <code>max_seconds</code>. <code>0</code> disables the budget.</td>
+<td>Wall-clock budget for gates and optional adjudication in seconds; overrides global <code>max_seconds</code>. <code>0</code> disables the budget.</td>
 </tr>
 <tr>
 <td><code>AIV_PR_FACTS</code></td>
 <td>Queue-facts JSON path; CLI <code>--pr-facts</code> or global <code>pr_facts</code> can supply it instead.</td>
+</tr>
+<tr>
+<td><code>AIV_PR_FACTS_HEAD_SHA</code></td>
+<td>Pull-request head commit used to bind queue facts. The GitHub Action sets it from <code>github.event.pull_request.head.sha</code>. Facts bound to the current <code>GITHUB_SHA</code> are also accepted for compatibility. An explicit <code>AIV_GITHUB_HEAD_SHA</code> takes precedence. Without either override, AIV uses <code>GITHUB_SHA</code> or the diff head.</td>
 </tr>
 <tr>
 <td><code>AIV_GIT_CAPTURE_MAX_BYTES</code></td>

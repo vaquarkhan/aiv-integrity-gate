@@ -136,6 +136,63 @@ final class RunBudget {
                 + String.join(", ", unfinished) + ". Raise max_seconds (or AIV_MAX_SECONDS) to check them.";
     }
 
+    boolean enabled() {
+        return seconds > 0;
+    }
+
+    long remainingNanos() {
+        if (exhausted) {
+            return 0;
+        }
+        return Math.max(0, deadlineNanos - clock.getAsLong());
+    }
+
+    /** Thrown when optional adjudication cannot finish within the run budget. */
+    static final class AdjudicationStopped extends RuntimeException {
+        AdjudicationStopped(String reason) {
+            super(reason);
+        }
+    }
+
+    io.github.vaquarkhan.aiv.port.FindingAdjudicator.Verdicts adjudicate(
+            io.github.vaquarkhan.aiv.port.FindingAdjudicator adjudicator, AIVContext context,
+            List<io.github.vaquarkhan.aiv.model.Finding> findings) {
+        if (!enabled()) {
+            return adjudicator.adjudicate(context, findings);
+        }
+        long remaining = remainingNanos();
+        if (remaining <= 0) {
+            throw new AdjudicationStopped("run budget of " + seconds + "s reached; advisory findings remain visible");
+        }
+        ExecutorService pool = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "aiv-adjudication");
+            t.setDaemon(true);
+            return t;
+        });
+        AIVContext limited = context.withMetadata(AIVContext.ADJUDICATION_REMAINING,
+                java.time.Duration.ofNanos(remaining));
+        Future<io.github.vaquarkhan.aiv.port.FindingAdjudicator.Verdicts> future = pool.submit(
+                () -> adjudicator.adjudicate(limited, findings));
+        try {
+            return future.get(remaining, TimeUnit.NANOSECONDS);
+        } catch (TimeoutException overBudget) {
+            future.cancel(true);
+            exhausted = true;
+            throw new AdjudicationStopped("run budget of " + seconds + "s reached; advisory findings remain visible");
+        } catch (InterruptedException interrupted) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new AdjudicationStopped("adjudication interrupted; advisory findings remain visible");
+        } catch (ExecutionException failed) {
+            if (failed.getCause() instanceof Error error) {
+                throw error;
+            }
+            throw (RuntimeException) failed.getCause();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     void close() {
         if (worker != null) {
             worker.shutdownNow();

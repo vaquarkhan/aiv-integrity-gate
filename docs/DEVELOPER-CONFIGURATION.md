@@ -79,7 +79,7 @@ Shared keys accepted by the gates that scan source files (`density`, `design`, `
 | `deterministic_findings_label_gates` | list | empty (all failed gates) | Gate ids whose findings qualify for the label and comment. Legacy alias: `ai_slop_label_gates`. |
 | `deterministic_findings_label_rules` | list | empty (all rules) | Rule ids or families (`security.*`) that qualify. Combined with the gate list using AND. Legacy alias: `ai_slop_label_rules`. |
 | `coverage_policy` | mapping | off | Fail the run when a gap in `not_checked` is not explicitly approved. See [Coverage policy](#coverage-policy-fail-when-part-of-the-change-was-not-checked). |
-| `max_seconds` | number | `600` | Wall-clock budget for deterministic gates. A gate still running at the deadline and every later gate become visible skipped checks. `0` disables the budget. `AIV_MAX_SECONDS` overrides it. |
+| `max_seconds` | number | `600` | Wall-clock budget for deterministic gates and optional adjudication. A gate still running at the deadline and every later gate become visible skipped checks. Adjudication uses only the remaining time; if it is skipped or stopped, advisory findings remain visible. Diff capture and report publication are outside this budget. `0` disables the budget. `AIV_MAX_SECONDS` overrides it. |
 | `review_router` | mapping | built-in thresholds | Shape-first disposition thresholds: `deep_review_files: 50`, `deep_review_lines: 150`, `focused_contaminated_files: 100`, `contaminated_files: 300`, `min_routing_signals: 2`, and `size_routing: true`. Set `size_routing: false` to compare/use a signal-only router. Read from the protected base ref. The line threshold is explicit because measured review effort follows changed lines more closely than the AIV advisory signals. |
 | `pr_facts` | string | none | Path to Jinx/triage queue facts. Relative paths resolve under the workspace. Facts only route to `TRIAGE_POLICY`; they never block. CLI `--pr-facts` and `AIV_PR_FACTS` supply the same input. |
 | `pr_facts_max_age_minutes` | integer | `1440` | Reject a fact file with an older `generated_at`. Repository, PR and head bindings are also checked when present. |
@@ -546,8 +546,9 @@ Every run also reports, as notices, what a reviewer would otherwise not see: `[C
 | `AIV_LABEL_REVIEW_TIER=true` | Review-tier label. |
 | `AIV_LABEL_PR_ON_ADVISORY=true`, `AIV_PR_ADVISORY_LABEL` | Advisory label. |
 | `AIV_AUDIT_LOG` | Audit log path. Wins over the `audit_log` key; `--audit-log` wins over both. |
-| `AIV_MAX_SECONDS` | Wall-clock gate budget in seconds; overrides global `max_seconds`. `0` disables the budget. |
+| `AIV_MAX_SECONDS` | Wall-clock budget for gates and optional adjudication in seconds; overrides global `max_seconds`. `0` disables the budget. |
 | `AIV_PR_FACTS` | Queue-facts JSON path; CLI `--pr-facts` or global `pr_facts` can supply it instead. |
+| `AIV_PR_FACTS_HEAD_SHA` | Pull-request head commit used to bind queue facts. The GitHub Action sets it from `github.event.pull_request.head.sha`. Facts bound to the current `GITHUB_SHA` are also accepted for compatibility. An explicit `AIV_GITHUB_HEAD_SHA` takes precedence. Without either override, AIV uses `GITHUB_SHA` or the diff head. |
 | `AIV_GIT_CAPTURE_MAX_BYTES` | Git unified-diff capture cap, default 64 MiB and maximum 1 GiB. The JVM property `aiv.git.capture.max.bytes` wins. |
 | `TYPESAFE_API_KEY` (or the name in `jev.api_key_env`) | `jev` gate only. |
 | `AIV_GITHUB_API_BASE`, `AIV_GITHUB_PR_COMMENTS_API_BASE`, `AIV_GITHUB_FINDINGS_API_BASE` | API base overrides for GitHub Enterprise or proxies. |

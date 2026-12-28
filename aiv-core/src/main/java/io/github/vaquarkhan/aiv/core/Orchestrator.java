@@ -187,8 +187,17 @@ public final class Orchestrator {
         String factsFile = config.getGlobalString("pr_facts").filter(s -> !s.isBlank())
                 .orElse(env.apply("AIV_PR_FACTS"));
         PrFacts facts = PrFacts.load(workspace, factsFile);
-        String expectedHead = firstNonBlank(env.apply("AIV_GITHUB_HEAD_SHA"), env.apply("GITHUB_SHA"),
+        String explicitHead = firstNonBlank(env.apply("AIV_GITHUB_HEAD_SHA"));
+        String prHead = firstNonBlank(env.apply("AIV_PR_FACTS_HEAD_SHA"));
+        String expectedHead = firstNonBlank(explicitHead, prHead, env.apply("GITHUB_SHA"),
                 filteredDiff.getHeadRef().matches("[0-9a-fA-F]{40,64}") ? filteredDiff.getHeadRef() : null);
+        if (explicitHead == null && prHead != null) {
+            // Preserve facts that earlier workflows bound to this run's workflow commit.
+            String workflowSha = firstNonBlank(env.apply("GITHUB_SHA"));
+            if (workflowSha != null && facts.matchesHead(workflowSha)) {
+                expectedHead = workflowSha;
+            }
+        }
         Integer expectedPr = positiveInteger(env.apply("AIV_GITHUB_PR_NUMBER"));
         long factsMaxAge = positiveLong(config.getGlobalConfig().get("pr_facts_max_age_minutes"), 1440,
                 "pr_facts_max_age_minutes");
@@ -199,7 +208,8 @@ public final class Orchestrator {
         List<io.github.vaquarkhan.aiv.port.FindingAdjudicator> adjudicators = ServiceLoader
                 .load(io.github.vaquarkhan.aiv.port.FindingAdjudicator.class).stream()
                 .map(ServiceLoader.Provider::get).collect(Collectors.toList());
-        ReviewDisposition review = ReviewShapeAnalyzer.analyze(context, results, env, facts, adjudicators, notices);
+        ReviewDisposition review = ReviewShapeAnalyzer.analyze(context, results, env, facts, adjudicators, notices,
+                budget);
         notices.add(review.toNotice());
         AIVResult aivResult = new AIVResult(overallPassed, results, notices);
         reportPublisher.publish(aivResult);

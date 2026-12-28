@@ -106,9 +106,9 @@ Custom embedders can supply their own diff/config/publisher implementations with
 
 ## Additional behavior since 3.0.6
 
-`RunBudget` enforces both the overall run budget and each gate's `gate_timeout_seconds`. The overall budget defaults to 600 seconds (`max_seconds`). Gates that do not finish or do not start within it are reported as `SKIPPED` and listed in `not_checked`. Cheap blocking gates (`invariant`, `security`, `syntax`) run first, and the slowest advisory gates (`duplication`, `deadcode`, `tangled-change`) run last.
+`RunBudget` enforces both the overall run budget and each gate's `gate_timeout_seconds`. The overall budget defaults to 600 seconds (`max_seconds`). Gates that do not finish or do not start within it are reported as `SKIPPED` and listed in `not_checked`. Optional adjudication receives only the remaining time, and its findings remain visible if the budget ends. Cheap blocking gates (`invariant`, `security`, `syntax`) run first, and the slowest advisory gates (`duplication`, `deadcode`, `tangled-change`) run last.
 
-`ReviewShapeAnalyzer` derives one review disposition from deterministic facts. `PrFacts` reads optional queue facts supplied through `--pr-facts`; AIV does not call the network for these facts. Trusted global `review_router` configuration can change the routing thresholds.
+`ReviewShapeAnalyzer` derives one review disposition from deterministic facts. `PrFacts` reads optional queue facts supplied through `--pr-facts`; AIV does not call the network for these facts. In the GitHub Action, bind `head_sha` to `github.event.pull_request.head.sha`. Trusted global `review_router` configuration can change the routing thresholds.
 
 ## Tests and build
 
