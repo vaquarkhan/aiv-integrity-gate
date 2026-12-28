@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>AIV with compilers, PMD, Semgrep, Checkstyle, and secret scanners | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="aiv-with-compilers-pmd-semgrep-checkstyle-and-secret-scanners">AIV with compilers, PMD, Semgrep, Checkstyle, and secret scanners</h1>
+<p>AIV does not replace mature analyzers. It creates a diff-scoped evidence boundary that runs before or around them, protects the policy used to judge a change, and folds trusted SARIF into one verdict.</p>
+<p><img alt="AIV complete architecture" src="images/aiv-architecture.svg" /></p>
+<p><strong>Figure 1: External analyzers are inputs to the evidence engine.</strong> AIV can run its own bounded integrity checks and ingest PMD/Semgrep/gitleaks/ruff/other SARIF through the <code>external</code> gate. The repository receives one severity-aware report without asking AIV to reimplement every analyzer.</p>
+<h2 id="different-jobs">Different jobs</h2>
+<table>
+<thead>
+<tr>
+<th>Tool type</th>
+<th>Primary job</th>
+<th>AIV relationship</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>compiler/type checker</td>
+<td>language/build correctness</td>
+<td>run through CI or <code>external</code>; AIV catches earlier diff integrity</td>
+</tr>
+<tr>
+<td>PMD/Checkstyle</td>
+<td>mature Java bug/style rules</td>
+<td>keep existing rules; optionally ingest report</td>
+</tr>
+<tr>
+<td>Semgrep</td>
+<td>security/custom static patterns</td>
+<td>use for deep rules; ingest SARIF</td>
+</tr>
+<tr>
+<td>secret scanner</td>
+<td>repository/history credentials</td>
+<td>keep as full backstop; AIV security is an added-line tripwire</td>
+</tr>
+<tr>
+<td>dependency/SBOM scanner</td>
+<td>vulnerability/license/provenance</td>
+<td>keep; AIV checks declaration/import/existence evidence</td>
+</tr>
+<tr>
+<td>LLM reviewer</td>
+<td>contextual design/intent judgement</td>
+<td>keep advisory; AIV supplies reproducible facts</td>
+</tr>
+<tr>
+<td>orchestrator/policy engine</td>
+<td>workflow/allow-deny routing</td>
+<td>consume AIV verdict/facts</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-aiv-contributes">What AIV contributes</h2>
+<ul>
+<li>one pinned/frozen repository policy for the run,</li>
+<li>changed-file/added-line evidence,</li>
+<li>strict unverified states rather than false confirmation,</li>
+<li>stable rule ids and severity across built-in/external findings,</li>
+<li>JSON, SARIF, GitHub, audit, and report surfaces,</li>
+<li>agent/AI-DLC schema-v2 integration.</li>
+</ul>
+<h2 id="example-fold-semgrep-sarif-into-aiv">Example: fold Semgrep SARIF into AIV</h2>
+<pre><code class="language-yaml">gates:
+  - id: external
+    enabled: true
+    severity: fail
+    config:
+      tools:
+        - id: semgrep
+          command: [&quot;semgrep&quot;, &quot;--sarif&quot;, &quot;--output&quot;, &quot;{sarif_file}&quot;, &quot;{files}&quot;]
+          sarif: file
+          min_level: warning
+          on_missing: fail
+</code></pre>
+<p>Pin/install the analyzer in CI. AIV bounds execution, reads SARIF, filters findings to changed files, prefixes stable ids (<code>external.semgrep.&lt;rule&gt;</code>), preserves severity, and includes them in the same receipt.</p>
+<h2 id="when-to-use-only-the-existing-tool">When to use only the existing tool</h2>
+<p>Use the existing tool alone when its native report/policy already gives the exact workflow you need and you do not need AIV's other gate/evidence/trust surfaces.</p>
+<h2 id="when-to-add-aiv">When to add AIV</h2>
+<p>Add AIV when you need several evidence classes under one protected change policy, a machine contract for agents/lifecycle gates, or one audit/report path across built-in and external checks.</p>
+<h2 id="recommended-order">Recommended order</h2>
+<pre><code class="language-text">AIV local objective checks
+  -&gt; trusted compiler/SAST/secret/dependency analyzers through CI/external
+  -&gt; advisory LLM/human judgement
+  -&gt; merge/deploy decision
+</code></pre>
+<p>See <a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a> and the detailed <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-external/README.md"><code>external</code> module guide</a>.</p>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>WHY-NOT-PMD-SEMGREP.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

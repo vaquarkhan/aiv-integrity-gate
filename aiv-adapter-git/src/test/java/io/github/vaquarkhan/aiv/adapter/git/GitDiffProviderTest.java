@@ -413,18 +413,28 @@ class GitDiffProviderTest {
     void maxGitCaptureBytesReadsPropertyOrDefault() throws Exception {
         String prop = "aiv.git.capture.max.bytes";
         String prev = System.getProperty(prop);
+        var previousEnv = GitDiffProvider.ENV;
         try {
+            GitDiffProvider.ENV = key -> null;
             System.clearProperty(prop);
             assertEquals(64L * 1024 * 1024, GitDiffProvider.maxGitCaptureBytes());
+            GitDiffProvider.ENV = key -> "AIV_GIT_CAPTURE_MAX_BYTES".equals(key) ? "2048" : null;
+            assertEquals(2048L, GitDiffProvider.maxGitCaptureBytes());
             System.setProperty(prop, "1024");
-            assertEquals(1024L, GitDiffProvider.maxGitCaptureBytes());
+            assertEquals(1024L, GitDiffProvider.maxGitCaptureBytes(), "property wins over environment");
+            System.setProperty(prop, Long.toString(2L * 1024 * 1024 * 1024));
+            assertEquals(1024L * 1024 * 1024, GitDiffProvider.maxGitCaptureBytes(), "bounded at 1 GiB");
             System.setProperty(prop, "   ");
-            assertEquals(64L * 1024 * 1024, GitDiffProvider.maxGitCaptureBytes());
+            assertEquals(2048L, GitDiffProvider.maxGitCaptureBytes(), "blank property falls back to environment");
             System.setProperty(prop, "0");
             assertEquals(64L * 1024 * 1024, GitDiffProvider.maxGitCaptureBytes());
             System.setProperty(prop, "bad");
             assertEquals(64L * 1024 * 1024, GitDiffProvider.maxGitCaptureBytes());
+            System.clearProperty(prop);
+            GitDiffProvider.ENV = key -> "bad";
+            assertEquals(64L * 1024 * 1024, GitDiffProvider.maxGitCaptureBytes());
         } finally {
+            GitDiffProvider.ENV = previousEnv;
             if (prev == null) {
                 System.clearProperty(prop);
             } else {

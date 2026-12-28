@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>What the frozen 100-PR study proved</title>
+  <desc>The stratified study covered 100 pull requests and 30 repositories, routed 29 pull requests outside normal review, compressed 5,759 advisories into 18 visible packets, and safely hid eight labelled noise findings under a calibrated rule policy.</desc>
+  <defs><style>.title{font-size:30px;font-weight:750;fill:#102a43}.sub{font-size:16px;fill:#526277}.num{font-size:38px;font-weight:800;fill:#167d70;text-anchor:middle}.label{font-size:15px;font-weight:650;fill:#102a43;text-anchor:middle}.detail{font-size:13px;fill:#526277;text-anchor:middle}.card{fill:#fff;stroke:#9fb3c8;stroke-width:1.5}.proof{fill:#f3f7fa;stroke:#167d70;stroke-width:2}.limit{fill:#fff7ed;stroke:#d9480f;stroke-width:1.5}.line{stroke:#102a43;stroke-width:1.5}.foot{font-size:14px;fill:#526277}</style></defs>
+  <rect width="1280" height="720" fill="#fff"/>
+  <text class="title" x="64" y="64">What the frozen study proved</text>
+  <text class="sub" x="64" y="96">Pinned 3.0.5 candidate · frozen stratified selection · local AIV plus approved Amazon Bedrock</text>
+  <rect class="card" x="64" y="140" width="260" height="148" rx="12"/><text class="num" x="194" y="196">100</text><text class="label" x="194" y="230">pull requests</text><text class="detail" x="194" y="258">30 repositories</text>
+  <rect class="card" x="356" y="140" width="260" height="148" rx="12"/><text class="num" x="486" y="196">29%</text><text class="label" x="486" y="230">outside normal review</text><text class="detail" x="486" y="258">25 deep · 2 waiting · 2 return</text>
+  <rect class="card" x="648" y="140" width="260" height="148" rx="12"/><text class="num" x="778" y="196">99.69%</text><text class="label" x="778" y="230">ticket compression</text><text class="detail" x="778" y="258">5,759 raw → 18 visible</text>
+  <rect class="card" x="940" y="140" width="276" height="148" rx="12"/><text class="num" x="1078" y="196">8 / 15</text><text class="label" x="1078" y="230">labelled noise hidden</text><text class="detail" x="1078" y="258">0 / 3 real findings hidden</text>
+  <rect class="proof" x="64" y="332" width="560" height="228" rx="12"/>
+  <text class="label" x="344" y="370">Evidence reconciliation</text>
+  <text class="detail" x="344" y="402">5,740 shape-hidden</text><text class="detail" x="344" y="432">+ 1 repeated finding ticket-capped</text><text class="detail" x="344" y="462">+ 18 visible advisory packets</text><text class="detail" x="344" y="492">+ 0 hard findings</text>
+  <line class="line" x1="184" y1="516" x2="504" y2="516"/>
+  <text class="label" x="344" y="544">= 5,759 raw advisories</text>
+  <rect class="proof" x="656" y="332" width="560" height="228" rx="12"/>
+  <text class="label" x="936" y="370">Operational proof</text>
+  <text class="detail" x="936" y="402">Runtime p50 9.3 s · p95 31.4 s</text><text class="detail" x="936" y="432">87 / 100 fully checked</text><text class="detail" x="936" y="462">15 / 15 known duplicates → TRIAGE_POLICY with queue fact</text><text class="detail" x="936" y="492">23 selected PRs closed without human review</text><text class="detail" x="936" y="522">6 / 6 repeated Haiku packets unanimous</text>
+  <rect class="limit" x="64" y="596" width="1152" height="68" rx="10"/>
+  <text class="label" x="640" y="624">Honest limit</text><text class="detail" x="640" y="648">Routing appeared in 9 of 15 Phase 0 repositories, below the frozen 10-of-15 universal-claim threshold. The result is widespread, not universal.</text>
+  <text class="foot" x="64" y="700">Stratified replay. This does not prove repository-wide prevalence or reviewer-hour savings.</text>
+</svg>

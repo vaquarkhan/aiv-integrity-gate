@@ -9,6 +9,7 @@ import io.github.vaquarkhan.aiv.audit.HashChainAudit;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.ReviewDisposition;
 import io.github.vaquarkhan.aiv.util.JsonLite;
 
 import java.io.IOException;
@@ -60,6 +61,7 @@ public final class AuditRecords {
         }
         rec.put("gates", gates);
         rec.put("notices", result.getNotices());
+        ReviewDisposition.fromNotices(result.getNotices()).ifPresent(d -> rec.put("review", d.toMap()));
         rec.put("overrides", overrides(result.getNotices()));
         return rec;
     }

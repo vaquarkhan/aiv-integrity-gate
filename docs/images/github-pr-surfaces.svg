@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>AIV evidence surfaces on a GitHub pull request</title>
+  <desc>A pull request runs AIV once, then publishes a required Check, one disposition label, one sticky review ticket, complete artifacts, and a job-summary fallback.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#0f2742" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <style>.title{font-size:28px;font-weight:700;fill:#0f2742}.sub{font-size:16px;fill:#526277}.group{fill:none;stroke:#7d8998;stroke-width:1.5;stroke-dasharray:6 4}.node{fill:#fff;stroke:#167d70;stroke-width:2}.source{fill:#0f2742;stroke:#0f2742;stroke-width:2}.name{font-size:17px;font-weight:700;fill:#0f2742;text-anchor:middle}.sourceText{font-size:17px;font-weight:700;fill:#fff;text-anchor:middle}.detail{font-size:13px;fill:#526277;text-anchor:middle}.edge{fill:none;stroke:#0f2742;stroke-width:1.5;marker-end:url(#arrow)}.edgeLabel{font-size:13px;fill:#526277;text-anchor:middle}.foot{font-size:14px;fill:#526277}</style>
+  </defs>
+  <rect width="1280" height="720" fill="#fff"/>
+  <text class="title" x="64" y="68">One AIV run, five GitHub evidence surfaces</text>
+  <text class="sub" x="64" y="100">The pull request gets one workflow disposition. Objective findings alone control the Check conclusion.</text>
+  <rect class="group" x="416" y="132" width="800" height="472"/>
+  <text class="sub" x="440" y="164">GitHub pull request</text>
+  <path class="edge" d="M288 352 H364 Q376 352 376 340 V252 Q376 240 388 240 H480"/>
+  <path class="edge" d="M288 352 H480"/>
+  <path class="edge" d="M288 352 H364 Q376 352 376 364 V464 Q376 476 388 476 H480"/>
+  <path class="edge" d="M288 352 H336 Q348 352 348 340 V180 Q348 168 360 168 H820 Q832 168 832 180 V228 Q832 240 844 240"/>
+  <path class="edge" d="M288 352 H336 Q348 352 348 364 V568 Q348 580 360 580 H820 Q832 580 832 568 V508 Q832 496 844 496"/>
+  <rect class="source" x="72" y="292" width="216" height="120" rx="12"/>
+  <text class="sourceText" x="180" y="340">AIV verify</text><text class="detail" x="180" y="368" fill="#dce8f5">one bounded run</text>
+  <rect class="node" x="480" y="188" width="260" height="104" rx="12"/><text class="name" x="610" y="228">Required Check</text><text class="detail" x="610" y="254">hard findings only</text><text class="detail" x="610" y="274">incomplete pass is neutral</text>
+  <rect class="node" x="480" y="316" width="260" height="104" rx="12"/><text class="name" x="610" y="356">Disposition label</text><text class="detail" x="610" y="382">exactly one current label</text><text class="detail" x="610" y="402">workflow, not quality</text>
+  <rect class="node" x="480" y="444" width="260" height="104" rx="12"/><text class="name" x="610" y="484">Sticky review ticket</text><text class="detail" x="610" y="510">one update-in-place comment</text><text class="detail" x="610" y="530">reason and next action</text>
+  <rect class="node" x="852" y="188" width="292" height="104" rx="12"/><text class="name" x="998" y="228">Complete artifacts</text><text class="detail" x="998" y="254">JSON, SARIF, evidence digest</text><text class="detail" x="998" y="274">full machine-readable record</text>
+  <rect class="node" x="852" y="444" width="292" height="104" rx="12"/><text class="name" x="998" y="484">Job-summary fallback</text><text class="detail" x="998" y="510">same ticket when fork token</text><text class="detail" x="998" y="530">cannot comment or label</text>
+  <rect x="64" y="644" width="1152" height="44" fill="#f3f7fa" stroke="#d9e2ec"/>
+  <text class="foot" x="84" y="672">AIV labels the pull request through GitHub's Issues API. It does not create a separate issue or send email directly.</text>
+</svg>

@@ -6,6 +6,12 @@ This plan prepares an advisory-only AIV evaluation. It does not claim that AIV r
 
 Test whether deterministic pre-review policy evidence is useful to maintainers, platform teams, security teams, and compliance reviewers before any blocking policy or commercial packaging decision.
 
+## Evidence entering the pilot
+
+A frozen historical replay established that the complete funnel runs on mixed repositories and languages. In 100 selected PRs across 30 repositories, AIV routed 29 outside normal review, compressed 5,759 raw advisories into 18 visible packets, and reported 13 runs as not fully checked. A calibrated two-rule JEV allowlist hid 8 labelled noise findings and 0 labelled real findings. Queue facts routed all 15 known duplicate/replacement examples to `TRIAGE_POLICY`.
+
+Those values are a baseline for product behavior, not a pilot success claim. Routing appeared in 9 of 15 Phase 0 repositories, below the frozen 10-of-15 cross-repository threshold. Historical waiting times do not prove that AIV saves reviewer time. The pilot must measure usefulness and latency prospectively. See [benchmark limits](benchmark/limits.html).
+
 ## Entry conditions
 
 - A participant owns a repository with sustained pull-request volume.
@@ -20,7 +26,7 @@ Do not describe participants as customers, design partners, or buyers until they
 
 1. Keep blocking syntax and invariant rules unchanged if they already protect the repository.
 2. Configure new policy, review-routing, external-tool, documentation, or metadata findings as advisory.
-3. Keep JEV optional and advisory. Record skip reasons and latency separately.
+3. Keep JEV optional and advisory. Begin with `hide_rules: []`. Grant hiding authority to one rule family only after independent labels show zero hidden real findings. Record `UNSURE`, skip reasons, latency, and tokens separately.
 4. Publish stable finding IDs, policy digest, base commit, head commit, and any suppression or override.
 5. Review finding samples with maintainers weekly. Do not tune rules silently.
 6. Promote a rule only after the participant agrees on measured precision, false-positive cost, and exception handling.

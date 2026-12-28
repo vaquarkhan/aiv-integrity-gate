@@ -97,6 +97,22 @@ inputs:
     description: 'Opt-in: label the PR aiv:review-<tier> from the review-routing gate (must be enabled in .aiv/config.yaml). Requires pull-requests: write.'
     required: false
     default: 'false'
+  label-review-disposition:
+    description: 'Opt-in: label the PR with the shape-first review disposition, for example aiv:disposition-return-to-author, replacing any other aiv:disposition-* label. Requires pull-requests: write. On a fork pull request (read-only token) the label is skipped and the ticket is written to the job summary.'
+    required: false
+    default: 'false'
+  pr-facts:
+    description: 'Opt-in: path to a JSON file with pull-request queue facts produced by an earlier step: likely duplicates (AIV shape, or the output of "jinx check --json") and the author open-PR count against a limit. Facts route the PR to TRIAGE_POLICY; they never block. Empty disables it.'
+    required: false
+    default: ''
+  max-seconds:
+    description: 'Wall-clock budget for the gates in seconds. When it ends, AIV stops, keeps the findings it has, and lists the gates it did not run under "not checked". Empty uses the default (600); 0 disables the budget.'
+    required: false
+    default: ''
+  git-capture-max-mb:
+    description: 'Maximum unified-diff capture in MiB before AIV reports remaining file patches as not checked. Default 64, maximum 1024. Raise this for unusually large vendor or generated changes when runner memory permits.'
+    required: false
+    default: '64'
   output-fix-brief:
     description: 'Opt-in: path for a Markdown fix brief a contributor can hand to their own AI assistant or AI-DLC. Empty disables it.'
     required: false
@@ -235,6 +251,10 @@ runs:
         IN_AI_SLOP_LABEL: ${{ inputs.ai-slop-label }}
         IN_COMMENT_AI_SLOP: ${{ inputs.comment-ai-slop }}
         IN_LABEL_REVIEW_TIER: ${{ inputs.label-review-tier }}
+        IN_LABEL_REVIEW_DISPOSITION: ${{ inputs.label-review-disposition }}
+        IN_PR_FACTS: ${{ inputs.pr-facts }}
+        IN_MAX_SECONDS: ${{ inputs.max-seconds }}
+        IN_GIT_CAPTURE_MAX_MB: ${{ inputs.git-capture-max-mb }}
         IN_FIX_BRIEF: ${{ inputs.output-fix-brief }}
         IN_MODE: ${{ inputs.mode }}
         IN_SKIP_LABEL: ${{ inputs.skip-label }}
@@ -275,6 +295,27 @@ runs:
         fi
         if [ "$IN_LABEL_REVIEW_TIER" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
           EXTRA+=(--label-review-tier)
+        fi
+        if [ "$IN_LABEL_REVIEW_DISPOSITION" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
+          EXTRA+=(--label-review-disposition)
+        fi
+        if [ -n "$IN_PR_FACTS" ]; then
+          EXTRA+=(--pr-facts "$IN_PR_FACTS")
+        fi
+        if [ -n "$IN_MAX_SECONDS" ]; then
+          case "$IN_MAX_SECONDS" in
+            *[!0-9]*) echo "::error::max-seconds must be a whole number of seconds."; exit 1 ;;
+          esac
+          EXTRA+=(--max-seconds "$IN_MAX_SECONDS")
+        fi
+        if [ -n "$IN_GIT_CAPTURE_MAX_MB" ]; then
+          case "$IN_GIT_CAPTURE_MAX_MB" in
+            *[!0-9]*) echo "::error::git-capture-max-mb must be a whole number."; exit 1 ;;
+          esac
+          if [ "$IN_GIT_CAPTURE_MAX_MB" -lt 1 ] || [ "$IN_GIT_CAPTURE_MAX_MB" -gt 1024 ]; then
+            echo "::error::git-capture-max-mb must be between 1 and 1024."; exit 1
+          fi
+          export AIV_GIT_CAPTURE_MAX_BYTES=$((IN_GIT_CAPTURE_MAX_MB * 1024 * 1024))
         fi
         BRIEF_OUT="$IN_FIX_BRIEF"
         if [ -n "$BRIEF_OUT" ]; then

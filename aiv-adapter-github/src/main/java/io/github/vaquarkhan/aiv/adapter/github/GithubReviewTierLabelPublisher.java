@@ -73,6 +73,34 @@ public final class GithubReviewTierLabelPublisher {
         if (tier.isEmpty()) {
             throw new IllegalStateException("--label-review-tier needs the review-routing gate enabled in .aiv/config.yaml");
         }
+        return setExclusiveLabel(prefix == null || prefix.isBlank() ? DEFAULT_PREFIX : prefix.trim(), tier,
+                "AIV review routing tier (deterministic, advisory)", env);
+    }
+
+    public static final String DEFAULT_DISPOSITION_PREFIX = "aiv:disposition-";
+
+    /**
+     * Publishes the shape-first review disposition as exactly one PR label, for example
+     * {@code aiv:disposition-return-to-author}, so maintainers can filter the pull-request list by it.
+     * Throws when the run carries no disposition.
+     *
+     * @return the label that was applied
+     */
+    public static String publishDisposition(AIVResult result, String prefix, Function<String, String> env)
+            throws IOException, InterruptedException {
+        String disposition = io.github.vaquarkhan.aiv.model.ReviewDisposition
+                .fromNotices(result == null ? null : result.getNotices())
+                .map(d -> d.disposition().toLowerCase(java.util.Locale.ROOT).replace('_', '-')).orElse("");
+        if (!TIER.matcher(disposition).matches()) {
+            throw new IllegalStateException("--label-review-disposition: this run produced no review disposition");
+        }
+        return setExclusiveLabel(prefix == null || prefix.isBlank() ? DEFAULT_DISPOSITION_PREFIX : prefix.trim(),
+                disposition, "AIV review disposition (deterministic, advisory)", env);
+    }
+
+    /** Applies {@code prefix + value} and removes every other label that starts with {@code prefix}. */
+    private static String setExclusiveLabel(String p, String tier, String description, Function<String, String> env)
+            throws IOException, InterruptedException {
         String token = env.apply("GITHUB_TOKEN");
         String repo = env.apply("GITHUB_REPOSITORY");
         if (token == null || token.isBlank()) {
@@ -85,7 +113,6 @@ public final class GithubReviewTierLabelPublisher {
         if (pr <= 0) {
             throw new IllegalStateException("Set AIV_GITHUB_PR_NUMBER or run on a pull_request event (GITHUB_EVENT_PATH)");
         }
-        String p = prefix == null || prefix.isBlank() ? DEFAULT_PREFIX : prefix.trim();
         String label = p + tier;
         String owner = repo.substring(0, repo.indexOf('/'));
         String name = repo.substring(repo.indexOf('/') + 1);
@@ -97,8 +124,7 @@ public final class GithubReviewTierLabelPublisher {
             }
         }
         if (!current.contains(label)) {
-            GithubPrLabelPublisher.ensureLabelExists(owner, name, label,
-                    "AIV review routing tier (deterministic, advisory)", "C5DEF5", token, env);
+            GithubPrLabelPublisher.ensureLabelExists(owner, name, label, description, "C5DEF5", token, env);
             GithubPrLabelPublisher.addLabel(owner, name, pr, label, token, env);
         }
         return label;

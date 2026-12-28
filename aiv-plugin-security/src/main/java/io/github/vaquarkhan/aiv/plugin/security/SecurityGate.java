@@ -271,6 +271,10 @@ public final class SecurityGate implements QualityGate {
      * A header constant with no body is not a leaked key.
      */
     static boolean hasKeyBody(String[] lines, int index, int headerEnd) {
+        return hasSeparatedKeyBody(lines, index, headerEnd) || hasInlineOrQuotedKeyBody(lines, index, headerEnd);
+    }
+
+    private static boolean hasSeparatedKeyBody(String[] lines, int index, int headerEnd) {
         String rest = lines[index].substring(Math.min(headerEnd, lines[index].length()));
         String same = rest.replace("\\n", "\n");
         for (String part : same.split("\n", -1)) {
@@ -318,6 +322,39 @@ public final class SecurityGate implements QualityGate {
             }
         }
         return false;
+    }
+
+    /** Key data after the header on the same line, past escaped or real line breaks. */
+    private static final Pattern INLINE_KEY_BODY = Pattern.compile("(?:\\\\+n|\\\\+r|\\s)*([A-Za-z0-9+/]{4,})");
+    /** A whole line of base64 key data, optionally quoted or concatenated. */
+    private static final Pattern KEY_BODY_LINE = Pattern.compile(
+            "^[\\s\"'`+]*([A-Za-z0-9+/]{4,}={0,2})(?:\\\\+n)?[\"'`]?\\s*[,;+)]?\\s*$");
+    /** Encrypted PEM keys carry these headers before the body. */
+    private static final Pattern PEM_HEADER_LINE = Pattern.compile("^\\s*(?:Proc-Type|DEK-Info):");
+
+    /**
+     * True when base64 key data follows a private-key header. A header on its own is a constant that code
+     * uses to recognize or build PEM text, not a leaked key. Key data starts with the DER sequence tag
+     * ("MII"), the OpenSSH magic ("b3BlbnNzaC1rZXktdjE"), or is a long base64 run.
+     */
+    static boolean hasInlineOrQuotedKeyBody(String[] lines, int index, int headerEnd) {
+        Matcher inline = INLINE_KEY_BODY.matcher(lines[index].substring(headerEnd));
+        if (inline.lookingAt() && looksLikeKeyData(inline.group(1))) {
+            return true;
+        }
+        for (int j = index + 1; j < lines.length && j <= index + 4; j++) {
+            String next = lines[j];
+            if (next.isBlank() || PEM_HEADER_LINE.matcher(next).find()) {
+                continue;
+            }
+            Matcher body = KEY_BODY_LINE.matcher(next);
+            return body.matches() && looksLikeKeyData(body.group(1));
+        }
+        return false;
+    }
+
+    private static boolean looksLikeKeyData(String data) {
+        return data.startsWith("MII") || data.startsWith("b3BlbnNzaC1rZXktdjE") || data.length() >= 40;
     }
 
     static boolean hasSequentialRun(String s, int length) {

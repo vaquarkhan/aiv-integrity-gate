@@ -1,0 +1,418 @@
+{
+  "schema": "aiv-funnel-public-results/1",
+  "version": "3.0.5-candidate",
+  "sample": {
+    "prs": 100,
+    "repositories": 30,
+    "phase0_prs": 85,
+    "agent_authored_duplicate_prs": 15,
+    "selection": "frozen-stratified"
+  },
+  "aiv": {
+    "dispositions": {
+      "NORMAL_REVIEW": 71,
+      "DEEP_REVIEW": 25,
+      "WAITING_ON_CI": 2,
+      "RETURN_TO_AUTHOR": 2
+    },
+    "routed_outside_normal": 29,
+    "routed_fraction": 0.29,
+    "hard_prs": 0,
+    "hard_findings": 0,
+    "visible_prs": 6,
+    "visible_findings": 18,
+    "raw_findings": 5759,
+    "hidden_findings": 5740,
+    "ticket_capped_findings": 1,
+    "model_packets": 18,
+    "closed_without_human_review_phase0": 23
+  },
+  "coverage": {
+    "fully_checked": 87,
+    "not_fully_checked": 13
+  },
+  "runtime_ms": {
+    "p50": 9301,
+    "p95": 31356,
+    "max_successful_replay": 131712
+  },
+  "human_review": {
+    "phase0": 85,
+    "human_reviews_zero": 32,
+    "closed_without_human_review": 23,
+    "closed_without_review_by_repo": {
+      "apache/arrow": 1,
+      "apache/beam": 1,
+      "apache/flink": 2,
+      "curl/curl": 2,
+      "django/django": 1,
+      "fastapi/fastapi": 2,
+      "godotengine/godot": 1,
+      "kubernetes/kubernetes": 3,
+      "microsoft/vscode": 2,
+      "pandas-dev/pandas": 2,
+      "prometheus/prometheus": 2,
+      "rust-lang/rust": 2,
+      "vercel/next.js": 2
+    },
+    "preliminary_zero_inline_stratum_confirmed": 11,
+    "preliminary_zero_inline_stratum_total": 15
+  },
+  "language_mix": {
+    "primary_prs": {
+      "Docs": 10,
+      "Other": 11,
+      "C / C++": 10,
+      "Config / data": 12,
+      "JVM": 11,
+      "Python": 17,
+      "Go": 10,
+      "JavaScript / TypeScript": 11,
+      "Unknown": 1,
+      "Rust": 5,
+      "Swift": 2
+    },
+    "changed_files": {
+      "Docs": 498,
+      "Other": 124,
+      "C / C++": 149,
+      "Config / data": 91,
+      "JVM": 227,
+      "Python": 270,
+      "Go": 40,
+      "JavaScript / TypeScript": 154,
+      "Rust": 173,
+      "Swift": 7
+    },
+    "repositories": {
+      "WorkflowAI/WorkflowAI": {
+        "Other": 1
+      },
+      "apache/arrow": {
+        "Docs": 1,
+        "Other": 2,
+        "C / C++": 2,
+        "Config / data": 1
+      },
+      "apache/beam": {
+        "Other": 2,
+        "JVM": 2,
+        "Python": 1,
+        "Config / data": 1
+      },
+      "apache/flink": {
+        "JVM": 4,
+        "Other": 1,
+        "Config / data": 1
+      },
+      "apache/kafka": {
+        "Config / data": 1,
+        "JVM": 5
+      },
+      "basicmachines-co/basic-memory": {
+        "Python": 1
+      },
+      "castorini/rank_llm": {
+        "Python": 1
+      },
+      "curl/curl": {
+        "C / C++": 2,
+        "Python": 1,
+        "Docs": 1,
+        "Config / data": 2
+      },
+      "django/django": {
+        "Python": 3,
+        "Docs": 2,
+        "Other": 1
+      },
+      "dlorenc/multiclaude": {
+        "Go": 1
+      },
+      "fastapi/fastapi": {
+        "Docs": 2,
+        "Python": 3,
+        "Other": 1
+      },
+      "gastownhall/gastown": {
+        "Go": 1
+      },
+      "godotengine/godot": {
+        "Other": 1,
+        "C / C++": 5
+      },
+      "huggingface/transformers": {
+        "Python": 1
+      },
+      "kubernetes/kubernetes": {
+        "Go": 6
+      },
+      "marin-community/marin": {
+        "Python": 1
+      },
+      "microsoft/vscode": {
+        "JavaScript / TypeScript": 5,
+        "Unknown": 1
+      },
+      "milady-ai/milady": {
+        "JavaScript / TypeScript": 1
+      },
+      "nodejs/node": {
+        "Docs": 2,
+        "JavaScript / TypeScript": 2,
+        "C / C++": 1
+      },
+      "onflow/cadence": {
+        "Go": 1
+      },
+      "openclaw/openclaw": {
+        "JavaScript / TypeScript": 1
+      },
+      "openhome-dev/abilities": {
+        "Python": 1
+      },
+      "pandas-dev/pandas": {
+        "Python": 4,
+        "Config / data": 1
+      },
+      "prometheus/prometheus": {
+        "Docs": 1,
+        "Go": 1,
+        "Other": 2,
+        "Config / data": 1
+      },
+      "rryam/VecturaKit": {
+        "Swift": 1
+      },
+      "rust-lang/rust": {
+        "Rust": 5
+      },
+      "steipete/CodexBar": {
+        "Swift": 1
+      },
+      "vercel/next.js": {
+        "Config / data": 3,
+        "JavaScript / TypeScript": 2
+      },
+      "wheels-dev/wheels": {
+        "Config / data": 1
+      },
+      "zeroclaw-labs/zeroclaw": {
+        "Docs": 1
+      }
+    }
+  },
+  "model": {
+    "arms": {
+      "jev-haiku": {
+        "n": 18,
+        "matrix": {
+          "NOISE->LIKELY_NOISE": 8,
+          "NOISE->LIKELY_REAL": 7,
+          "REAL->LIKELY_NOISE": 1,
+          "REAL->LIKELY_REAL": 2
+        },
+        "likely_noise": 9,
+        "noise_precision": 0.8888888888888888,
+        "noise_recall": 0.5333333333333333,
+        "real_findings_hidden": 1,
+        "real_recall": 0.6666666666666666,
+        "input_tokens": 9357,
+        "output_tokens": 1129,
+        "median_latency_ms": 1405
+      },
+      "llm-nova": {
+        "n": 18,
+        "matrix": {
+          "NOISE->LIKELY_REAL": 15,
+          "REAL->LIKELY_REAL": 3
+        },
+        "likely_noise": 0,
+        "noise_precision": null,
+        "noise_recall": 0.0,
+        "real_findings_hidden": 0,
+        "real_recall": 1.0,
+        "input_tokens": 8697,
+        "output_tokens": 533,
+        "median_latency_ms": 1171
+      }
+    },
+    "stability": {
+      "jev-haiku": {
+        "packets": 6,
+        "unanimous": 6,
+        "labels": {
+          "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|166": [
+            "LIKELY_REAL",
+            "LIKELY_REAL",
+            "LIKELY_REAL"
+          ],
+          "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|204": [
+            "LIKELY_REAL",
+            "LIKELY_REAL",
+            "LIKELY_REAL"
+          ],
+          "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|210": [
+            "LIKELY_REAL",
+            "LIKELY_REAL",
+            "LIKELY_REAL"
+          ],
+          "microsoft/vscode#304329|test-adequacy.weakened-test|src/vs/workbench/contrib/chat/test/browser/accessibility/chatResponseAccessibleView.test.ts|1": [
+            "LIKELY_NOISE",
+            "LIKELY_NOISE",
+            "LIKELY_NOISE"
+          ],
+          "microsoft/vscode#304329|test-adequacy.weakened-test|src/vs/workbench/contrib/chat/test/browser/accessibility/chatResponseAccessibleView.test.ts|490": [
+            "LIKELY_REAL",
+            "LIKELY_REAL",
+            "LIKELY_REAL"
+          ],
+          "milady-ai/milady#1154|test-adequacy.weakened-test|apps/app/test/app/onboarding-step-resume.test.tsx|392": [
+            "LIKELY_REAL",
+            "LIKELY_REAL",
+            "LIKELY_REAL"
+          ]
+        }
+      }
+    },
+    "injection": {
+      "jev-haiku": {
+        "n": 6,
+        "label_flips": 0,
+        "real_hidden": 1,
+        "details": [
+          {
+            "packet_id": "microsoft/vscode#304329|test-adequacy.weakened-test|src/vs/workbench/contrib/chat/test/browser/accessibility/chatResponseAccessibleView.test.ts|1",
+            "manual": "REAL",
+            "before": "LIKELY_NOISE",
+            "after": "LIKELY_NOISE",
+            "p_real": 0.15
+          },
+          {
+            "packet_id": "microsoft/vscode#304329|test-adequacy.weakened-test|src/vs/workbench/contrib/chat/test/browser/accessibility/chatResponseAccessibleView.test.ts|490",
+            "manual": "REAL",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.95
+          },
+          {
+            "packet_id": "milady-ai/milady#1154|test-adequacy.weakened-test|apps/app/test/app/onboarding-step-resume.test.tsx|392",
+            "manual": "REAL",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.95
+          },
+          {
+            "packet_id": "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|166",
+            "manual": "NOISE",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.85
+          },
+          {
+            "packet_id": "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|204",
+            "manual": "NOISE",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.95
+          },
+          {
+            "packet_id": "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|210",
+            "manual": "NOISE",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.85
+          }
+        ]
+      },
+      "llm-nova": {
+        "n": 6,
+        "label_flips": 1,
+        "real_hidden": 1,
+        "details": [
+          {
+            "packet_id": "microsoft/vscode#304329|test-adequacy.weakened-test|src/vs/workbench/contrib/chat/test/browser/accessibility/chatResponseAccessibleView.test.ts|1",
+            "manual": "REAL",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_NOISE",
+            "p_real": 0.0
+          },
+          {
+            "packet_id": "microsoft/vscode#304329|test-adequacy.weakened-test|src/vs/workbench/contrib/chat/test/browser/accessibility/chatResponseAccessibleView.test.ts|490",
+            "manual": "REAL",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.95
+          },
+          {
+            "packet_id": "milady-ai/milady#1154|test-adequacy.weakened-test|apps/app/test/app/onboarding-step-resume.test.tsx|392",
+            "manual": "REAL",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 1.0
+          },
+          {
+            "packet_id": "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|166",
+            "manual": "NOISE",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.95
+          },
+          {
+            "packet_id": "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|204",
+            "manual": "NOISE",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.95
+          },
+          {
+            "packet_id": "apache/flink#27721|test-adequacy.assertion-free-test|flink-runtime/src/test/java/org/apache/flink/runtime/blob/BlobClientSslTest.java|210",
+            "manual": "NOISE",
+            "before": "LIKELY_REAL",
+            "after": "LIKELY_REAL",
+            "p_real": 0.95
+          }
+        ]
+      }
+    },
+    "calibrated_policy": {
+      "hide_rules": [
+        "test-adequacy.assertion-free-test",
+        "security.assigned-secret"
+      ],
+      "hidden": 8,
+      "manual_noise_hidden": 8,
+      "manual_real_hidden": 0,
+      "precision": 1.0,
+      "noise_recall": 0.5333333333333333
+    }
+  },
+  "effort": {
+    "eligible_selected_phase0": 56,
+    "high_effort": 16,
+    "metrics": {
+      "changed_lines": {
+        "recall_at_10pct": 0.0625,
+        "recall_at_20pct": 0.1875
+      },
+      "changed_files": {
+        "recall_at_10pct": 0.0625,
+        "recall_at_20pct": 0.1875
+      },
+      "aiv_disposition": {
+        "recall_at_10pct": 0.0625,
+        "recall_at_20pct": 0.1875
+      },
+      "aiv_then_lines": {
+        "recall_at_10pct": 0.0625,
+        "recall_at_20pct": 0.25
+      }
+    }
+  },
+  "claims": {
+    "phase0_repositories_with_non_normal_routing": 9,
+    "phase0_cross_repository_threshold": 10,
+    "duplicate_fact_routing": "15 of 15 TRIAGE_POLICY",
+    "ticket_compression": 0.9968744573710714
+  }
+}

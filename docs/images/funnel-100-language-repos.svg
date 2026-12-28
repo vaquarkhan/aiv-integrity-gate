@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1200 720" width="1200" height="720">
+<title>Languages and repositories in the frozen sample</title>
+<desc>Primary changed language for 100 pull requests and the 30 repositories represented.</desc>
+<style>.h{font:700 26px system-ui;fill:#f3f7fc}.s{font:600 15px system-ui;fill:#f3f7fc}.m{font:13px system-ui;fill:#a8bbcf}.n{font:800 28px system-ui;fill:#37dca6}.tiny{font:11px system-ui;fill:#a8bbcf}.bar{fill:#37dca6}.bar2{fill:#5bade7}.card{fill:#0d2b39;stroke:#248072;stroke-width:1}.grid{stroke:#29465c;stroke-width:1}</style>
+<rect width="1200" height="720" fill="#061423"/>
+<text class="h" x="40" y="48">A mixed sample, not one ecosystem</text>
+<text class="m" x="40" y="72">Primary language by PR · 100 PRs · 30 repositories</text>
+<rect class="card" x="40" y="104" width="620" height="568" rx="12"/>
+<text class="s" x="64" y="136">Primary changed language</text>
+<text class="m" x="64" y="177">Python</text>
+<rect class="bar" x="228" y="160" width="400.0" height="24" rx="4"/>
+<text class="s" x="636.0" y="178">17</text>
+<text class="m" x="64" y="219">Config / data</text>
+<rect class="bar" x="228" y="202" width="282.4" height="24" rx="4"/>
+<text class="s" x="518.4" y="220">12</text>
+<text class="m" x="64" y="261">JVM</text>
+<rect class="bar" x="228" y="244" width="258.8" height="24" rx="4"/>
+<text class="s" x="494.8" y="262">11</text>
+<text class="m" x="64" y="303">JavaScript / TypeScript</text>
+<rect class="bar" x="228" y="286" width="258.8" height="24" rx="4"/>
+<text class="s" x="494.8" y="304">11</text>
+<text class="m" x="64" y="345">Other</text>
+<rect class="bar" x="228" y="328" width="258.8" height="24" rx="4"/>
+<text class="s" x="494.8" y="346">11</text>
+<text class="m" x="64" y="387">C / C++</text>
+<rect class="bar" x="228" y="370" width="235.3" height="24" rx="4"/>
+<text class="s" x="471.3" y="388">10</text>
+<text class="m" x="64" y="429">Docs</text>
+<rect class="bar" x="228" y="412" width="235.3" height="24" rx="4"/>
+<text class="s" x="471.3" y="430">10</text>
+<text class="m" x="64" y="471">Go</text>
+<rect class="bar" x="228" y="454" width="235.3" height="24" rx="4"/>
+<text class="s" x="471.3" y="472">10</text>
+<text class="m" x="64" y="513">Rust</text>
+<rect class="bar" x="228" y="496" width="117.6" height="24" rx="4"/>
+<text class="s" x="353.6" y="514">5</text>
+<text class="m" x="64" y="555">Swift</text>
+<rect class="bar" x="228" y="538" width="47.1" height="24" rx="4"/>
+<text class="s" x="283.1" y="556">2</text>
+<text class="m" x="64" y="597">Unknown</text>
+<rect class="bar" x="228" y="580" width="23.5" height="24" rx="4"/>
+<text class="s" x="259.5" y="598">1</text>
+<rect class="card" x="684" y="104" width="476" height="568" rx="12"/>
+<text class="s" x="708" y="136">Repository coverage</text>
+<text class="m" x="708" y="160">15 Phase 0 repositories plus 15 agent repositories</text>
+<rect x="708" y="188" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="806" y="211" text-anchor="middle">Apache Arrow</text>
+<rect x="924" y="188" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="1022" y="211" text-anchor="middle">Apache Beam</text>
+<rect x="708" y="240" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="806" y="263" text-anchor="middle">Apache Flink</text>
+<rect x="924" y="240" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="1022" y="263" text-anchor="middle">Apache Kafka</text>
+<rect x="708" y="292" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="806" y="315" text-anchor="middle">curl</text>
+<rect x="924" y="292" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="1022" y="315" text-anchor="middle">Django</text>
+<rect x="708" y="344" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="806" y="367" text-anchor="middle">FastAPI</text>
+<rect x="924" y="344" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="1022" y="367" text-anchor="middle">Godot</text>
+<rect x="708" y="396" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="806" y="419" text-anchor="middle">Kubernetes</text>
+<rect x="924" y="396" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="1022" y="419" text-anchor="middle">VS Code</text>
+<rect x="708" y="448" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="806" y="471" text-anchor="middle">Node.js</text>
+<rect x="924" y="448" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="1022" y="471" text-anchor="middle">pandas</text>
+<rect x="708" y="500" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="806" y="523" text-anchor="middle">Prometheus</text>
+<rect x="924" y="500" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="1022" y="523" text-anchor="middle">Rust</text>
+<rect x="708" y="552" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="806" y="575" text-anchor="middle">Next.js</text>
+<rect x="924" y="552" width="196" height="36" rx="18" fill="#102f41" stroke="#248072"/>
+<text class="tiny" x="1022" y="575" text-anchor="middle">15 agent repositories</text>
+<text class="m" x="708" y="632">No single repository contributes more than 6 PRs.</text>
+</svg>

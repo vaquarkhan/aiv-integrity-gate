@@ -126,6 +126,14 @@ Publication configuration is taken from the same resolved trusted config as the 
 
 For a command, keep parsing strict, machine stdout clean, and errors mapped to documented exits. Add command tests through `Main.run`. For a gate, create a plugin module, register ServiceLoader, add it to the shaded dependencies, default-off set if needed, explain resource, config docs, and tests.
 
+## Additional behavior in the current source
+
+- `--max-seconds <n>` sets the wall-clock budget shared by all gates. The default is 600 seconds; `0` disables the budget.
+- `--pr-facts <file>` reads likely duplicates and the author's open-PR count from a local JSON file. These facts can route a pull request to triage and never block.
+- `--label-review-disposition` publishes the review disposition as a GitHub label.
+
+See [developer configuration](../docs/DEVELOPER-CONFIGURATION.md) for the corresponding configuration keys and environment variables.
+
 ## Tests
 
 - `MainTest`: all command/flag/composition/publication/trust paths.

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>From Generated Code to Verifiable Change: Building a Deterministic Integrity Gate for the Agentic SDLC | AIV Integrity Gate</title>
+<link rel="stylesheet" href="../assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="../assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="from-generated-code-to-verifiable-change-building-a-deterministic-integrity-gate-for-the-agentic-sdlc">From Generated Code to Verifiable Change: Building a Deterministic Integrity Gate for the Agentic SDLC</h1>
+<p><strong>By Viquar Khan</strong></p>
+<h2 id="key-takeaways">Key takeaways</h2>
+<ul>
+<li>AI-assisted delivery has a verification bottleneck: generation scales faster than a maintainer's ability to establish basic facts about a change.</li>
+<li>Compilers, SAST tools, LLM reviewers, and orchestrators each solve important problems, but none alone supplies a policy-bound, cross-tool evidence receipt for an agent-generated change.</li>
+<li>A useful integrity gate should block only objective, reproducible defects and keep structural or judgement-heavy signals advisory.</li>
+<li>The artifact and the policy that judges it must be separated. Pinning one commit and freezing every policy sidecar removes self-modifying-policy and time-of-check/time-of-use gaps.</li>
+<li>Machine interfaces need strict input contracts, visible uncertainty, severity-preserving output, and evidence digests tied to the exact request and policy.</li>
+<li>Adoption works best as a layered rollout: minimal local checks, calibrated CI evidence, strict trusted policy, then lifecycle integration.</li>
+</ul>
+<h2 id="the-problem-moved-downstream">The problem moved downstream</h2>
+<p>Coding agents changed the economics of software creation. A developer can ask for a feature, refactor, migration, or test suite and receive a large, polished change quickly. The apparent bottleneck disappears at the editor and reappears in review.</p>
+<p>A maintainer still has to answer ordinary engineering questions:</p>
+<ul>
+<li>Does every changed file parse?</li>
+<li>Is an import backed by the project manifest?</li>
+<li>Does a newly declared package really exist?</li>
+<li>Does an added test assert anything?</li>
+<li>Did the change paste an edit instruction or unresolved conflict into source?</li>
+<li>Did it introduce a credential?</li>
+<li>Does it violate a repository architecture rule?</li>
+<li>Did the change alter the policy that is supposed to judge it?</li>
+</ul>
+<p>These questions are not all subjective. Many can be answered mechanically. Yet teams often spend human review time proving them, or ask another model to judge the first model's output.</p>
+<p>LLM review can be valuable. It can explain intent, reason about design, and notice surprising interactions. But model judgement varies with context, prompt, provider, and time. It is a poor foundation for an automatic hard block unless the claimed fact can be independently reproduced.</p>
+<p>That distinction led to AIV Integrity Gate: a deterministic evidence layer between change generation and detailed review.</p>
+<h2 id="why-existing-tools-remain-necessary-but-incomplete">Why existing tools remain necessary, but incomplete</h2>
+<p>The goal is not to replace compilers, SAST, secret scanners, policy engines, or lifecycle orchestrators.</p>
+<p>A compiler proves that one build configuration compiles. It may not run before the change reaches CI, and it does not explain whether a package name was hallucinated before resolution.</p>
+<p>A SAST or secret scanner performs deep specialized analysis. It commonly scans the whole repository and produces its own report. AIV can run first on the changed surface and fold the trusted analyzer's SARIF into one result.</p>
+<p>An LLM reviewer handles contextual judgement. AIV supplies the reproducible facts that should not depend on model judgement.</p>
+<p>An orchestrator such as an AI-DLC workflow decides which stage runs next and when a human must intervene. AIV is the evidence-producing sensor at that boundary.</p>
+<p>A policy engine such as OPA decides whether structured facts satisfy organizational policy. It does not compute every code fact by itself. AIV provides those facts as a JSON report that such an engine can read; AIV does not ship or test a Rego policy.</p>
+<p>This is a compositional product stance: use the best existing tool for each deep job, then create one trusted receipt at the change boundary.</p>
+<h2 id="the-architecture-one-engine-many-entry-points">The architecture: one engine, many entry points</h2>
+<p><img alt="AIV complete architecture" src="../images/aiv-architecture.svg" /></p>
+<p><strong>Figure 1: AIV has multiple delivery surfaces but one verdict engine.</strong> Pre-commit, CI, agents, AI-DLC sensors, and policy hosts all enter through the CLI/core. The engine runs configured gates and publishes the same severity-aware result to human and machine channels.</p>
+<p>The Maven reactor contains one parent and 31 child modules. The important architectural split is:</p>
+<ul>
+<li><code>aiv-api</code>: immutable models and ports.</li>
+<li><code>aiv-core</code>: gate orchestration, severity, baselines, suppression, skip policy.</li>
+<li><code>aiv-plugin-*</code>: 22 modules contributing 23 gates. The five advisory gates added after the 2.0 inventory are <code>deadcode</code>, <code>build-smell</code>, <code>tangled-change</code>, <code>review-effort</code>, and <code>change-category</code>. All five are off by default.</li>
+<li>Git and GitHub adapters.</li>
+<li>audit, report, proposal, and standalone governance modules.</li>
+<li><code>aiv-cli</code>: the shaded executable composition root.</li>
+</ul>
+<p><img alt="AIV module dependency map" src="../images/aiv-module-map.svg" /></p>
+<p><strong>Figure 2: The dependency direction stays one-way.</strong> Plugins depend on API contracts rather than the CLI. The CLI bundles all runtime gate implementations through ServiceLoader. The standalone governance library remains outside the executable graph.</p>
+<h2 id="a-gate-is-an-evidence-function">A gate is an evidence function</h2>
+<p>The core Java extension contract is intentionally small:</p>
+<pre><code class="language-java">public interface QualityGate {
+    String getId();
+    GateResult evaluate(AIVContext context);
+}
+</code></pre>
+<p>A gate receives a source workspace, immutable policy workspace, diff, resolved configuration, and host metadata. It returns:</p>
+<ul>
+<li>pass,</li>
+<li>blocking failure,</li>
+<li>advisory failure,</li>
+<li>structured findings with stable rule id, file, line/column, and message.</li>
+</ul>
+<p>The core then applies configured severity, baseline suppression, and inline suppression before aggregating the result.</p>
+<p>This makes every output surface consistent. JSON, SARIF, GitHub annotations, PR comments, audit records, and reports all consume the same <code>AIVResult</code>. No publisher reruns a check or reinterprets message text.</p>
+<h2 id="blocking-facts-and-advisory-signals">Blocking facts and advisory signals</h2>
+<p><img alt="AIV gate catalog" src="../images/aiv-gate-catalog.svg" /></p>
+<p><strong>Figure 3: Gates are grouped by evidence job.</strong> The figure shows all 23 gate ids. <code>review-routing</code>, <code>change-policy</code>, and the five later advisory gates are off by default. The architecture separates objective defects from review-focus signals and optional governance or model surfaces.</p>
+<h3 id="change-integrity">Change integrity</h3>
+<p>The syntax gate proves strict parse validity where a parser is available and returns visible <code>syntax.unverified</code> otherwise. JSON is parsed with an RFC 8259 lexer rather than a YAML-compatible parser. Python, JavaScript, TypeScript, and Go validators use bounded subprocesses with timeout, process-tree termination, and capped diagnostics.</p>
+<p>The invariant gate catches unresolved conflict blocks, placeholders, agent edit artifacts, assistant chatter, provenance text pasted into source, and explicit tautology tests. Most rules use added-line scope when raw diff is present.</p>
+<p>The dependency gate compares Java/Python imports with local manifest, standard-library, and first-party evidence. The package-existence gate separately classifies a newly declared package as found, absent, or unverified against a registry/mirror.</p>
+<h3 id="behavioral-evidence">Behavioral evidence</h3>
+<p>Test adequacy blocks added test functions with no recognized assertion/expectation/verification call. Production changes without a conventional test remain advisory because repository test layouts vary.</p>
+<p>The security gate is a changed-line tripwire for high-confidence credential formats, private-key headers, assigned secrets, and keyword-bound entropy. It complements full repository/history scanners.</p>
+<p>Design rules enforce repository-owned forbidden/required patterns. Generic YAML rules support pattern, call-argument, and hollow-function checks without creating a new Java module per framework.</p>
+<h3 id="review-focus">Review focus</h3>
+<p>Density, cohesion, and duplication answer where a reviewer may need to look, not whether code is correct. Recommended profiles keep them advisory.</p>
+<p>The external gate runs explicitly trusted tools and ingests SARIF. It preserves tool severity and reports unavailable/timeout/malformed output states.</p>
+<h3 id="governance-surfaces">Governance surfaces</h3>
+<p>Documentation integrity checks local links, paths, cross-references, required mentions, and command completeness. PR metadata checks title/body/template/disclosure structure. License-header checks project-defined markers on new source files.</p>
+<p>Jev is an optional decision-model adapter for calibrated questions that deterministic parsers cannot answer. It is always advisory and is declared as a model-backed external input.</p>
+<p><code>review-routing</code> assigns a review tier from paths, lines, and files and never fails CI. <code>change-policy</code> checks pull-request shape from deterministic facts. The <code>oss-maintainer</code> pack stays advisory except <code>mega-diff</code>. <code>aiv triage snapshot</code> captures pull-request history read-only, <code>aiv triage replay</code> proposes actions offline, <code>aiv triage readiness</code> maps a gate report to a review-ready label, and <code>aiv triage apply --approve-labels</code> writes labels only.</p>
+<h2 id="the-artifact-must-not-own-the-yardstick">The artifact must not own the yardstick</h2>
+<p>The deepest trust failure in a repository gate is simple: if a pull request can edit the rules that judge it, the gate is only a suggestion.</p>
+<p>Protecting <code>.aiv/config.yaml</code> alone is insufficient. Configuration can point at design rules, generic rules, documentation rules, and baselines. Those sidecars are policy too.</p>
+<p><img alt="AIV trust and evidence flow" src="../images/aiv-trust-evidence.svg" /></p>
+<p><strong>Figure 4: Policy is pinned and frozen before use.</strong> A symbolic ref is resolved once to a commit OID. AIV lists and reads every policy blob through that OID, rejects symlinks/path escapes/type changes, and materializes a private snapshot. Every policy-bearing gate consumes the snapshot. The verdict and audit record name the same commit.</p>
+<p>For strict CI, AIV also compares the complete live <code>.aiv</code> tree with the trusted commit, including ignored and untracked files. This closes a less obvious bypass where a generated ignored rule file could influence a workspace glob without appearing in ordinary Git status.</p>
+<p>The result is a small but important invariant:</p>
+<pre><code class="language-text">The bytes hashed into evidence are the bytes consumed by the gates.
+</code></pre>
+<h2 id="strict-machine-input-matters">Strict machine input matters</h2>
+<p>Agent integration creates another trust boundary. A parser that accepts "almost JSON" can make two clients disagree about the same request.</p>
+<p>AIV's shared <code>JsonLite</code> parser enforces RFC 8259 lexical rules:</p>
+<ul>
+<li>only space, tab, LF, and CR are accepted as whitespace,</li>
+<li>raw control characters cannot appear inside strings,</li>
+<li>Unicode escapes require four hexadecimal digits,</li>
+<li>leading plus/zero and missing fraction/exponent digits are rejected,</li>
+<li>non-ASCII number digits are rejected,</li>
+<li>trailing input and malformed containers fail.</li>
+</ul>
+<p><code>MemoryDiffProvider</code>, ordinary <code>.json</code> syntax validation, and <code>aiv verify</code> all use that same parser.</p>
+<h2 id="one-json-request-one-json-verdict">One JSON request, one JSON verdict</h2>
+<p><img alt="AIV verify interface" src="../images/aiv-verify-flow.svg" /></p>
+<p><strong>Figure 5: <code>aiv verify</code> is the language-neutral contract.</strong> It accepts strict JSON from stdin or a file, resolves/freeze policy, runs the same gates, and writes one schema-v2 result to stdout. Diagnostics stay on stderr.</p>
+<p>Example request:</p>
+<pre><code class="language-json">{
+  &quot;artifact&quot;: {
+    &quot;baseRef&quot;: &quot;memory&quot;,
+    &quot;headRef&quot;: &quot;proposed&quot;,
+    &quot;rawDiff&quot;: &quot;&quot;,
+    &quot;files&quot;: [
+      {&quot;path&quot;:&quot;src/A.java&quot;,&quot;changeType&quot;:&quot;MODIFIED&quot;,&quot;content&quot;:&quot;class A {}&quot;}
+    ]
+  },
+  &quot;policyRef&quot;: &quot;origin/main&quot;,
+  &quot;context&quot;: {&quot;workspace&quot;:&quot;.&quot;}
+}
+</code></pre>
+<p>Example call:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar verify \
+  --request change.json \
+  --workspace . \
+  --policy-ref origin/main \
+  --require-trusted-policy \
+  --audit-log .aiv/audit.log
+</code></pre>
+<p>The response includes verdict, findings, policy source/ref/commit/digest, evidence digest, <code>reproducible_local</code>, <code>external_inputs</code>, and optional audit head.</p>
+<p>The evidence digest binds:</p>
+<pre><code class="language-text">exact request bytes
++ canonical resolved config
++ exact frozen policy sidecar paths/bytes
++ pinned policy commit
+</code></pre>
+<h2 id="visible-uncertainty-is-part-of-correctness">Visible uncertainty is part of correctness</h2>
+<p>A tool can be unavailable without the code being valid. A registry can time out without the package being real. A model can fail without the answer being "no."</p>
+<p>AIV represents those cases rather than collapsing them into a false pass:</p>
+<ul>
+<li><code>syntax.unverified</code>,</li>
+<li>package-existence unverified,</li>
+<li>external tool skipped/failed,</li>
+<li>Jev skipped/no-answer,</li>
+<li><code>[POLICY-FALLBACK]</code>,</li>
+<li><code>external_inputs</code> in verify output.</li>
+</ul>
+<p>Strict profiles can turn appropriate unverified states into blockers. Advisory profiles can record them without stopping work.</p>
+<h2 id="evidence-after-the-verdict">Evidence after the verdict</h2>
+<p>A gate result is more useful when it survives the ephemeral CI job.</p>
+<p><code>aiv-audit</code> writes each payload into a SHA-256 chain. Append uses an in-process monitor plus OS file lock, preventing concurrent workers from reading the same head and producing sibling records.</p>
+<p>A chain alone is tamper-evident against ordinary edits; a privileged writer could rewrite the complete chain. Store the returned head outside the log and later verify with <code>--expect-head</code> to detect that rewrite.</p>
+<p><code>aiv-report</code> converts verified records into static HTML and JSONL. Reviewer labels can be joined by stable rule/file/line identity to calibrate which rules are candidates for stricter enforcement.</p>
+<p><code>aiv-proposal</code> applies template-driven checks to files, wiki-style pages, or issue trackers. KIP, FLIP, and SPIP are shipped templates; the engine is generic for RFC/ADR/proposal formats.</p>
+<h2 id="ai-dlc-verification-at-phase-boundaries">AI-DLC: verification at phase boundaries</h2>
+<p><img alt="AIV AI-DLC integration" src="../images/aiv-aidlc-flow.svg" /></p>
+<p><strong>Figure 6: AI-DLC controls the lifecycle; AIV supplies evidence.</strong> The plugin has an advisory sensor and a fail-closed sensor. File mode is fast/local. Full-request mode carries all changed files/raw diff for cross-file evidence.</p>
+<p>Blocking mode requires a trusted policy ref and rejects declared package-registry, external-tool, or decision-model inputs. This keeps the deterministic phase contract explicit. A team can run a separate advisory sensor for external evidence.</p>
+<h2 id="a-practical-adoption-path">A practical adoption path</h2>
+<p><img alt="AIV deployment topology" src="../images/aiv-deployment-map.svg" /></p>
+<p><strong>Figure 7: Adoption has three surfaces.</strong> Local feedback should be small. CI should be strict and policy-bound. Agent/lifecycle calls should use the versioned verify contract.</p>
+<h3 id="step-1-minimal-local-gate">Step 1: minimal local gate</h3>
+<p>Enable syntax and invariant. Learn the output and suppression model.</p>
+<h3 id="step-2-repository-evidence">Step 2: repository evidence</h3>
+<p>Add dependency, design, test adequacy, and security where they fit the language/repository. Keep density/cohesion/duplication advisory.</p>
+<h3 id="step-3-external-prerequisites">Step 3: external prerequisites</h3>
+<p>Add package registries, SARIF tools, documentation/PR/header policy, and model advisory questions deliberately. Declare availability and failure behavior.</p>
+<h3 id="step-4-strict-ci">Step 4: strict CI</h3>
+<p>Commit <code>.aiv/</code> to the primary branch and require:</p>
+<pre><code class="language-bash">--require-trusted-config --output-json ... --output-sarif ...
+</code></pre>
+<h3 id="step-5-lifecycle-integration">Step 5: lifecycle integration</h3>
+<p>Use full-request <code>aiv verify</code> for agent or AI-DLC phase decisions. Add audit/anchor/report where decision history has operational value.</p>
+<h2 id="what-i-learned-building-the-trust-boundary">What I learned building the trust boundary</h2>
+<p>The difficult part was not writing one more pattern. It was preserving meaning across boundaries.</p>
+<p>"Base-ref config" was not enough because policy had sidecars.</p>
+<p>"Check policy before use" was not enough because a concurrent writer could change it after the check.</p>
+<p>"Git status is clean" was not enough because ignored files can still be consumed by globs.</p>
+<p>"JSON parser" was not enough when it accepted YAML or Java number forms.</p>
+<p>"Hash chain" was not enough without concurrent append locking and an external head.</p>
+<p>"Same ref" was not enough until the ref was pinned once and the audit record used the same commit.</p>
+<p>The general lesson is reusable: every product claim must be traced to exact bytes, exact execution, explicit uncertainty, and a consumer-visible result.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Agentic development does not remove the need for engineering evidence. It increases the rate at which evidence must be produced.</p>
+<p>AIV does not attempt to identify AI authorship or replace human judgement. It turns objective change facts into a policy-bound receipt before detailed review. That gives compilers, scanners, LLM reviewers, orchestrators, and humans a cleaner place to do their own jobs.</p>
+<p>The practical value is not "AI code is bad." The value is that no change, human or generated, should ask a maintainer to rediscover facts a machine can establish reproducibly.</p>
+<h2 id="learn-more">Learn more</h2>
+<ul>
+<li><a href="../HELLO-WORLD/">AIV Hello World</a></li>
+<li><a href="../MODULE-ADOPTION-GUIDE/">Module adoption guide</a></li>
+<li><a href="../ARCHITECTURE/">Architecture</a></li>
+<li><a href="../DEVELOPER-CONFIGURATION/">Configuration reference</a></li>
+<li><a href="../AIDLC/">AI-DLC integration</a></li>
+<li><a href="../MCP/">MCP / verify contract</a></li>
+</ul>
+<p><strong>Author:</strong> Viquar Khan<br />
+<strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>blog/AIV-VERIFIABLE-CHANGE.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

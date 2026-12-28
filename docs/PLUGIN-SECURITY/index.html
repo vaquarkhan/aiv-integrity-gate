@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Configure the security gate | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="configure-the-security-gate">Configure the security gate</h1>
+<p>The <code>security</code> gate is a high-confidence added-line credential tripwire. It is not a full repository/history secret scanner; use the <code>external</code> gate to include one.</p>
+<p>Scans added lines for high-confidence credential leaks:</p>
+<ul>
+<li>Vendor prefixes (AWS, GitHub, Slack, Stripe, npm, Google, OpenAI, Anthropic, SendGrid)</li>
+<li>Private key PEM headers</li>
+<li>Obvious <code>api_key</code> assignments</li>
+<li>Keyword-bound high-entropy password or secret values, not every random string</li>
+</ul>
+<h2 id="enable">Enable</h2>
+<pre><code class="language-yaml">gates:
+  - id: security
+    enabled: true
+    severity: fail
+    config:
+      entropy_threshold: 4.5
+      allow_patterns: [&quot;src/test/resources/fixtures/&quot;]
+      disabled_rules: []
+      extra_patterns:
+        internal-token: &quot;\\bINT-[A-Z0-9]{24}\\b&quot;
+</code></pre>
+<h2 id="built-in-evidence">Built-in evidence</h2>
+<p>Vendor token/key forms, private-key headers, password/secret/token assignments, and keyword-bound high-entropy candidates. Placeholders and reviewed fixture paths can be excluded.</p>
+<h2 id="added-line-scope">Added-line scope</h2>
+<p>With raw diff, only added lines are scanned. File-only agent requests without raw diff evaluate the supplied content. Keep full repository/history scanning in a dedicated tool.</p>
+<h2 id="combine-with-a-full-scanner">Combine with a full scanner</h2>
+<pre><code class="language-yaml">  - id: external
+    enabled: true
+    severity: fail
+    config:
+      tools:
+        - id: gitleaks
+          command: [&quot;gitleaks&quot;, &quot;detect&quot;, &quot;--report-format&quot;, &quot;sarif&quot;, &quot;--report-path&quot;, &quot;{sarif_file}&quot;]
+          sarif: file
+          on_missing: fail
+</code></pre>
+<p>The external result receives stable <code>external.gitleaks.*</code> ids and joins the same JSON/SARIF/GitHub/audit receipt.</p>
+<h2 id="test">Test</h2>
+<p>Add a fake known-format key on a branch, run against the base ref, confirm the expected <code>security.*</code> rule/file/line, remove it, and confirm the finding clears.</p>
+<p>Full algorithm/config/test details: <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-security/README.md">aiv-plugin-security README</a>. Profile advice: <a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a>.</p>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>PLUGIN-SECURITY.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

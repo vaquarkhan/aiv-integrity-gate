@@ -46,10 +46,13 @@ class GithubPrDeterministicFindingsPublisherTest {
     void selectAppliesGateAndRuleFiltersAndSortsDeterministically() {
         var all = GithubPrDeterministicFindingsPublisher.select(sample(), null, null);
         assertEquals(4, all.size());
-        assertEquals("duplication", all.get(0).gateId());
-        assertFalse(all.get(0).blocksCi());
-        assertEquals("a.py", all.get(1).finding().getFilePath());
-        assertEquals("b.py", all.get(2).finding().getFilePath());
+        assertEquals("invariant", all.get(0).gateId());
+        assertTrue(all.get(0).blocksCi());
+        assertEquals("a.py", all.get(0).finding().getFilePath());
+        assertEquals("b.py", all.get(1).finding().getFilePath());
+        assertEquals("security", all.get(2).gateId());
+        assertEquals("duplication", all.get(3).gateId());
+        assertFalse(all.get(3).blocksCi());
 
         var onlySecurity = GithubPrDeterministicFindingsPublisher.select(sample(), List.of(" Security "), List.of());
         assertEquals(1, onlySecurity.size());
@@ -68,6 +71,26 @@ class GithubPrDeterministicFindingsPublisherTest {
         assertTrue(GithubPrDeterministicFindingsPublisher.normalize(null).isEmpty());
         assertThrows(NullPointerException.class,
                 () -> new GithubPrDeterministicFindingsPublisher.SelectedFinding(null, false, Finding.atLine("r", "f", 1, "m")));
+    }
+
+    @Test
+    void selectCapsRepeatedAdvisoryFindingsAndRenderReportsHiddenDetails() {
+        List<Finding> findings = new ArrayList<>();
+        for (int i = 1; i <= 7; i++) {
+            findings.add(Finding.atLine("duplication.clone", "f" + i + ".py", i, "clone"));
+        }
+        AIVResult result = new AIVResult(false, List.of(
+                GateResult.advisory("duplication", "d", findings),
+                GateResult.fail("invariant", "m", findings)));
+        var selected = GithubPrDeterministicFindingsPublisher.select(result, null, null);
+        assertEquals(5, selected.stream().filter(s -> !s.blocksCi()).count());
+        assertEquals(7, selected.stream().filter(GithubPrDeterministicFindingsPublisher.SelectedFinding::blocksCi).count());
+
+        var review = new io.github.vaquarkhan.aiv.model.ReviewDisposition(
+                "focused", io.github.vaquarkhan.aiv.model.ReviewDisposition.NORMAL_REVIEW,
+                List.of(), "review the change", 2);
+        String body = GithubPrDeterministicFindingsPublisher.renderBody(selected, List.of(), review);
+        assertTrue(body.contains("**Hidden advisory detail:** 2 findings remain in JSON/SARIF"), body);
     }
 
     @Test

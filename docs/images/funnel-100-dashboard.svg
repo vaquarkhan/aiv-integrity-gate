@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1200 720" width="1200" height="720">
+<title>Frozen 100-PR funnel dashboard</title>
+<desc>Routing, evidence compression, calibrated JEV results, runtime and coverage from the frozen study.</desc>
+<style>.h{font:700 26px system-ui;fill:#f3f7fc}.s{font:600 15px system-ui;fill:#f3f7fc}.m{font:13px system-ui;fill:#a8bbcf}.n{font:800 28px system-ui;fill:#37dca6}.tiny{font:11px system-ui;fill:#a8bbcf}.bar{fill:#37dca6}.bar2{fill:#5bade7}.card{fill:#0d2b39;stroke:#248072;stroke-width:1}.grid{stroke:#29465c;stroke-width:1}</style>
+<rect width="1200" height="720" fill="#061423"/>
+<text class="h" x="40" y="48">Frozen 100-PR funnel: measured values</text>
+<text class="m" x="40" y="72">30 repositories · pinned AIV 3.0.5 candidate · local AIV plus approved Amazon Bedrock</text>
+<rect class="card" x="40" y="104" width="536" height="252" rx="12"/>
+<text class="s" x="64" y="136">Review dispositions</text>
+<text class="m" x="64" y="184">Normal review</text>
+<rect x="216" y="168" width="300" height="24" rx="4" fill="#5bade7"/>
+<text class="s" x="524" y="186">71</text>
+<text class="m" x="64" y="228">Deep review</text>
+<rect x="216" y="212" width="108" height="24" rx="4" fill="#37dca6"/>
+<text class="s" x="332" y="230">25</text>
+<text class="m" x="64" y="272">Waiting on CI</text>
+<rect x="216" y="256" width="12" height="24" rx="4" fill="#f2b84b"/>
+<text class="s" x="236" y="274">2</text>
+<text class="m" x="64" y="316">Return to author</text>
+<rect x="216" y="300" width="12" height="24" rx="4" fill="#ff7373"/>
+<text class="s" x="236" y="318">2</text>
+<rect class="card" x="600" y="104" width="560" height="252" rx="12"/>
+<text class="s" x="624" y="136">Evidence funnel</text>
+<rect x="624.0" y="164" width="500" height="28" rx="5" fill="#5bade7"/>
+<text class="tiny" x="632.0" y="183">Raw advisories</text>
+<text class="s" x="1116.0" y="184" text-anchor="end">5,759</text>
+<rect x="664.0" y="208" width="420" height="28" rx="5" fill="#248072"/>
+<text class="tiny" x="672.0" y="227">Shape-hidden</text>
+<text class="s" x="1076.0" y="228" text-anchor="end">5,740</text>
+<rect x="754.0" y="252" width="240" height="28" rx="5" fill="#248072"/>
+<text class="tiny" x="762.0" y="271">Ticket-cap omitted</text>
+<text class="s" x="986.0" y="272" text-anchor="end">1</text>
+<rect x="794.0" y="296" width="160" height="28" rx="5" fill="#37dca6"/>
+<text class="tiny" x="802.0" y="315">Visible packets</text>
+<text class="s" x="946.0" y="316" text-anchor="end">18</text>
+<rect class="card" x="40" y="380" width="536" height="292" rx="12"/>
+<text class="s" x="64" y="412">Rule-scoped JEV, independently labelled</text>
+<text class="m" x="64" y="440">Manual truth</text>
+<text class="m" x="292" y="440">Hidden as noise</text>
+<text class="m" x="444" y="440">Retained</text>
+<text class="s" x="64" y="496">15 noise findings</text>
+<rect x="292" y="468" width="120" height="48" rx="8" fill="#37dca6"/>
+<text class="n" x="352" y="502" text-anchor="middle">8</text>
+<rect x="444" y="468" width="96" height="48" rx="8" fill="#5bade7"/>
+<text class="n" x="492" y="502" text-anchor="middle">7</text>
+<text class="s" x="64" y="564">3 real findings</text>
+<rect x="292" y="536" width="120" height="48" rx="8" fill="#163447"/>
+<text class="n" x="352" y="570" text-anchor="middle">0</text>
+<rect x="444" y="536" width="96" height="48" rx="8" fill="#5bade7"/>
+<text class="n" x="492" y="570" text-anchor="middle">3</text>
+<text class="m" x="64" y="632">Safe allowlist precision: 100% · noise recall: 53.3% · real hidden: 0</text>
+<rect class="card" x="600" y="380" width="560" height="292" rx="12"/>
+<text class="s" x="624" y="412">Runtime and explicit coverage</text>
+<rect x="624" y="448" width="232" height="68" rx="8" fill="#102f41" stroke="#248072"/>
+<text class="n" x="740" y="480" text-anchor="middle">9.3 s</text>
+<text class="tiny" x="740" y="502" text-anchor="middle">median</text>
+<rect x="880" y="448" width="232" height="68" rx="8" fill="#102f41" stroke="#248072"/>
+<text class="n" x="996" y="480" text-anchor="middle">31.4 s</text>
+<text class="tiny" x="996" y="502" text-anchor="middle">p95</text>
+<rect x="624" y="540" width="232" height="68" rx="8" fill="#102f41" stroke="#248072"/>
+<text class="n" x="740" y="572" text-anchor="middle">131.7 s</text>
+<text class="tiny" x="740" y="594" text-anchor="middle">maximum replay</text>
+<rect x="880" y="540" width="232" height="68" rx="8" fill="#102f41" stroke="#248072"/>
+<text class="n" x="996" y="572" text-anchor="middle">87 / 100</text>
+<text class="tiny" x="996" y="594" text-anchor="middle">fully checked</text>
+</svg>

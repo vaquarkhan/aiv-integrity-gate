@@ -14,7 +14,9 @@ import io.github.vaquarkhan.aiv.model.GateResult;
 import io.github.vaquarkhan.aiv.port.QualityGate;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -27,6 +29,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PackageExistenceGateTest {
@@ -44,8 +47,26 @@ class PackageExistenceGateTest {
         return new AIVContext(Path.of("."), new Diff("main", "HEAD", List.of(files), rawDiff), config);
     }
 
+    /** Not a git checkout: import checks need one, so these tests exercise manifest declarations only. */
+    private static final ImportChecks.Repo NO_GIT = new ImportChecks.Repo() {
+        @Override
+        public List<String> files() {
+            return null;
+        }
+
+        @Override
+        public boolean usedAtBase(String regex) {
+            return true;
+        }
+
+        @Override
+        public String read(String path) {
+            return null;
+        }
+    };
+
     private static PackageExistenceGate gate() {
-        return new PackageExistenceGate(cfg -> STUB);
+        return new PackageExistenceGate(cfg -> STUB, c -> NO_GIT);
     }
 
     @Test
@@ -55,6 +76,82 @@ class PackageExistenceGateTest {
         RegistryClient c = PackageExistenceGate.defaultClient(Map.of("timeout_seconds", 1, "pypi_url", "http://127.0.0.1:9/x"));
         assertTrue(c instanceof HttpRegistryClient);
         assertTrue(PackageExistenceGate.defaultClient(Map.of()) instanceof HttpRegistryClient);
+    }
+
+    @Test
+    void registryLookupsAreUniqueBoundedAndParallel() {
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger active = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger peak = new java.util.concurrent.atomic.AtomicInteger();
+        RegistryClient slow = (eco, name) -> {
+            calls.incrementAndGet();
+            int now = active.incrementAndGet();
+            peak.accumulateAndGet(now, Math::max);
+            try {
+                Thread.sleep(100);
+                return Optional.of(true);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return Optional.empty();
+            } finally {
+                active.decrementAndGet();
+            }
+        };
+        Map<String, PackageExistenceGate.Lookup> lookups = new java.util.LinkedHashMap<>();
+        lookups.put("pypi:a", new PackageExistenceGate.Lookup("pypi", "a"));
+        lookups.put("npm:b", new PackageExistenceGate.Lookup("npm", "b"));
+        lookups.put("npm:c", new PackageExistenceGate.Lookup("npm", "c"));
+        Map<String, Optional<Boolean>> answers = PackageExistenceGate.lookupAll(slow, lookups, 2);
+        assertEquals(List.of("pypi:a", "npm:b", "npm:c"), new ArrayList<>(answers.keySet()));
+        assertEquals(3, calls.get());
+        assertEquals(2, peak.get());
+        assertTrue(answers.values().stream().allMatch(Optional::orElseThrow));
+        assertTrue(PackageExistenceGate.lookupAll(slow, Map.of(), 2).isEmpty());
+        assertEquals(8, PackageExistenceGate.boundedParallel(null, 8));
+        assertThrows(IllegalArgumentException.class, () -> PackageExistenceGate.boundedParallel("8", 8));
+        assertThrows(IllegalArgumentException.class, () -> PackageExistenceGate.boundedParallel(0, 8));
+        assertThrows(IllegalArgumentException.class, () -> PackageExistenceGate.boundedParallel(17, 8));
+        assertEquals(5, PackageExistenceGate.timeoutSeconds(null, 5, "timeout_seconds"));
+        assertEquals(20, PackageExistenceGate.timeoutSeconds(20, 5, "timeout_seconds"));
+        assertThrows(IllegalArgumentException.class,
+                () -> PackageExistenceGate.timeoutSeconds("20", 5, "timeout_seconds"));
+        assertThrows(IllegalArgumentException.class,
+                () -> PackageExistenceGate.timeoutSeconds(0, 5, "timeout_seconds"));
+        assertThrows(IllegalArgumentException.class,
+                () -> PackageExistenceGate.timeoutSeconds(121, 5, "timeout_seconds"));
+
+        RegistryClient broken = (eco, name) -> { throw new IllegalStateException("down"); };
+        assertTrue(PackageExistenceGate.lookupAll(broken, Map.of("x", new PackageExistenceGate.Lookup("npm", "x")), 1)
+                .get("x").isEmpty());
+        RegistryClient catastrophic = (eco, name) -> { throw new AssertionError("native client failed"); };
+        assertTrue(PackageExistenceGate.lookupAll(catastrophic,
+                Map.of("x", new PackageExistenceGate.Lookup("npm", "x")), 1).get("x").isEmpty());
+
+        Thread.currentThread().interrupt();
+        Map<String, Optional<Boolean>> interrupted = PackageExistenceGate.lookupAll(slow, lookups, 2);
+        assertTrue(Thread.interrupted(), "caller interrupt is restored");
+        assertEquals(3, interrupted.size());
+        assertTrue(interrupted.values().stream().allMatch(Optional::isEmpty));
+    }
+
+    @Test
+    void javaClassIndexResultsStayAdvisoryAndNetworkFailureIsUnverified() {
+        ImportChecks.Repo repo = new ImportChecks.Repo() {
+            @Override public List<String> files() { return List.of("pom.xml"); }
+            @Override public boolean usedAtBase(String regex) { return false; }
+            @Override public String read(String path) { return "<project/>"; }
+        };
+        RegistryClient registry = (eco, name) -> name.contains("Unknown") ? Optional.of(false)
+                : name.contains("Down") ? Optional.empty() : Optional.of(true);
+        PackageExistenceGate g = new PackageExistenceGate(cfg -> registry, c -> repo);
+        ChangedFile source = new ChangedFile("src/main/java/app/A.java", ChangedFile.ChangeType.ADDED,
+                "package app;\nimport com.acme.Unknown;\nimport com.acme.Real;\nimport com.acme.Down;\nclass A {}\n");
+        GateResult result = g.evaluate(ctx(Map.of(), "", source));
+        assertFalse(result.isPassed());
+        assertFalse(result.blocksCi());
+        assertEquals(List.of(PackageExistenceGate.RULE_UNKNOWN_IMPORT, PackageExistenceGate.RULE_UNVERIFIED),
+                result.getFindings().stream().map(f -> f.getRuleId()).toList());
+        assertTrue(result.getMessage().contains("Maven Central class index"));
     }
 
     @Test
@@ -286,8 +383,48 @@ class PackageExistenceGateTest {
         assertEquals(Optional.empty(), c.exists("maven", "nocolon"));
         assertEquals(Optional.empty(), c.exists("maven", "trailing:"));
         assertEquals(Optional.empty(), c.exists("cargo", "x"));
+        assertEquals(Optional.empty(), c.exists("maven-class", "org.example.Real"), "status-only seam has no JSON body");
+        HttpRegistryClient classes = new HttpRegistryClient(null, null, null, fetcher,
+                name -> Optional.of(name.endsWith("Real")));
+        assertEquals(Optional.of(true), classes.exists("maven-class", "org.example.Real"));
+        assertEquals(Optional.of(false), classes.exists("maven-class", "org.example.Missing"));
+        HttpRegistryClient brokenClass = new HttpRegistryClient(null, null, null, fetcher,
+                name -> { throw new IOException("down"); });
+        assertEquals(Optional.empty(), brokenClass.exists("maven-class", "org.example.Real"));
         assertEquals("%40bad", HttpRegistryClient.encodeNpm("@bad"));
         assertEquals("a%40b", HttpRegistryClient.encodeNpm("a@b"));
+    }
+
+    @Test
+    void mavenClassSearchParsesNumFoundAndTreatsEveryOtherResponseAsUnknown() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/search", ex -> {
+            String query = ex.getRequestURI().getRawQuery();
+            int status = query.contains("HttpError") ? 503 : query.contains("BadRequest") ? 400 : 200;
+            String body = query.contains("Malformed") ? "not-json" : query.contains("Missing")
+                    ? "{\"response\":{\"numFound\":0}}" : "{\"response\":{\"numFound\":2}}";
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(status, bytes.length);
+            ex.getResponseBody().write(bytes);
+            ex.close();
+        });
+        server.start();
+        try {
+            String search = "http://127.0.0.1:" + server.getAddress().getPort() + "/search";
+            HttpRegistryClient c = new HttpRegistryClient(null, null, null, search, Duration.ofSeconds(10));
+            assertEquals(Optional.of(true), c.exists("maven-class", "org.example.Real"));
+            assertEquals(Optional.of(false), c.exists("maven-class", "org.example.Missing"));
+            assertEquals(Optional.empty(), c.exists("maven-class", "org.example.Malformed"));
+            assertEquals(Optional.empty(), c.exists("maven-class", "org.example.HttpError"));
+            assertEquals(Optional.empty(), c.exists("maven-class", "org.example.BadRequest"));
+            HttpRegistryClient.ClassFetcher interrupted = HttpRegistryClient.defaultClassFetcher(search, Duration.ofSeconds(10));
+            Thread.currentThread().interrupt();
+            assertThrows(InterruptedException.class, () -> interrupted.exists("org.example.Real"));
+            assertTrue(Thread.interrupted(), "interrupt status is preserved and then cleared by the test");
+            assertTrue(HttpRegistryClient.DEFAULT_MAVEN_SEARCH.startsWith("https://"));
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test

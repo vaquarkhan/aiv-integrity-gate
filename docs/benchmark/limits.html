@@ -1,66 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Limits</title>
-<style>
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-body { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.6; color: #1b1f2a; background: #fff; }
-header.site { background: #1f3a93; color: #fff; }
-header.site .inner { max-width: 1080px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
-header.site .brand { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 20px; color: #fff; text-decoration: none; }
-header.site .brand small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
-nav.main { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-left: auto; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; }
-nav.main a { color: #fff; text-decoration: none; padding: 6px 10px; border-radius: 6px; }
-nav.main a.current { background: #fff; color: #1f3a93; font-weight: 700; }
-main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 60px; }
-h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.2; }
-h1 { font-size: 40px; margin: 10px 0 8px; }
-h2 { font-size: 28px; margin-top: 40px; border-bottom: 3px solid #d9480f; padding-bottom: 6px; }
-p.lede { font-size: 22px; color: #4b5160; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 24px 0; }
-.kpi { background: #f4f6fb; border: 1px solid #d7dce6; border-top: 6px solid #1f3a93; border-radius: 10px; padding: 16px 18px; }
-.kpi.orange { border-top-color: #d9480f; }
-.kpi.purple { border-top-color: #6b2fb3; }
-.kpi .num { font-family: "Segoe UI", Arial, sans-serif; font-size: 34px; font-weight: 800; line-height: 1.1; }
-.kpi .lbl { font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; color: #4b5160; }
-table { border-collapse: collapse; width: 100%; margin: 18px 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 16px; }
-th, td { border: 1px solid #d7dce6; padding: 9px 12px; text-align: left; vertical-align: top; }
-th { background: #1f3a93; color: #fff; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-tbody tr:nth-child(even) { background: #f4f6fb; }
-.callout { border-left: 8px solid #d9480f; background: #fff7f1; padding: 14px 20px; margin: 22px 0; }
-a { color: #1f3a93; }
-.muted { color: #4b5160; }
-footer.site { max-width: 1080px; margin: 0 auto; padding: 18px 24px 40px; color: #4b5160; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; border-top: 1px solid #d7dce6; }
-svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1b1f2a; }
-</style>
-  <link rel="stylesheet" href="../assets/site.css?v=7">
-</head>
-<body>
-<script src="../assets/site-nav.js?v=5" data-depth="1" data-page="results"></script>
-<header class="site"><div class="inner">
-<a class="brand" href="index.html">AIV Integrity Gate<small>Full stored-patch benchmark</small></a>
-<nav class="main"><a href="index.html" class="">Overview</a><a href="dataset.html" class="">Dataset</a><a href="results.html" class="">Full run</a><a href="limits.html" class="current">Limits</a></nav>
-</div></header>
-<main>
-
-<h1>What these results do not say</h1>
-<div class="callout">
-<p>They do not say what share of real AI slop AIV would catch. Disclosure is not a defect. A long function is not unused code. Closed and not merged is not slop. The 15,575 index was not an AIV run. jev did not answer a model question in this run.</p>
-</div>
-<h2>Measured limits</h2>
-<ul>
-<li>Advisory gates can fire on ordinary pull requests. A fired advisory gate is a review cue, not a block.</li>
-<li>Dependency and package-existence depend on the files present in the stored patch workspace. A missing manifest can change what those gates can check.</li>
-<li>change-policy skipped some facts when author tier or pull-request body was not in the stored record.</li>
-<li>The earlier 2.0 scoreboard used a smaller hard-gate policy. Comparing only the block counts hides that policy change.</li>
-</ul>
-<p>The small fixture suite is agreement with designed fixtures. It is not this full run.</p>
-
-</main>
-<footer class="site">Measured with aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2); files the fixes cannot change keep their aiv-cli 3.0.0 result. Rows: benchmarks/industry-e2e/results-full-23-fixed/rows.jsonl (3.0.0 rows: results-full-23). Policy enables all 23 gates. Hard findings are syntax, invariant, dependency, assertion-free tests, and security. The other gates are advisory. jev was enabled and skipped because TYPESAFE_API_KEY was not set. The 15,575-row index was not executed, because those records have no patch.</footer>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Evidence limits | AIV</title><meta name="description" content="What the frozen 100-PR AIV funnel study proves, does not prove, and must test next."><link rel="stylesheet" href="../assets/site.css?v=11"><style>.bench-nav{display:flex;gap:8px;flex-wrap:wrap}.bench-nav a{padding:7px 11px;border:1px solid var(--line);border-radius:999px}.warn{border-left:7px solid var(--orange);background:#fff7ed;padding:15px 20px;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.card h3{margin-top:0}</style></head><body><script src="../assets/site-nav.js?v=6" data-depth="1" data-page="results"></script><main class="aiv-shell">
+<p class="aiv-eyebrow">Evidence boundary</p><h1>What the frozen study does and does not prove</h1><p class="aiv-lede">The result supports a deterministic review funnel for high-volume and AI-assisted workflows. It does not establish universal repository behavior or causal reviewer-hour savings.</p><nav class="bench-nav" aria-label="Benchmark pages"><a href="index.html">Overview</a><a href="dataset.html">Dataset</a><a href="results.html">Detailed results</a><a href="repositories.html">Repository history</a><a href="limits.html">Limits</a></nav>
+<section class="aiv-panel"><h2>Supported claims</h2><div class="grid"><article class="card"><h3>Routing worked in the sample</h3><p>Twenty-nine of 100 selected PRs moved outside normal review: 25 deep review, 2 waiting on CI, and 2 return to author.</p></article><article class="card"><h3>Ticket compression is reconciled</h3><p>5,759 raw advisories equal 5,740 shape-hidden, 1 ticket-capped, 18 visible, and 0 hard findings.</p></article><article class="card"><h3>Queue facts add missing context</h3><p>Code and shape routed 10 of 15 duplicate/replacement examples outside normal. The supplied duplicate fact routed all 15 to triage policy.</p></article><article class="card"><h3>Rule-scoped JEV was safe here</h3><p>The calibrated policy hid 8 labelled noise findings and 0 of 3 labelled real findings. Hidden-set precision was 100% in these 18 packets.</p></article></div></section>
+<section class="aiv-panel"><h2>Claims the evidence does not support</h2><div class="warn"><strong>No universal result:</strong> non-normal routing appeared in 9 of 15 Phase 0 repositories. The frozen threshold was 10 of 15, so the correct description is widespread in the sample, not universal.</div><ul><li><strong>No prevalence estimate.</strong> The sample was stratified to mix repositories, languages, review outcomes, and agent examples.</li><li><strong>No measured reviewer-hour savings.</strong> Historical waiting times are descriptive. The replay did not assign reviewers prospectively or randomize workflow.</li><li><strong>No defect-recall headline.</strong> Ticket compression measures interface reduction, not hidden-defect detection.</li><li><strong>No authorship detection.</strong> AIV judges the change and accepts supplied facts. It does not infer whether a human or agent wrote code.</li><li><strong>No broad model authority.</strong> Unrestricted Haiku hid one real weakened-test finding. Nova removed no ordinary noise and had one injection-driven flip.</li><li><strong>No clean-pass claim for unchecked work.</strong> Thirteen PRs were not fully checked. Their reports list the skipped, unsupported, timed-out, or budget-bounded evidence.</li></ul></section>
+<section class="aiv-panel"><h2>Human-review evidence limits</h2><figure class="aiv-figure"><img src="../images/funnel-100-waiting.svg" alt="First human review waiting-time percentiles"><figcaption>Exact timestamps existed for 53 reviewed Phase 0 selections. The p50 was 3.74 hours and p95 was 182.71 hours.</figcaption></figure><p>Twenty-three selected Phase 0 PRs were closed without a human review submission or inline review comment, across 13 of 15 repositories. That proves the condition exists across projects. The stratified design does not estimate how often it occurs.</p></section>
+<section class="aiv-panel"><h2>Next proof</h2><ol class="aiv-steps"><li>Run a 30-day prospective shadow pilot with protected policy and no advisory enforcement.</li><li>Ask maintainers to label each ticket useful, noisy, wrong, or redundant.</li><li>Measure time to first useful action, override rate, not-checked coverage, and missed hard findings.</li><li>Keep <code>hide_rules</code> empty until one rule family has independently labelled evidence and zero hidden real findings.</li><li>Stop or roll back if maintainers do not find the routing useful.</li></ol></section>
+</main><footer class="site"><p>Evidence limits for the frozen 100-PR study. These boundaries are part of the product contract.</p></footer></body></html>

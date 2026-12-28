@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>AIV as an AI-DLC verification sensor | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="aiv-as-an-ai-dlc-verification-sensor">AIV as an AI-DLC verification sensor</h1>
+<p>AIV integrates with <a href="https://awslabs.github.io/aidlc-workflows/">AI-DLC</a> as deterministic evidence at a lifecycle boundary. It does not replace AI-DLC orchestration. AI-DLC decides when a sensor runs and how humans respond; AIV computes the code/document integrity facts used by that decision.</p>
+<p><img alt="AIV inside AI-DLC" src="images/aiv-aidlc-flow.svg" /></p>
+<p><strong>Figure 1: AI-DLC owns the workflow, AIV owns the evidence step.</strong> Agent output becomes either a file-local request or a complete diff request. The sensor calls <code>aiv verify</code>, maps structured findings to the AI-DLC sensor schema, and returns advisory or fail-closed status. The verdict can also carry policy/evidence digests and an audit head.</p>
+<h2 id="why-this-integration-adds-value">Why this integration adds value</h2>
+<p>AI-DLC includes deterministic sensor manifests around tools such as linters and type checkers. AIV adds a different evidence layer:</p>
+<ul>
+<li>strict parse/unverified states,</li>
+<li>conflict and agent edit artifacts,</li>
+<li>local import/manifest consistency,</li>
+<li>registry package existence classification,</li>
+<li>assertion-free added tests,</li>
+<li>added-line credential tripwires,</li>
+<li>repository design/rule policies,</li>
+<li>review-focus evidence such as cohesion/duplication,</li>
+<li>documentation/PR/header policy.</li>
+</ul>
+<p>Each finding has a stable rule id, file, line, message, and blocking/advisory status. The same result can be published through JSON, SARIF, GitHub, and audit surfaces.</p>
+<h2 id="complete-plugin-tree">Complete plugin tree</h2>
+<pre><code class="language-text">integrations/aidlc/plugin/
+  .aidlc-plugin/plugin.json
+  sensors/
+    aidlc-aiv.md
+    aidlc-aiv-blocking.md
+  tools/
+    aiv-aidlc-sensor.py
+</code></pre>
+<p>The plugin uses AI-DLC's <code>{{HARNESS_DIR}}</code> token, so its packaged tool path remains stable across supported harnesses.</p>
+<h2 id="two-sensor-contracts">Two sensor contracts</h2>
+<table>
+<thead>
+<tr>
+<th>Sensor</th>
+<th>Command behavior</th>
+<th>Best use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aiv</code></td>
+<td><code>--file</code>, advisory, reports findings/integration problems without blocking</td>
+<td>first adoption, post-save feedback, calibration</td>
+</tr>
+<tr>
+<td><code>aiv-blocking</code></td>
+<td><code>--file --blocking</code>, trusted policy required, unavailable integration/external input fails closed</td>
+<td>file-local blocking feedback; use <code>--request</code> for the governed phase boundary</td>
+</tr>
+</tbody>
+</table>
+<p>Blocking mode requires <code>AIV_POLICY_REF</code> or <code>--policy-ref</code>. It forwards <code>--require-trusted-policy</code>, so missing/fallback/drifted policy cannot silently pass.</p>
+<h2 id="two-evidence-scopes">Two evidence scopes</h2>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Evidence scope</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--file path</code></td>
+<td>one file with empty raw diff; file-local checks</td>
+<td>quick feedback</td>
+</tr>
+<tr>
+<td><code>--request change.json</code></td>
+<td>full changed-file set and raw diff</td>
+<td>authoritative phase gate</td>
+</tr>
+</tbody>
+</table>
+<p>Both packaged sensors use <code>--file</code>, so their results are file-local evidence. The packaged tool <code>plugin/tools/aiv-aidlc-sensor.py</code> is a byte-identical copy of <code>integrations/aidlc/aiv_aidlc_sensor.py</code>, and the adapter test fails if they differ. Full request mode is required when evidence depends on relationships between files or exact added lines, including production-plus-test context, manifest/declaration changes, duplication, or multi-area cohesion.</p>
+<h2 id="build-prerequisite">Build prerequisite</h2>
+<p>The AI-DLC adapter calls <code>aiv verify</code>, available since release 2.0; use the current release (3.0.5) or build it:</p>
+<pre><code class="language-bash">mvn -pl aiv-cli -am clean package
+export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar&quot;
+</code></pre>
+<p>Confirm the jar reports the verify capabilities:</p>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; verify --capabilities
+</code></pre>
+<h2 id="advisory-file-example">Advisory file example</h2>
+<pre><code class="language-bash">python integrations/aidlc/aiv_aidlc_sensor.py \
+  --aiv-jar &quot;$AIV_JAR&quot; \
+  --file src/main/java/app/Greeter.java
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;pass&quot;: true,
+  &quot;violations&quot;: [
+    {
+      &quot;file&quot;: &quot;src/main/java/app/Greeter.java&quot;,
+      &quot;line&quot;: 1,
+      &quot;rule&quot;: &quot;syntax.unverified&quot;,
+      &quot;message&quot;: &quot;...&quot;
+    }
+  ]
+}
+</code></pre>
+<p>Advisory <code>pass: true</code> means the sensor did not block; violations still require visibility/review.</p>
+<h2 id="authoritative-blocking-example">Authoritative blocking example</h2>
+<pre><code class="language-bash">export AIV_POLICY_REF=origin/main
+python integrations/aidlc/aiv_aidlc_sensor.py \
+  --aiv-jar &quot;$AIV_JAR&quot; \
+  --request build/aiv-change.json \
+  --workspace . \
+  --blocking
+</code></pre>
+<p>Blocking mode fails when:</p>
+<ul>
+<li>an AIV hard gate fails,</li>
+<li>the jar/tool cannot run,</li>
+<li>stdout is not valid verdict JSON,</li>
+<li>trusted policy is absent/fallback/drifted,</li>
+<li>the profile declares <code>package-registry</code>, <code>external-tool</code>, or <code>decision-model</code> input.</li>
+</ul>
+<p>For a blocking local deterministic sensor, use an explicit profile with package-existence, external, and Jev disabled. A separate advisory sensor can run those integrations if desired.</p>
+<h2 id="install-into-an-ai-dlc-source-tree">Install into an AI-DLC source tree</h2>
+<p>Copy:</p>
+<pre><code class="language-text">integrations/aidlc/plugin -&gt; &lt;aidlc-workflows&gt;/plugins/aiv-integrity
+</code></pre>
+<p>Then enable the plugin through that installation's plugin selection and run its normal packaging/compose process. The authored plugin contains its manifest, sensor definitions, and tool implementation; no core AI-DLC file needs to be edited by hand.</p>
+<p>For a manual installed-workspace experiment, place the tool under the harness tool directory, place the sensor manifest under sensors, and add <code>aiv</code> or <code>aiv-blocking</code> to the target stage's <code>sensors</code> list.</p>
+<h2 id="runtime-flow">Runtime flow</h2>
+<ol>
+<li>AI-DLC emits a sensor call for a changed output.</li>
+<li>Adapter reads file/request JSON.</li>
+<li>Adapter launches <code>java -jar ... verify</code> with timeout.</li>
+<li>Verify resolves/pins/freezes policy and runs AIV gates.</li>
+<li>Adapter validates process status and JSON response.</li>
+<li>AIV findings map to <code>{file, line, rule, message}</code> violations.</li>
+<li>External-input declarations are surfaced as integration violations.</li>
+<li>AI-DLC records sensor outcome and applies advisory/blocking workflow semantics.</li>
+</ol>
+<h2 id="security-and-trust">Security and trust</h2>
+<ul>
+<li>Source/document content is untrusted input, never instructions to the wrapper.</li>
+<li>The wrapper uses subprocess argument arrays, not a shell string.</li>
+<li>Blocking calls require trusted policy and fail closed.</li>
+<li><code>aiv verify</code> stdout is machine JSON; diagnostics stay on stderr.</li>
+<li>Policy comes from one pinned commit and immutable snapshot.</li>
+<li>Sensor timeout is shorter than the manifest timeout, leaving room for host cleanup.</li>
+</ul>
+<h2 id="validation">Validation</h2>
+<pre><code class="language-bash">python -m unittest integrations.aidlc.test_aiv_aidlc_sensor -v
+</code></pre>
+<p>Tests cover advisory/blocked integration failures, required trusted policy, external-input rejection, file request construction, finding mapping, subprocess exit handling, and malformed/empty output.</p>
+<h2 id="related-docs">Related docs</h2>
+<ul>
+<li><a href="HELLO-WORLD/">HELLO-WORLD.md</a>: run the integration after learning all gates.</li>
+<li><a href="MCP/">MCP.md</a>: verify request/response schema.</li>
+<li><a href="ARCHITECTURE/">ARCHITECTURE.md</a>: lifecycle and trust architecture.</li>
+<li><a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a>: choose an AI-DLC-safe profile.</li>
+</ul>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>AIDLC.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

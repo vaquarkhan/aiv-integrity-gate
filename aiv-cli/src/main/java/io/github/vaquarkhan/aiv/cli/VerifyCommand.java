@@ -15,6 +15,7 @@ import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Diff;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.ReviewDisposition;
 import io.github.vaquarkhan.aiv.port.ConfigProvider;
 import io.github.vaquarkhan.aiv.port.DiffProvider;
 import io.github.vaquarkhan.aiv.port.ReportPublisher;
@@ -184,6 +185,8 @@ final class VerifyCommand {
             response.put("blocking", !result.isPassed());
             response.put("passed", result.isPassed());
             response.put("advisory", result.hasAdvisoryFailures());
+            response.put("review", ReviewDisposition.fromNotices(result.getNotices())
+                    .map(ReviewDisposition::toMap).orElse(null));
             response.put("gates", gatesJson(result));
             response.put("notices", notices);
             response.put("evidence_digest", evidenceDigest);

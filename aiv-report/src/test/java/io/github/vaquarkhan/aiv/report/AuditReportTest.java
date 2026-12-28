@@ -9,6 +9,7 @@ import io.github.vaquarkhan.aiv.audit.HashChainAudit;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.ReviewDisposition;
 import io.github.vaquarkhan.aiv.util.JsonLite;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -67,6 +68,15 @@ class AuditReportTest {
         HashChainAudit.append(log, "not json");
         HashChainAudit.append(log, "[1,2]");
         return log;
+    }
+
+    @Test
+    void gateRunIncludesReviewDisposition() {
+        var review = new ReviewDisposition("normal-change", ReviewDisposition.NORMAL_REVIEW,
+                List.of("1 changed file"), "review", 0);
+        Map<String, Object> rec = AuditRecords.gateRun(
+                new AIVResult(true, List.of(), List.of(review.toNotice())), Map.of());
+        assertEquals("normal-change", JsonLite.str(JsonLite.get(rec.get("review"), "shape")));
     }
 
     @Test

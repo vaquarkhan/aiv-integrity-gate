@@ -1,7 +1,7 @@
 # AIV Integrity Gate
 
 <p align="center">
-  <img src="docs/images/aiv-header.png" alt="AIV Integrity Gate: Block broken AI code before human review, with zero cloud exfiltration. Deterministic truth first. Advisory AI second. Human merge always." width="960" />
+  <img src="docs/images/funnel-100-result.png" alt="AIV frozen 100-PR result: deterministic review routing, bounded advisory evidence, and rule-scoped JEV" width="960" />
 </p>
 
 <p align="center">
@@ -11,18 +11,32 @@
   <a href="https://vaquarkhan.github.io/aiv-integrity-gate/"><img src="https://img.shields.io/badge/Docs-GitHub%20Pages-0F766E?style=flat-square" alt="Docs" /></a>
 </p>
 
-<p align="center"><b>Block broken AI code before human review, with zero cloud exfiltration.</b><br/>
-<em>Deterministic truth first. Advisory AI second. Human merge always.</em></p>
+<p align="center"><b>Filter objective defects before human review, then route the remaining work.</b><br/>
+<em>Deterministic truth first. Rule-scoped AI evidence second. Human merge always.</em></p>
 
 <p align="center">Evidence-based PR integrity and triage policy automation: block objective diff defects, replay maintainer policy against PR history, and propose only the actions a team can audit.</p>
 
-> **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli:**3.0.5**`. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
+> **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli`. The latest published release is **3.0.5**. Review dispositions, the run budget, and embedded SWC parsing are in the current source tree and will ship in the next release. Resolve the current `<release>` from [Maven metadata](https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml), then record the resolved version and checksum. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
 
-<p align="center"><img src="docs/images/aiv-end-to-end.svg" alt="AIV end to end: Git, maintainer configuration, 23 gates, one verdict, and a human merge decision" width="900" /></p>
+<p align="center"><img src="docs/images/aiv-end-to-end-v7.svg" alt="AIV end to end: pull request, 23 deterministic gates, one review disposition, optional rule-scoped JEV on Amazon Bedrock, and human merge authority" width="900" /></p>
 
 <p align="center"><img src="docs/images/aiv-architecture.svg" alt="AIV architecture: one deterministic engine called from pre-commit, CI, MCP, AI-DLC, and policy engines" width="900" /></p>
 
 **Architecture at a glance.** Every front door reaches the same core. AIV separates the source workspace from an immutable policy snapshot, then publishes one severity-aware result to terminal, JSON, SARIF, GitHub, audit, and report surfaces.
+
+## Frozen 100-PR funnel evidence
+
+A frozen, stratified replay covered 100 pull requests across 30 repositories. The sample included Java/JVM, Python, Node.js and TypeScript, Go, Rust, C/C++, Swift, documentation, and configuration changes. It included real human pull requests, closed-without-review outcomes, and 15 agent duplicate/replacement examples.
+
+- 71 PRs stayed in normal review, 25 moved to deep review, 2 waited on CI, and 2 returned to the author.
+- 5,759 raw advisories became 18 visible packets. One repeated finding was omitted by the ticket cap, for 99.69% ticket compression.
+- The calibrated JEV policy hid 8 of 15 labelled noise findings and 0 of 3 labelled real findings. `hide_rules` remains empty by default.
+- Known duplicate queue facts routed all 15 duplicate/replacement examples to `TRIAGE_POLICY`; code and shape alone routed 10 of 15 outside normal review.
+- Runtime was 9.3 seconds at p50 and 31.4 seconds at p95. Eighty-seven PRs were fully checked; 13 carried explicit not-checked evidence.
+
+These results show the funnel working in the selected sample. They do not establish universal repository behavior or measured reviewer-hour savings. Routing appeared in 9 of 15 Phase 0 repositories, below the frozen 10-of-15 cross-repository threshold. See the [benchmark](docs/benchmark/), [limits](docs/benchmark/limits.html), [public result JSON](docs/data/funnel-100-latest.json), and [93-slide evidence deck](docs/slides/).
+
+![Frozen sample language and repository coverage](docs/images/funnel-100-language-repos.svg)
 
 ## Why teams use it
 
@@ -32,7 +46,7 @@ AI agents write code faster than anyone can review it. AIV sits at the point whe
 - **Tests with assertion evidence.** Added test functions must contain a recognized assertion, expectation, or verification call.
 - **Clean diffs.** Merge markers, elision lines (`... existing code ...`), and assistant chatter are caught on added lines.
 - **Known secret patterns.** Added lines are checked for known credential formats and keyword-bound high-entropy strings before they ship. A secret in an unrecognized format can still pass.
-- **It parses, where a parser is available.** Java, Python, YAML and JSON are parsed in process; JavaScript, TypeScript and Go use `node` and `gofmt` when installed. Other files, or a missing toolchain, are reported as not checked rather than passed. See [aiv-plugin-syntax](aiv-plugin-syntax/README.md).
+- **It parses, where a parser is available.** Java, YAML and JSON are parsed in process. TypeScript, TSX and JSX use the embedded SWC parser. JavaScript uses `node`, and Python and Go use batched local toolchain checks when available. Other files, or a missing required toolchain, are reported as not checked rather than passed. See [aiv-plugin-syntax](aiv-plugin-syntax/README.md).
 - **A tamper-evident trail.** Every verdict can append to a SHA-256 hash chain you can verify later. Keep the latest head outside the log (for example in a CI artifact) and check it with `aiv audit verify --expect-head`; without that anchor, a rewrite of the whole chain is not detectable.
 
 **Network use.** Three gates can leave the machine: `package-existence` queries PyPI, npm or Maven (on by default; an unreachable registry is reported as unverified, which blocks only with `strict: true`), `jev` calls the configured decision model (opt-in, advisory, never blocks), and `external` runs the commands you configure. Every other gate reads only the diff and the workspace. Publishing checks, labels or comments to GitHub is an output step after the gates, not part of the verdict.
@@ -149,8 +163,15 @@ You are done when a pull request runs AIV and prints a verdict.
 1. **Get the CLI** - the stable release is on Maven Central:
 
    ```bash
-   curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.5/aiv-cli-3.0.5.jar"
+   AIV_METADATA="https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml"
+   AIV_VERSION="$(curl -fsSL "$AIV_METADATA" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')"
+   test -n "$AIV_VERSION"
+   curl -fsSL -o aiv-cli.jar \
+     "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/${AIV_VERSION}/aiv-cli-${AIV_VERSION}.jar"
+   printf 'Resolved AIV %s\n' "$AIV_VERSION"
    ```
+
+   The command resolves the latest Maven Central release at install time. Record `AIV_VERSION` and the downloaded JAR checksum in CI so later runs remain reproducible.
 
    For changes on `main` that are not released yet, build the jar from source:
 
@@ -178,7 +199,7 @@ You are done when a pull request runs AIV and prints a verdict.
          - id: aiv-gate
    ```
 
-4. **Wire CI** - follow the [hardened deployment guide](docs/DEPLOYMENT.md). Use `vaquarkhan/aiv-integrity-gate@v3.0.5` with `aiv-version: 3.0.5`. To see findings before anything blocks, set `mode: shadow`; switch to `mode: gate` (the default) and require the check once the findings look right. See [GitHub quickstart](docs/GITHUB-QUICKSTART.md).
+4. **Wire CI** - follow the [hardened deployment guide](docs/DEPLOYMENT.md). Resolve the current Maven `<release>` during setup, pin the resolved CLI version and checksum in production, and use the immutable Action commit `a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75` (`v3.0.5`). To see findings before anything blocks, set `mode: shadow`; switch to `mode: gate` and require the check once the findings look right. See [GitHub quickstart](docs/GITHUB-QUICKSTART.md).
 
 5. **Open a pull request** - see a verdict. Start with [Quick start](docs/TUTORIAL.md), then run the [complete all-gates Hello World](docs/HELLO-WORLD.md).
 
@@ -293,17 +314,17 @@ mvn clean verify
 
 ### Container image
 
-The same JAR is published to GitHub Container Registry as `ghcr.io/vaquarkhan/aiv-cli`, with tags for each release (for example `3.0.5`) and `latest`. Use it when you have Docker but no JDK. It includes Git, so mount a normal clone with full history (a `git worktree` will not work, because its `.git` file points outside the mounted folder):
+The same JAR is published to GitHub Container Registry as `ghcr.io/vaquarkhan/aiv-cli`, with immutable release tags and `latest`. Use `latest` for an exploratory local run; resolve and pin the release tag and digest for production. The image includes Git, so mount a normal clone with full history (a `git worktree` will not work, because its `.git` file points outside the mounted folder):
 
 ```bash
-docker pull ghcr.io/vaquarkhan/aiv-cli:3.0.5
-docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:3.0.5 --diff origin/main --head HEAD
+docker pull ghcr.io/vaquarkhan/aiv-cli:latest
+docker run --rm -v "$PWD:/workspace" ghcr.io/vaquarkhan/aiv-cli:latest --diff origin/main --head HEAD
 ```
 
 On Windows PowerShell, use `-v "${PWD}:/workspace"`. Arguments after the image name go to `aiv-cli`, so the exit codes above apply. Verify the image was built from this repository before you run it:
 
 ```bash
-gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:3.0.5 --repo vaquarkhan/aiv-integrity-gate
+gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:latest --repo vaquarkhan/aiv-integrity-gate
 ```
 
 Details, including the attestation and how to republish an image for an existing release, are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
@@ -335,12 +356,12 @@ Start at the [documentation site](https://vaquarkhan.github.io/aiv-integrity-gat
 
 ## Roadmap
 
-This list is future work only. Shipped capabilities stay in the sections above: 23 gates, pinned policy, `aiv verify`, Copilot after a passing gate, review-effort labels, triage label apply, and the SHA-256 audit chain.
+This list is future work only. Shipped capabilities stay in the sections above: 23 gates, pinned policy, `aiv verify`, deterministic review dispositions, rule-scoped optional JEV, GitHub evidence surfaces, triage label apply, and the SHA-256 audit chain.
 
 ### Next
 
 - **MCP server.** Wrap the existing `aiv verify` JSON contract as a local MCP server so an agent can read `.aiv` design rules and re-run the same verdict before a pull request opens. The JSON contract already exists. The server binary does not.
-- **Embedded parsing.** Parse TypeScript, JSX, TSX, and the other languages that currently skip when a local toolchain is missing. A missing tool stays a reported skip until the embedded parser is measured.
+- **Wider embedded parsing.** SWC now parses TypeScript, JSX, and TSX without a local Node parser. Extend embedded coverage to additional languages only after a measured corpus shows low false-positive and false-negative rates.
 - **Package provenance.** Keep `package-existence` as the registry check. Add an advisory signal for a newly declared package that is very new, has no source link, or needs a person to approve the dependency. A young package is not treated as malware by age alone.
 - **Error-masking rules.** Advisory checks for an empty catch, a swallowed async rejection, a stub return, or a test that only asserts a mock. These start advisory and are measured on the repository before any rule can fail CI.
 

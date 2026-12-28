@@ -26,7 +26,7 @@ class FindingRankingTest {
                 sel("inv", true, "invariant.placeholder", "d.py"),
                 sel("inv", true, "invariant.placeholder", "e.py"));
         String text = GithubPrDeterministicFindingsPublisher.topIssues(selected);
-        assertTrue(text.startsWith("**Fix first**"), text);
+        assertTrue(text.startsWith("**Fix first:**"), text);
         assertTrue(text.indexOf("invariant.placeholder") < text.indexOf("duplication.clone"), text);
         assertTrue(text.contains("`b.py`"), text);
         assertFalse(text.contains("`e.py`"), text);

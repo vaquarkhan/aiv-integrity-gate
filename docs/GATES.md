@@ -6,7 +6,7 @@
 
 | Gate | Default | What a user checks | Lab |
 |------|---------|--------------------|-----|
-| `syntax` | on, blocks | Changed source parses. Missing toolchains are reported, not treated as success. | [syntax](HELLO-WORLD.md#7-gate-1-syntax) |
+| `syntax` | on, blocks | Changed source parses. Java, Python, YAML, and JSON parse in process. Embedded SWC covers TypeScript, JSX, and TSX. JavaScript uses Node. Missing required toolchains are reported, not treated as success. | [syntax](HELLO-WORLD.md#7-gate-1-syntax) |
 | `invariant` | on, blocks | Conflict markers, placeholders, pasted edit instructions, and provenance trailers in source. | [invariant](HELLO-WORLD.md#8-gate-2-invariant) |
 | `dependency` | on, blocks | Java and Python imports match the local manifest, standard library, or first-party package. | [dependency](HELLO-WORLD.md#9-gate-3-dependency) |
 | `package-existence` | on, blocks | A newly declared package is found, absent, or unverified at a registry. | [package-existence](HELLO-WORLD.md#10-gate-4-package-existence) |
@@ -21,7 +21,7 @@
 | `doc-integrity` | off | Local links, paths, and commands named by the docs rules. | [doc-integrity](HELLO-WORLD.md#19-gate-13-doc-integrity) |
 | `pr-metadata` | off | Pull request title, body, and disclosure fields the project requires. Bot authors are exempt by default. | [pr-metadata](HELLO-WORLD.md#20-gate-14-pr-metadata) |
 | `license-header` | off | Required header text on new source files. | [license-header](HELLO-WORLD.md#21-gate-15-license-header) |
-| `jev` | off | Optional model questions. The result is always advisory. | [jev](HELLO-WORLD.md#22-gate-16-jev) |
+| `jev` | off | Optional one-finding model packets. The result is always advisory. `hide_rules` defaults to empty; hiding authority can be granted only to calibrated rule families. Hard findings are never eligible. | [jev](HELLO-WORLD.md#22-gate-16-jev) |
 | `review-routing` | off | Deterministic review tier from paths, lines, and files. Never fails CI. | [review-routing](HELLO-WORLD.md#23-gate-17-review-routing) |
 | `change-policy` | off | Declarative PR-shape policies. The `oss-maintainer` pack stays advisory except mega-diff. | [change-policy](HELLO-WORLD.md#24-gate-18-change-policy) |
 | `deadcode` | off | Commented-out code blocks added by the change. | [deadcode](HELLO-WORLD.md#25-gate-19-deadcode) |

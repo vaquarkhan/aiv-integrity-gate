@@ -13,6 +13,7 @@ import io.github.vaquarkhan.aiv.adapter.github.GithubPrLabelPublisher;
 import io.github.vaquarkhan.aiv.adapter.github.GithubPrReviewCommentsPublisher;
 import io.github.vaquarkhan.aiv.adapter.github.GithubReviewTierLabelPublisher;
 import io.github.vaquarkhan.aiv.adapter.github.GithubSkipLabel;
+import io.github.vaquarkhan.aiv.adapter.github.GithubStepSummary;
 import io.github.vaquarkhan.aiv.adapter.github.StdoutReportPublisher;
 import io.github.vaquarkhan.aiv.cli.config.DocChecksConfigProvider;
 import io.github.vaquarkhan.aiv.cli.config.GitRefConfigProvider;
@@ -143,10 +144,20 @@ public final class Main {
         String reviewTierPrefix = null;
         Path fixBriefPath = null;
         String skipLabel = null;
+        Map<String, Object> runOptions = new HashMap<>();
+        boolean labelReviewDisposition = false;
 
         for (int i = 0; i < gateArgs.length; i++) {
             if ("--quiet".equals(gateArgs[i])) {
                 quiet = true;
+            } else if ("--label-review-disposition".equals(gateArgs[i])) {
+                labelReviewDisposition = true;
+            } else if ("--pr-facts".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
+                // Duplicate and open-PR-queue facts from a detector or triage snapshot; they route, never block.
+                runOptions.put("pr_facts", gateArgs[++i]);
+            } else if ("--max-seconds".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
+                // Wall-clock budget for the gates; 0 disables it. Validated when the run starts.
+                runOptions.put("max_seconds", gateArgs[++i]);
             } else if ("--skip-label".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
                 skipLabel = gateArgs[++i];
             } else if ("--audit-log".equals(gateArgs[i]) && hasValue(gateArgs, i)) {
@@ -295,6 +306,11 @@ public final class Main {
                 protectedGlobal.put("protect_policy_paths", true);
                 resolvedConfig = new AIVConfig(resolvedConfig.getGates(), protectedGlobal);
             }
+            if (!runOptions.isEmpty()) {
+                Map<String, Object> withOptions = new HashMap<>(resolvedConfig.getGlobalConfig());
+                withOptions.putAll(runOptions);
+                resolvedConfig = new AIVConfig(resolvedConfig.getGates(), withOptions);
+            }
             AIVConfig finalResolvedConfig = resolvedConfig;
             configProvider = ignored -> finalResolvedConfig;
             var recording = new RecordingReportPublisher(new StdoutReportPublisher(quiet));
@@ -366,8 +382,16 @@ public final class Main {
                         }
                         FixBriefWriter.write(last, fixBriefPath, cliVersion(), baseRef, headRef);
                     }
+                    // The job summary needs no token, so the ticket is readable even on a fork pull request,
+                    // where the publications below cannot write.
+                    if (!skipped) {
+                        GithubStepSummary.write(last, GITHUB_ENV);
+                    }
                     if (publishGithubChecks) {
                         GithubChecksPublisher.publish(last, cliVersion(), GITHUB_ENV);
+                    }
+                    if (!skipped && labelReviewDisposition) {
+                        GithubReviewTierLabelPublisher.publishDisposition(last, null, GITHUB_ENV);
                     }
                     // A skipped run has no review-routing result to label from.
                     if (!skipped && (labelReviewTier
@@ -401,8 +425,13 @@ public final class Main {
                                 publicationConfig.getDeterministicFindingsLabelRules(), GITHUB_ENV);
                     }
                 } catch (IOException e) {
-                    log.error("Could not write report: {}", e.getMessage());
-                    return 2;
+                    if (!GithubStepSummary.readOnlyToken(e)) {
+                        log.error("Could not write report: {}", e.getMessage());
+                        return 2;
+                    }
+                    // A read-only token (fork pull request) is not a tool failure: the verdict stands.
+                    log.warn("GitHub publication skipped, the token cannot write (fork pull request?); "
+                            + "the ticket is in the job summary: {}", e.getMessage());
                 } catch (IllegalStateException e) {
                     log.error("GitHub integration: {}", e.getMessage());
                     return 2;

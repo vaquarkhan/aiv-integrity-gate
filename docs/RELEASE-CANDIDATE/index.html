@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Hardened release candidate checklist | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="hardened-release-candidate-checklist">Hardened release candidate checklist</h1>
+<p>This is the local handoff for the first AIV release that supports the hardened composite Action. It does not publish artifacts, create tags, or update remote references. The commands, required access and failure recovery for each step are in <a href="RELEASING/">RELEASING.md</a>.</p>
+<h2 id="release-conditions">Release conditions</h2>
+<p>Before choosing a release version, confirm all of the following from the release commit:</p>
+<ul>
+<li><code>mvn -B -ntp clean verify</code> passes.</li>
+<li><code>java -jar aiv-cli/target/aiv-cli-&lt;version&gt;.jar verify --capabilities</code> returns <code>"status":"ok"</code> and includes <code>trusted-policy</code>.</li>
+<li>The same JAR contains <code>io/github/vaquarkhan/aiv/cli/Main.class</code> and bundled runtime dependencies.</li>
+<li><code>action.yml</code> downloads the correct Maven Central coordinate:</li>
+</ul>
+<p><code>text
+  io/github/vaquarkhan/aiv-cli/&lt;version&gt;/aiv-cli-&lt;version&gt;.jar</code></p>
+<ul>
+<li>The release notes identify the immutable Action commit SHA.</li>
+<li>The GitHub release tag and root <code>pom.xml</code> use the identical version.</li>
+<li>All source and packaged presets contain the same explicit 23-gate policy.</li>
+<li>The JEV adapter and Terraform validation suites pass.</li>
+</ul>
+<h2 id="required-remote-operations">Required remote operations</h2>
+<p>These operations are intentionally manual and require explicit authorization:</p>
+<ol>
+<li>Commit the reviewed release candidate.</li>
+<li>Create and push immutable version tag <code>v&lt;version&gt;</code>.</li>
+<li>Verify the GitHub release workflow builds the tag and attaches the shaded CLI JAR and its <code>.sha256</code>, that <code>gh attestation verify</code> passes for the JAR and for <code>oci://ghcr.io/vaquarkhan/aiv-cli:&lt;version&gt;</code>, and that the GHCR package is public (the first push creates it private).</li>
+<li>Run the Maven Central publish workflow against the same tag using approved publishing credentials.</li>
+<li>Verify the Central JAR download, checksum, CLI version, and capability handshake.</li>
+<li>No floating major Action tag (such as <code>v3</code>) is published. If one is introduced later, move it only after the immutable release works.</li>
+<li>Update the pinned CLI version and full Action commit SHA in <a href="GITHUB-QUICKSTART/">GITHUB-QUICKSTART.md</a> to the verified release values.</li>
+<li>Publish the release to GitHub Marketplace as described in <a href="MARKETPLACE/">MARKETPLACE.md</a>.</li>
+</ol>
+<p>Do not change a published tag or overwrite a release asset. Publish a follow-up version for fixes.</p>
+<h2 id="post-release-smoke-test">Post-release smoke test</h2>
+<p>In a clean sample repository, without Maven or copied AIV source:</p>
+<ol>
+<li>Add the 23-gate starter <code>.aiv/config.yaml</code> from <a href="GITHUB-QUICKSTART/">GITHUB-QUICKSTART.md</a>.</li>
+<li>Add the workflow using the released JAR version and immutable Action SHA.</li>
+<li>Open a pull request with an objective invariant violation.</li>
+<li>Confirm the required check fails, JSON and SARIF exist, and SARIF appears in code scanning.</li>
+<li>Fix the violation and confirm the check passes.</li>
+<li>If labels are enabled, confirm <code>aiv:findings</code> is added and removed idempotently.</li>
+</ol>
+<p>This is the success criterion for the first installation milestone: a new repository enables AIV without building Maven or copying AIV source.</p></main><footer class="site"><p>Rendered from <code>RELEASE-CANDIDATE.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

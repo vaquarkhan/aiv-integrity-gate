@@ -70,6 +70,30 @@ public final class PythonSyntaxValidator implements SourceValidator {
         return ValidationResult.fail(parseLine(result.stderr()), lastMeaningfulLine(result.stderr()));
     }
 
+    /** Same rules as {@link #SCRIPT}, for every file in the folder given as argv[1]; one line per SyntaxError. */
+    private static final String BATCH_SCRIPT =
+            "import ast,os,sys\n"
+            + "d=sys.argv[1]\n"
+            + "for n in sorted(os.listdir(d)):\n"
+            + "    try:\n"
+            + "        src=open(os.path.join(d,n),'rb').read().decode('utf-8')\n"
+            + "    except Exception:\n"
+            + "        continue\n"
+            + "    try:\n"
+            + "        ast.parse(src)\n"
+            + "    except SyntaxError as e:\n"
+            + "        sys.stderr.write('AIVERR %s %s %s\\n' % (n, getattr(e,'lineno',None), str(getattr(e,'msg','')).replace('\\n',' ')))\n"
+            + "    except Exception:\n"
+            + "        pass\n";
+    private static final Pattern BATCH_ERROR = Pattern.compile("^AIVERR (f\\d{5}\\.py) (\\S+) (.*)$");
+
+    @Override
+    public List<ValidationResult> validateAll(List<String> sources) {
+        return BatchFiles.validateAll(sources, ".py",
+                folder -> executor.run(List.of(pythonCommand, "-c", BATCH_SCRIPT, folder.toString()), ""),
+                BATCH_ERROR, code -> code == 0, "python", this::validate);
+    }
+
     static Integer parseLine(String stderr) {
         if (stderr == null) {
             return null;

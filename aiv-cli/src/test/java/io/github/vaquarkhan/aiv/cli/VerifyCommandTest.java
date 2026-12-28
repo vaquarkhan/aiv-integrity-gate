@@ -78,6 +78,8 @@ class VerifyCommandTest {
         assertTrue("pass".equals(verdict) || "block".equals(verdict), "verdict must be pass or block, was " + verdict);
         assertNotNull(r.get("gates"));
         assertNotNull(r.get("notices"));
+        assertNotNull(r.get("review"));
+        assertEquals("normal-change", JsonLite.str(JsonLite.get(r.get("review"), "shape")));
         String digest = JsonLite.str(r.get("evidence_digest"));
         assertNotNull(digest);
         assertTrue(digest.startsWith("sha256:"), "evidence digest must be a sha256 of the request");

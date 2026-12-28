@@ -9,6 +9,7 @@ import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
 import io.github.vaquarkhan.aiv.model.NotChecked;
+import io.github.vaquarkhan.aiv.model.ReviewDisposition;
 import io.github.vaquarkhan.aiv.util.JsonLite;
 
 import java.io.IOException;
@@ -42,6 +43,7 @@ public final class GithubPrDeterministicFindingsPublisher {
     /** Override base URL for tests, GitHub Enterprise, or an API proxy. */
     public static final String API_BASE_PROPERTY = "aiv.github.findings.api.base";
     private static final int MAX_FINDINGS = 40;
+    static final int MAX_VISIBLE_PER_ADVISORY_RULE = 5;
     static final int MAX_NOT_CHECKED = 20;
     static final int COMMENTS_PER_PAGE = 100;
     static final int MAX_COMMENT_PAGES = 30;
@@ -69,17 +71,25 @@ public final class GithubPrDeterministicFindingsPublisher {
         if (result == null) {
             return selected;
         }
+        ReviewDisposition review = ReviewDisposition.fromNotices(result.getNotices()).orElse(null);
+        Map<String, Integer> advisoryPerRule = new java.util.HashMap<>();
         for (GateResult gate : result.getGateResults()) {
             if (gate.isPassed() || !matches(gates, gate.getGateId())) {
                 continue;
             }
             for (Finding finding : gate.getFindings()) {
-                if (matches(rules, finding.getRuleId())) {
+                if (matches(rules, finding.getRuleId())
+                        && (review == null || review.showFinding(gate.blocksCi(), finding))) {
+                    if (!gate.blocksCi() && advisoryPerRule.merge(finding.getRuleId(), 1, Integer::sum)
+                            > MAX_VISIBLE_PER_ADVISORY_RULE) {
+                        continue;
+                    }
                     selected.add(new SelectedFinding(gate.getGateId(), gate.blocksCi(), finding));
                 }
             }
         }
-        selected.sort(Comparator.comparing(SelectedFinding::gateId)
+        selected.sort(Comparator.comparingInt((SelectedFinding s) -> s.blocksCi() ? 0 : 1)
+                .thenComparing(SelectedFinding::gateId)
                 .thenComparing(s -> s.finding().getFilePath())
                 .thenComparingInt(s -> s.finding().getStartLine())
                 .thenComparing(s -> s.finding().getRuleId()));
@@ -105,17 +115,19 @@ public final class GithubPrDeterministicFindingsPublisher {
         String owner = repo.substring(0, slash);
         String name = repo.substring(slash + 1);
         List<SelectedFinding> selected = select(result, gateFilter, ruleFilter);
+        List<NotChecked.Item> notChecked = NotChecked.of(result);
+        boolean hasReviewTicket = ReviewDisposition.fromNotices(result.getNotices()).isPresent();
         String base = apiBase(env);
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
         List<Long> existing = findMarkerCommentIds(client, base, owner, name, prNumber, token);
 
-        if (selected.isEmpty()) {
+        if (selected.isEmpty() && notChecked.isEmpty() && !hasReviewTicket) {
             for (long id : existing) {
                 deleteComment(client, base, owner, name, id, token);
             }
             return;
         }
-        String body = render(selected, result.getNotices(), NotChecked.of(result));
+        String body = render(selected, result.getNotices(), notChecked);
         if (existing.isEmpty()) {
             createComment(client, base, owner, name, prNumber, body, token);
             return;
@@ -137,7 +149,8 @@ public final class GithubPrDeterministicFindingsPublisher {
 
     /** Rendering with the audit anchor and the parts of the change the run did not check. */
     public static String render(List<SelectedFinding> selected, List<String> notices, List<NotChecked.Item> notChecked) {
-        String body = renderBody(selected, notChecked);
+        ReviewDisposition review = ReviewDisposition.fromNotices(notices).orElse(null);
+        String body = renderBody(selected, notChecked, review);
         for (String n : notices) {
             if (n.startsWith("[AUDIT]")) {
                 return body + "\n_Audit anchor:_ `" + n.substring("[AUDIT]".length()).trim() + "`\n";
@@ -146,57 +159,30 @@ public final class GithubPrDeterministicFindingsPublisher {
         return body;
     }
 
-    /**
-     * Up to five rules, hard rules first, then by finding count. Each rule lists up to three files.
-     * Omitted when the comment has only one finding.
-     */
-    static String topIssues(List<SelectedFinding> selected) {
-        if (selected == null || selected.size() < 2) {
-            return "";
-        }
-        Map<String, List<SelectedFinding>> byRule = new LinkedHashMap<>();
-        for (SelectedFinding s : selected) {
-            byRule.computeIfAbsent(s.finding().getRuleId(), k -> new ArrayList<>()).add(s);
-        }
-        List<String> rules = new ArrayList<>(byRule.keySet());
-        rules.sort(Comparator
-                .comparing((String rule) -> byRule.get(rule).stream().noneMatch(SelectedFinding::blocksCi))
-                .thenComparing((String rule) -> -byRule.get(rule).size())
-                .thenComparing(rule -> rule));
-        StringBuilder out = new StringBuilder("**Fix first**\n\n");
-        int shown = 0;
-        for (String rule : rules) {
-            if (shown++ == 5) {
-                break;
-            }
-            List<SelectedFinding> group = byRule.get(rule);
-            out.append("- `").append(rule).append("` (").append(group.size()).append("): ");
-            List<String> files = new ArrayList<>();
-            for (SelectedFinding s : group) {
-                String file = s.finding().getFilePath();
-                if (file != null && !files.contains(file) && files.size() < 3) {
-                    files.add(file);
-                }
-            }
-            out.append(String.join(", ", files.stream().map(f -> "`" + f + "`").toList())).append('\n');
-        }
-        return out.toString();
-    }
-
     /** Stable Markdown rendering, deliberately free of AI-authorship claims and model output. */
     public static String render(List<SelectedFinding> selected) {
-        return renderBody(selected, List.of());
+        return renderBody(selected, List.of(), null);
     }
 
     /**
      * A short summary a reviewer can read without scrolling (verdict, what was not checked, next step), then
      * every finding inside a collapsed {@code <details>} block.
      */
-    static String renderBody(List<SelectedFinding> selected, List<NotChecked.Item> notChecked) {
+    static String renderBody(List<SelectedFinding> selected, List<NotChecked.Item> notChecked,
+                             ReviewDisposition review) {
         List<SelectedFinding> hard = selected.stream().filter(SelectedFinding::blocksCi).toList();
         List<SelectedFinding> advisory = selected.stream().filter(s -> !s.blocksCi()).toList();
         StringBuilder out = new StringBuilder(MARKER).append("\n")
-                .append("## AIV deterministic findings\n\n");
+                .append(review == null ? "## AIV deterministic findings\n\n" : "## AIV review ticket\n\n");
+        if (review != null) {
+            out.append("**Disposition:** `").append(review.disposition()).append("`  ")
+                    .append("**Shape:** `").append(review.shape()).append("`\n\n");
+            if (!review.reasons().isEmpty()) {
+                out.append("**Why:** ").append(review.reasons().stream().map(
+                        GithubPrDeterministicFindingsPublisher::escapeCell)
+                        .collect(java.util.stream.Collectors.joining("; "))).append(".\n\n");
+            }
+        }
         if (hard.isEmpty()) {
             out.append("**Not blocked.**");
         } else {
@@ -212,16 +198,24 @@ public final class GithubPrDeterministicFindingsPublisher {
         if (!fixFirst.isEmpty()) {
             out.append(fixFirst).append('\n');
         }
+        if (review != null && review.hiddenFindingCount() > 0) {
+            out.append("**Hidden advisory detail:** ").append(review.hiddenFindingCount())
+                    .append(" findings remain in JSON/SARIF but are omitted from this ticket for the detected shape.\n\n");
+        }
         if (!notChecked.isEmpty()) {
             out.append("**Not checked:** ").append(NotChecked.summary(notChecked))
                     .append(". Review these parts by hand; a pass does not cover them.\n\n");
         }
         out.append("**Next step:** ")
-                .append(hard.isEmpty() ? "review the advisory findings" : "fix the hard findings and push again")
-                .append(", or apply an approved repository-specific exception with a reason. ")
+                .append(review != null && !review.nextStep().isBlank() ? review.nextStep()
+                        : hard.isEmpty() ? "review the advisory findings" : "fix the hard findings and push again")
+                .append(" ")
                 .append("Run `aiv explain <gate-or-rule-id>` for local help.\n\n")
-                .append("_Evidence only: this comment does **not** determine whether AI authored the change._\n\n")
-                .append("<details>\n<summary>All ").append(count(selected.size(), "finding")).append("</summary>\n\n")
+                .append("_Evidence only: this comment does **not** determine whether AI authored the change._\n\n");
+        if (selected.isEmpty() && notChecked.isEmpty()) {
+            return out.toString();
+        }
+        out.append("<details>\n<summary>All ").append(count(selected.size(), "finding")).append("</summary>\n\n")
                 .append("| Severity | Rule | Location | Evidence |\n")
                 .append("|---|---|---|---|\n");
         int count = 0;
@@ -252,6 +246,48 @@ public final class GithubPrDeterministicFindingsPublisher {
         }
         out.append("\n</details>\n");
         return out.toString();
+    }
+
+    /** Rules shown in the top-issues summary; the rest stay in the collapsed table. */
+    static final int MAX_TOP_ISSUES = 5;
+
+    /**
+     * One row per rule, ranked: hard rules first, then the rules with the most findings, then rule id.
+     * A reviewer sees what to fix first without opening a table of 40 rows where one noisy rule repeats.
+     * Empty when there is a single finding (the verdict line already says it).
+     */
+    static String topIssues(List<SelectedFinding> selected) {
+        if (selected == null) {
+            return "";
+        }
+        Map<String, List<SelectedFinding>> byRule = new java.util.LinkedHashMap<>();
+        for (SelectedFinding s : selected) {
+            byRule.computeIfAbsent(s.finding().getRuleId(), k -> new ArrayList<>()).add(s);
+        }
+        if (selected.size() < 2) {
+            return "";
+        }
+        List<Map.Entry<String, List<SelectedFinding>>> ranked = new ArrayList<>(byRule.entrySet());
+        ranked.sort(Comparator.<Map.Entry<String, List<SelectedFinding>>>comparingInt(
+                        e -> e.getValue().stream().anyMatch(SelectedFinding::blocksCi) ? 0 : 1)
+                .thenComparing(e -> -e.getValue().size())
+                .thenComparing(Map.Entry::getKey));
+        StringBuilder out = new StringBuilder("**Fix first:**\n\n");
+        int shown = Math.min(MAX_TOP_ISSUES, ranked.size());
+        for (int i = 0; i < shown; i++) {
+            List<SelectedFinding> group = ranked.get(i).getValue();
+            boolean hard = group.stream().anyMatch(SelectedFinding::blocksCi);
+            List<String> files = group.stream().map(s -> s.finding().getFilePath()).distinct().toList();
+            out.append(i + 1).append(". ").append(hard ? "hard" : "advisory").append(' ')
+                    .append(code(ranked.get(i).getKey())).append(": ").append(count(group.size(), "finding"))
+                    .append(" in ").append(files.stream().limit(3).map(GithubPrDeterministicFindingsPublisher::code)
+                            .collect(java.util.stream.Collectors.joining(", ")))
+                    .append(files.size() > 3 ? " and " + (files.size() - 3) + " more files" : "").append('\n');
+        }
+        if (ranked.size() > shown) {
+            out.append("\n").append(ranked.size() - shown).append(" more rules in the table below.\n");
+        }
+        return out.append('\n').toString();
     }
 
     private static String count(int n, String noun) {

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>From review overload to one actionable AIV decision</title>
+  <desc>Pull requests with green-CI blind spots and excess advisory noise pass through deterministic AIV gates, review routing, and optional rule-scoped JEV before a human receives one disposition and concise evidence.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#102a43" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <style>.title{font-size:30px;font-weight:750;fill:#102a43}.sub{font-size:16px;fill:#526277}.group{fill:none;stroke:#9fb3c8;stroke-width:1.5;stroke-dasharray:6 4}.node{fill:#fff;stroke:#167d70;stroke-width:2}.problem{fill:#fff;stroke:#d9480f;stroke-width:2}.name{font-size:18px;font-weight:700;fill:#102a43;text-anchor:middle}.detail{font-size:13px;fill:#526277;text-anchor:middle}.edge{fill:none;stroke:#102a43;stroke-width:1.5;marker-end:url(#arrow)}.tag{font-size:13px;font-weight:700;fill:#167d70;text-anchor:middle}.foot{font-size:14px;fill:#526277}</style>
+  </defs>
+  <rect width="1280" height="720" fill="#fff"/>
+  <text class="title" x="64" y="64">Stop broken pull requests before they consume reviewer time</text>
+  <text class="sub" x="64" y="96">AIV filters objective defects, routes the remaining work, and keeps merge authority human.</text>
+  <rect class="group" x="48" y="140" width="336" height="440"/><text class="sub" x="72" y="172">The real problem</text>
+  <rect class="group" x="472" y="140" width="336" height="440"/><text class="sub" x="496" y="172">AIV decision funnel</text>
+  <rect class="group" x="896" y="140" width="336" height="440"/><text class="sub" x="920" y="172">Reviewer outcome</text>
+  <path class="edge" d="M384 360 H464"/><path class="edge" d="M808 360 H888"/>
+  <rect class="problem" x="80" y="208" width="272" height="92" rx="12"/><text class="name" x="216" y="244">Green CI can still miss</text><text class="detail" x="216" y="270">no assertions · partial paste</text><text class="detail" x="216" y="288">undeclared imports · secrets</text>
+  <rect class="problem" x="80" y="324" width="272" height="92" rx="12"/><text class="name" x="216" y="360">Every PR looks equal</text><text class="detail" x="216" y="386">review depth is unclear</text><text class="detail" x="216" y="404">queue context is missing</text>
+  <rect class="problem" x="80" y="440" width="272" height="92" rx="12"/><text class="name" x="216" y="476">Review everything with AI</text><text class="detail" x="216" y="502">adds cost, noise, and a larger</text><text class="detail" x="216" y="520">prompt-injection surface</text>
+  <rect class="node" x="504" y="208" width="272" height="92" rx="12"/><text class="name" x="640" y="244">23 configurable gates</text><text class="detail" x="640" y="270">objective hard evidence</text><text class="detail" x="640" y="288">explicit not-checked coverage</text>
+  <rect class="node" x="504" y="324" width="272" height="92" rx="12"/><text class="name" x="640" y="360">One disposition</text><text class="detail" x="640" y="386">normal · deep · waiting</text><text class="detail" x="640" y="404">return · triage policy</text>
+  <rect class="node" x="504" y="440" width="272" height="92" rx="12"/><text class="name" x="640" y="476">Optional bounded JEV</text><text class="detail" x="640" y="502">visible advisory packets only</text><text class="detail" x="640" y="520">hard findings cannot be cleared</text>
+  <rect class="node" x="928" y="208" width="272" height="92" rx="12"/><text class="name" x="1064" y="244">One required Check</text><text class="detail" x="1064" y="270">objective findings enforce</text><text class="detail" x="1064" y="288">incomplete pass stays neutral</text>
+  <rect class="node" x="928" y="324" width="272" height="92" rx="12"/><text class="name" x="1064" y="360">One review ticket</text><text class="detail" x="1064" y="386">reason · evidence · next action</text><text class="detail" x="1064" y="404">JSON and SARIF preserve detail</text>
+  <rect class="node" x="928" y="440" width="272" height="92" rx="12"/><text class="name" x="1064" y="476">Human merge authority</text><text class="detail" x="1064" y="502">maintainer chooses review depth</text><text class="detail" x="1064" y="520">and final merge value</text>
+  <text class="tag" x="192" y="636">#StopBrokenPRs</text><text class="tag" x="448" y="636">#DeterministicFirst</text><text class="tag" x="704" y="636">#RouteReview</text><text class="tag" x="960" y="636">#HumanMergeAlways</text>
+  <text class="foot" x="64" y="684">AIV judges the change, not who or what wrote it.</text>
+</svg>

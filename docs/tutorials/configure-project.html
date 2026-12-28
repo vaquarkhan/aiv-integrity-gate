@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Configure AIV for a project | Tutorial</title><meta name="description" content="Create protected AIV policy, choose gates, set review routing, and adopt JEV safely."><link rel="stylesheet" href="../assets/site.css?v=11"><style>.code{background:#071525;color:#d7f9ec;border-radius:12px;padding:16px;overflow:auto}.code pre{margin:0}.warn{border-left:7px solid var(--orange);background:#fff7ed;padding:14px 18px;border-radius:10px}</style></head><body><script src="../assets/site-nav.js?v=6" data-depth="1" data-page="tutorials"></script><main class="aiv-shell"><p class="aiv-eyebrow">Tutorial 4 · protected project policy</p><h1>Configure AIV for a real repository</h1><p class="aiv-lede">Start with objective evidence, keep routing advisory, and grant model authority only after labelled calibration.</p><figure class="aiv-figure"><img src="../images/aiv-gate-catalog.svg" alt="All 23 AIV gates grouped by evidence job"><figcaption>The 23 gates share one result contract but do not share the same authority.</figcaption></figure>
+<section class="aiv-panel"><h2>1. Generate starter files</h2><h3>Linux, macOS, Git Bash, or WSL</h3><div class="code"><pre><code>mkdir -p .aiv
+java -jar aiv-cli.jar init --workspace .
+git add .aiv
+git diff --cached -- .aiv</code></pre></div><h3>Windows PowerShell</h3><div class="code"><pre><code>New-Item -ItemType Directory -Force .aiv | Out-Null
+java -jar aiv-cli.jar init --workspace .
+git add .aiv
+git diff --cached -- .aiv</code></pre></div><p>Review generated policy before committing it. The protected base branch must own the policy that judges a pull request.</p></section>
+<section class="aiv-panel"><h2>2. Begin with safe authority</h2><div class="code"><pre><code>schema_version: 1
+max_seconds: 600
+
+coverage_policy:
+  require_fully_checked: false
+
+review_router:
+  deep_review_files: 50
+  deep_review_lines: 150
+  size_routing: true
+
+gates:
+  - id: syntax
+    enabled: true
+    severity: fail
+  - id: invariant
+    enabled: true
+    severity: fail
+  - id: dependency
+    enabled: true
+    severity: fail
+  - id: package-existence
+    enabled: true
+    severity: fail
+  - id: test-adequacy
+    enabled: true
+    severity: warn
+  - id: review-routing
+    enabled: true
+    severity: warn
+  - id: jev
+    enabled: false
+    severity: warn
+    config:
+      adjudicate: false
+      hide_rules: []
+      max_parallel: 4
+      total_timeout_seconds: 60</code></pre></div><div class="warn"><strong>Do not copy thresholds blindly.</strong> Start in shadow mode, label findings, and tune by repository language, size, generated files, and maintainer workflow.</div></section>
+<section class="aiv-panel"><h2>3. Understand all 23 gates</h2><table><thead><tr><th>Evidence job</th><th>Gates</th><th>Recommended starting authority</th></tr></thead><tbody><tr><td>Change integrity</td><td><code>syntax</code>, <code>invariant</code>, <code>dependency</code>, <code>package-existence</code></td><td>Hard only for objective, reproducible findings.</td></tr><tr><td>Behavioral evidence</td><td><code>test-adequacy</code>, <code>security</code>, <code>design</code>, <code>rules</code></td><td>Mixed. Calibrate repository-specific rules.</td></tr><tr><td>Review focus</td><td><code>density</code>, <code>cohesion</code>, <code>duplication</code>, <code>deadcode</code>, <code>build-smell</code>, <code>tangled-change</code></td><td>Advisory.</td></tr><tr><td>Triage and policy</td><td><code>review-effort</code>, <code>change-category</code>, <code>review-routing</code>, <code>change-policy</code>, <code>pr-metadata</code>, <code>doc-integrity</code>, <code>license-header</code>, <code>external</code>, <code>jev</code></td><td>Advisory or explicitly configured.</td></tr></tbody></table><p>Full per-rule details: <a href="../gates/reference.html">gate reference</a>.</p></section>
+<section class="aiv-panel"><h2>4. Calibrate optional JEV</h2><p>Keep both <code>enabled: false</code> and <code>adjudicate: false</code> until the adapter is intentionally configured. The adjudicator uses <code>adjudicate</code> as its activation switch, so setting it to true enables outbound calls even when the gate entry says disabled.</p><p>When adjudication is enabled, AIV may send up to 20 visible advisory findings to JEV as bounded one-finding packets. <code>hide_rules</code> does not select outbound findings. It only grants ticket-hiding authority to listed, calibrated rule families.</p><ol class="aiv-steps"><li>Keep <code>hide_rules: []</code>.</li><li>Label every visible packet independently as real, noise, or unsure.</li><li>Test one rule family, not all advisories together.</li><li>Grant hiding authority only where zero labelled real findings are hidden.</li><li>Clear the allowlist immediately if a real finding is hidden.</li></ol><p>Model timeout, malformed output, low confidence, or adapter failure must leave the finding visible as <code>UNSURE</code>.</p></section></main><footer class="site"><p>Project configuration tutorial · objective authority first.</p></footer></body></html>

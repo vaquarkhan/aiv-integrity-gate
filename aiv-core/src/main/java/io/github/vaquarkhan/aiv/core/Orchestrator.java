@@ -12,6 +12,7 @@ import io.github.vaquarkhan.aiv.model.ChangedFile;
 import io.github.vaquarkhan.aiv.model.Diff;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.ReviewDisposition;
 import io.github.vaquarkhan.aiv.port.ConfigProvider;
 import io.github.vaquarkhan.aiv.port.DiffProvider;
 import io.github.vaquarkhan.aiv.port.QualityGate;
@@ -48,6 +49,10 @@ public final class Orchestrator {
     private final ConfigProvider configProvider;
     private final ReportPublisher reportPublisher;
     private final Path policyWorkspace;
+    /** Environment and clock are fields so tests can supply them. */
+    java.util.function.Function<String, String> env = System::getenv;
+    java.util.function.LongSupplier clock = System::nanoTime;
+    java.util.function.Supplier<java.time.Instant> now = java.time.Instant::now;
 
     public Orchestrator(DiffProvider diffProvider, ConfigProvider configProvider, ReportPublisher reportPublisher) {
         this(diffProvider, configProvider, reportPublisher, null);
@@ -104,7 +109,11 @@ public final class Orchestrator {
                 policyWorkspace == null ? workspace : policyWorkspace, filteredDiff, config,
                 Map.of(AIVContext.EXCLUDED_CHANGED_FILES, excluded));
 
-        List<QualityGate> gates = loadGates();
+        List<QualityGate> gates = new ArrayList<>(loadGates());
+        // Stable: cheap gates that can block run first, the slowest advisory gates last, everything else in
+        // discovery order. When the time budget ends, what is left unchecked is advisory detail.
+        gates.sort(java.util.Comparator.comparingInt(g -> RunBudget.order(g.getId())));
+        RunBudget budget = RunBudget.start(config, env, clock);
         List<GateResult> results = new ArrayList<>();
         List<String> suppressions = new ArrayList<>();
         boolean overallPassed = true;
@@ -125,7 +134,7 @@ public final class Orchestrator {
             if (!isGateEnabled(gate.getId(), config, filtered)) {
                 continue;
             }
-            GateResult raw = evaluateGate(gate, context, gateTimeoutSeconds(config));
+            GateResult raw = budget.run(gate, context, gateTimeoutSeconds(config));
             List<GateResult> actionResults = applyRuleActions(raw, gate.getId(), config);
             boolean stop = false;
             for (GateResult actionResult : actionResults) {
@@ -158,6 +167,10 @@ public final class Orchestrator {
                     + ". Verdict must be computed with the base-ref config (CLI default); review the change deliberately.");
         }
         notices.addAll(suppressions);
+        budget.close();
+        if (budget.notice() != null) {
+            notices.add(budget.notice());
+        }
         if (diff.isSkipDirectivePresent()) {
             notices.add("[SKIP-IGNORED] /aiv skip directive found on the pinned head commit; "
                     + "unauthenticated full-run bypass is disabled.");
@@ -171,6 +184,23 @@ public final class Orchestrator {
             notices.addAll(outcome.notices());
             overallPassed = overallPassed && outcome.gate().isPassed();
         }
+        String factsFile = config.getGlobalString("pr_facts").filter(s -> !s.isBlank())
+                .orElse(env.apply("AIV_PR_FACTS"));
+        PrFacts facts = PrFacts.load(workspace, factsFile);
+        String expectedHead = firstNonBlank(env.apply("AIV_GITHUB_HEAD_SHA"), env.apply("GITHUB_SHA"),
+                filteredDiff.getHeadRef().matches("[0-9a-fA-F]{40,64}") ? filteredDiff.getHeadRef() : null);
+        Integer expectedPr = positiveInteger(env.apply("AIV_GITHUB_PR_NUMBER"));
+        long factsMaxAge = positiveLong(config.getGlobalConfig().get("pr_facts_max_age_minutes"), 1440,
+                "pr_facts_max_age_minutes");
+        facts = facts.validateBinding(env.apply("GITHUB_REPOSITORY"), expectedPr, expectedHead, now.get(), factsMaxAge);
+        if (facts.warning() != null) {
+            notices.add(facts.warning());
+        }
+        List<io.github.vaquarkhan.aiv.port.FindingAdjudicator> adjudicators = ServiceLoader
+                .load(io.github.vaquarkhan.aiv.port.FindingAdjudicator.class).stream()
+                .map(ServiceLoader.Provider::get).collect(Collectors.toList());
+        ReviewDisposition review = ReviewShapeAnalyzer.analyze(context, results, env, facts, adjudicators, notices);
+        notices.add(review.toNotice());
         AIVResult aivResult = new AIVResult(overallPassed, results, notices);
         reportPublisher.publish(aivResult);
         if (doctor) {
@@ -178,6 +208,32 @@ public final class Orchestrator {
             return 0;
         }
         return overallPassed ? 0 : 1;
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isBlank()) return value.trim();
+        }
+        return null;
+    }
+
+    static Integer positiveInteger(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            int parsed = Integer.parseInt(value.trim());
+            return parsed > 0 ? parsed : null;
+        } catch (NumberFormatException invalid) {
+            return null;
+        }
+    }
+
+    static long positiveLong(Object raw, long fallback, String name) {
+        if (raw != null && !(raw instanceof Number)) {
+            throw new IllegalArgumentException(name + " must be a number");
+        }
+        long value = raw instanceof Number number ? number.longValue() : fallback;
+        if (value < 1) throw new IllegalArgumentException(name + " must be at least 1");
+        return value;
     }
 
     /**

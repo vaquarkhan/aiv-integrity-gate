@@ -629,9 +629,10 @@ class MainTest {
                     "GITHUB_TOKEN", "t", "GITHUB_REPOSITORY", "o/r", "AIV_GITHUB_PR_NUMBER", "5",
                     "AIV_GITHUB_API_BASE", base, "AIV_GITHUB_FINDINGS_API_BASE", base);
             Main.GITHUB_ENV = env::get;
-            // the advisory missing-tests finding on Ok.java is selected (no gate/rule filter configured)
+            // missing-tests stays in JSON but is hidden from the normal-review ticket; the findings label clears,
+            // while the shape-first review ticket is still posted.
             assertEquals(0, Main.run(new String[]{"--workspace", empty.toString(), "--diff-json", json.toString(), "--quiet"}));
-            assertTrue(calls.stream().anyMatch(c -> c.equals("POST /repos/o/r/issues/5/labels")), calls.toString());
+            assertTrue(calls.stream().anyMatch(c -> c.equals("DELETE /repos/o/r/issues/5/labels/aiv:findings")), calls.toString());
             assertTrue(calls.stream().anyMatch(c -> c.equals("POST /repos/o/r/issues/5/comments")), calls.toString());
         } finally {
             Main.GITHUB_ENV = prev;

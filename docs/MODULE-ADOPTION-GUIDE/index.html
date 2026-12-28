@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>AIV module and gate adoption guide | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="aiv-module-and-gate-adoption-guide">AIV module and gate adoption guide</h1>
+<p>AIV contains 31 child modules and 23 gate ids, but a user does not install 31 separate products. The shaded <code>aiv-cli</code> jar bundles the runtime graph. You choose which <strong>gates execute</strong> through <code>.aiv/config.yaml</code>, which <strong>publishers activate</strong> through flags/environment, and whether standalone evidence/governance commands are used.</p>
+<p><img alt="AIV module dependency map" src="images/aiv-module-map.svg" /></p>
+<p><strong>Figure 1: Build modules are not the same as enabled gates.</strong> The CLI bundles the kernel, adapters, gate implementations, reports, proposals, and transitive audit support. <code>aiv-governance</code> is the only child code module intentionally outside the CLI dependency graph.</p>
+<h2 id="1-three-meanings-of-mandatory">1. Three meanings of mandatory</h2>
+<table>
+<thead>
+<tr>
+<th>Meaning</th>
+<th>What is mandatory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build the whole repository</td>
+<td>parent plus all 31 child modules (<code>mvn clean verify</code>)</td>
+</tr>
+<tr>
+<td>Run the shaded CLI</td>
+<td><code>aiv-cli</code>, <code>aiv-core</code>, <code>aiv-api</code>, Git/stdout adapters, plus bundled plugin/evidence dependencies</td>
+</tr>
+<tr>
+<td>Configure a useful repository gate</td>
+<td>no universal set; choose an explicit profile based on the problem</td>
+</tr>
+</tbody>
+</table>
+<p>Do not confuse "bundled" with "enabled." A plugin jar can be inside the CLI and remain disabled. Conversely, <code>package-existence</code> can be enabled but still need registry access to produce confirmed results.</p>
+<h2 id="2-recommended-starting-rule">2. Recommended starting rule</h2>
+<p>For production, list all 23 gate ids explicitly. A partial gate list can inherit framework fallback behavior for omitted default-on gates. The shipped presets are now explicit to prevent that surprise.</p>
+<p>Start with:</p>
+<ol>
+<li><code>syntax</code> and <code>invariant</code> for the smallest objective local filter.</li>
+<li>Add language/project evidence (<code>dependency</code>, <code>design</code>, <code>test-adequacy</code>).</li>
+<li>Add <code>security</code> and <code>package-existence</code> when their prerequisites and policy are ready.</li>
+<li>Keep density, cohesion, and duplication advisory.</li>
+<li>Add docs/PR/header policy only where the organization values it.</li>
+<li>Use <code>external</code> to reuse trusted tools rather than rebuilding them.</li>
+<li>Use <code>rules</code> for project/framework patterns.</li>
+<li>Use <code>jev</code> only for explicitly advisory judgement questions.</li>
+<li>Use <code>change-policy</code> and <code>review-routing</code> when the pain is queue load and review-readiness. The <code>oss-maintainer</code> preset enables both as advisory.</li>
+</ol>
+<h2 id="3-gate-decision-matrix">3. Gate decision matrix</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Problem it solves</th>
+<th>Recommended status</th>
+<th>External need</th>
+<th>Best use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>syntax</code></td>
+<td>changed file cannot be parsed</td>
+<td>mandatory in every code profile</td>
+<td>Python/Node/Go only for those languages</td>
+<td>local + CI</td>
+</tr>
+<tr>
+<td><code>invariant</code></td>
+<td>conflict, placeholder, paste artifact, tautology test</td>
+<td>mandatory in generated-change profiles</td>
+<td>none</td>
+<td>local + CI</td>
+</tr>
+<tr>
+<td><code>dependency</code></td>
+<td>Java/Python import lacks local manifest evidence</td>
+<td>recommended where supported</td>
+<td>none</td>
+<td>CI</td>
+</tr>
+<tr>
+<td><code>package-existence</code></td>
+<td>new package name absent/unverified in registry</td>
+<td>optional hard/advisory</td>
+<td>registry/mirror</td>
+<td>CI with network</td>
+</tr>
+<tr>
+<td><code>test-adequacy</code></td>
+<td>added test has no assertion; production change has no conventional test, no symbol mention, or an uncovered added line when a coverage report is supplied</td>
+<td>recommended</td>
+<td>workspace scan; optional coverage report</td>
+<td>local + CI</td>
+</tr>
+<tr>
+<td><code>security</code></td>
+<td>recognizable credential appears on added lines</td>
+<td>recommended hard tripwire</td>
+<td>none</td>
+<td>local + CI</td>
+</tr>
+<tr>
+<td><code>design</code></td>
+<td>code violates repository architecture rules</td>
+<td>recommended when rules exist</td>
+<td><code>.aiv/design-rules.yaml</code></td>
+<td>CI</td>
+</tr>
+<tr>
+<td><code>rules</code></td>
+<td>team/framework pattern without new Java module</td>
+<td>optional/project-specific</td>
+<td>YAML rule files/packs</td>
+<td>local + CI</td>
+</tr>
+<tr>
+<td><code>density</code></td>
+<td>unusually thin Java/entropy structure</td>
+<td>advisory</td>
+<td>none</td>
+<td>review routing</td>
+</tr>
+<tr>
+<td><code>cohesion</code></td>
+<td>one diff crosses many areas/files</td>
+<td>advisory</td>
+<td>none</td>
+<td>review routing</td>
+</tr>
+<tr>
+<td><code>duplication</code></td>
+<td>exact normalized added block exists elsewhere</td>
+<td>advisory</td>
+<td>bounded workspace scan</td>
+<td>review routing</td>
+</tr>
+<tr>
+<td><code>external</code></td>
+<td>trusted existing tool findings need one receipt</td>
+<td>optional</td>
+<td>installed SARIF tool</td>
+<td>CI</td>
+</tr>
+<tr>
+<td><code>doc-integrity</code></td>
+<td>local docs contain broken/fabricated references or violate doc rules</td>
+<td>optional hard/warn</td>
+<td><code>.aiv/doc-rules.yaml</code></td>
+<td>docs-heavy repos</td>
+</tr>
+<tr>
+<td><code>pr-metadata</code></td>
+<td>PR lacks useful title/body/template/disclosure structure</td>
+<td>optional</td>
+<td>PR event metadata</td>
+<td>CI/PR</td>
+</tr>
+<tr>
+<td><code>license-header</code></td>
+<td>new source lacks approved marker</td>
+<td>optional</td>
+<td>none</td>
+<td>CI</td>
+</tr>
+<tr>
+<td><code>jev</code></td>
+<td>calibrated question needs model judgement</td>
+<td>optional advisory only</td>
+<td>model endpoint/key</td>
+<td>human review aid</td>
+</tr>
+<tr>
+<td><code>review-routing</code></td>
+<td>maintainer wants a review-cost tier from paths, lines, and files</td>
+<td>optional advisory</td>
+<td>none</td>
+<td>review routing</td>
+</tr>
+<tr>
+<td><code>change-policy</code></td>
+<td>pull-request shape can be checked from deterministic facts</td>
+<td>optional; advisory until calibrated</td>
+<td>PR metadata for some policies</td>
+<td>high-volume queues</td>
+</tr>
+<tr>
+<td><code>deadcode</code></td>
+<td>commented-out code left in the change</td>
+<td>optional advisory</td>
+<td>none</td>
+<td>review queue</td>
+</tr>
+<tr>
+<td><code>build-smell</code></td>
+<td>unpinned images or hardcoded paths in build files; CI changes that hide failing tests</td>
+<td>optional advisory</td>
+<td>none</td>
+<td>review queue</td>
+</tr>
+<tr>
+<td><code>tangled-change</code></td>
+<td>one change spans too many file categories</td>
+<td>optional advisory</td>
+<td>none</td>
+<td>review queue</td>
+</tr>
+<tr>
+<td><code>review-effort</code></td>
+<td>size band for ordering review work</td>
+<td>optional advisory</td>
+<td>none</td>
+<td>review queue</td>
+</tr>
+<tr>
+<td><code>change-category</code></td>
+<td>category label from title or files</td>
+<td>optional advisory</td>
+<td><code>AIV_PR_TITLE</code> for the title path</td>
+<td>review queue</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-profile-matrix">4. Profile matrix</h2>
+<p>Legend: <strong>H</strong> hard, <strong>A</strong> advisory, <strong>O</strong> off.</p>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th style="text-align: center;">Minimal</th>
+<th style="text-align: center;">Java CI</th>
+<th style="text-align: center;">Agent-paste strict</th>
+<th style="text-align: center;">Full governed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>syntax</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H (strict toolchains)</td>
+</tr>
+<tr>
+<td>invariant</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+</tr>
+<tr>
+<td>dependency</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+</tr>
+<tr>
+<td>package-existence</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H/strict with mirror</td>
+</tr>
+<tr>
+<td>test-adequacy</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H + advisory missing tests</td>
+</tr>
+<tr>
+<td>security</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+</tr>
+<tr>
+<td>design</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+<td style="text-align: center;">H</td>
+</tr>
+<tr>
+<td>rules</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H/A by rule</td>
+</tr>
+<tr>
+<td>density</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">A</td>
+</tr>
+<tr>
+<td>cohesion</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">A</td>
+</tr>
+<tr>
+<td>duplication</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: center;">A</td>
+</tr>
+<tr>
+<td>external</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H/A by tool</td>
+</tr>
+<tr>
+<td>doc-integrity</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H or A</td>
+</tr>
+<tr>
+<td>pr-metadata</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H or A</td>
+</tr>
+<tr>
+<td>license-header</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">H or A</td>
+</tr>
+<tr>
+<td>jev</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A only</td>
+</tr>
+<tr>
+<td>review-routing</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A only</td>
+</tr>
+<tr>
+<td>change-policy</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A only</td>
+</tr>
+<tr>
+<td>deadcode</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A only</td>
+</tr>
+<tr>
+<td>build-smell</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A only</td>
+</tr>
+<tr>
+<td>tangled-change</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A only</td>
+</tr>
+<tr>
+<td>review-effort</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A only</td>
+</tr>
+<tr>
+<td>change-category</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">O</td>
+<td style="text-align: center;">A only</td>
+</tr>
+</tbody>
+</table>
+<p>"Full governed" is a pattern, not a shipped preset. Build it explicitly for the repository and enable only tools/services available in its CI environment. The shipped <code>oss-maintainer</code> preset enables <code>review-routing</code> and <code>change-policy</code> as advisory.</p>
+<h2 id="5-shipped-presets">5. Shipped presets</h2>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Exact purpose</th>
+<th>Hard gates</th>
+<th>Advisory gates</th>
+<th>External inputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>minimal</code></td>
+<td>smallest local filter</td>
+<td>syntax, invariant</td>
+<td>none</td>
+<td>language toolchains when relevant</td>
+</tr>
+<tr>
+<td><code>java-ci</code></td>
+<td>balanced Java repository</td>
+<td>syntax, invariant, dependency, design, test-adequacy</td>
+<td>density, cohesion, duplication</td>
+<td>no registry/model by default</td>
+</tr>
+<tr>
+<td><code>agent-paste-strict</code></td>
+<td>broad generated-change filter</td>
+<td>syntax, invariant, dependency, design, test-adequacy, security, package-existence</td>
+<td>density, cohesion, duplication</td>
+<td>package registry</td>
+</tr>
+<tr>
+<td><code>asf</code></td>
+<td>advisory community-project example</td>
+<td>none</td>
+<td>license, PR metadata, invariant, package, test, duplication</td>
+<td>package registry</td>
+</tr>
+<tr>
+<td><code>airflow</code></td>
+<td>advisory framework-rule example</td>
+<td>none</td>
+<td>rules, external, invariant, test, package, security, PR metadata, cohesion, duplication</td>
+<td>registry + optional ruff</td>
+</tr>
+<tr>
+<td><code>oss-maintainer</code></td>
+<td>high-volume review-readiness profile</td>
+<td>none</td>
+<td>syntax, invariant, test, package, security, PR metadata, change-policy, review-routing, cohesion, duplication</td>
+<td>package registry</td>
+</tr>
+</tbody>
+</table>
+<p>Apply one:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar init --preset minimal --workspace .
+java -jar aiv-cli.jar init --preset java-ci --workspace .
+java -jar aiv-cli.jar init --preset agent-paste-strict --workspace .
+java -jar aiv-cli.jar init --preset asf --workspace .
+java -jar aiv-cli.jar init --preset airflow --workspace .
+java -jar aiv-cli.jar init --preset oss-maintainer --workspace .
+</code></pre>
+<p>Add <code>--workflow</code> (3.0.2 and later) to any of these to also write a starter <code>.github/workflows/aiv.yml</code>. Review and commit <code>.aiv/</code> to the primary branch before using strict trusted policy.</p>
+<h2 id="6-all-31-modules">6. All 31 modules</h2>
+<h3 id="contract-and-kernel">Contract and kernel</h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Mandatory?</th>
+<th>Problem solved</th>
+<th>Used when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aiv-api</code></td>
+<td>runtime foundation</td>
+<td>stable models/ports plus strict JSON</td>
+<td>every embedded/CLI run</td>
+</tr>
+<tr>
+<td><code>aiv-core</code></td>
+<td>runtime foundation</td>
+<td>deterministic gate lifecycle, severity, baseline, suppression, skip</td>
+<td>every gate run</td>
+</tr>
+</tbody>
+</table>
+<h3 id="gate-plugin-modules">Gate plugin modules</h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Gate ids</th>
+<th>Mandatory?</th>
+<th>Problem solved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aiv-plugin-syntax</code></td>
+<td><code>syntax</code></td>
+<td>recommended</td>
+<td>parse validity/unverified toolchain</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-invariant-template</code></td>
+<td><code>invariant</code></td>
+<td>recommended</td>
+<td>merge/paste/placeholder artifacts</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-dependency</code></td>
+<td><code>dependency</code></td>
+<td>optional by language</td>
+<td>undeclared Java/Python import</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-package-existence</code></td>
+<td><code>package-existence</code></td>
+<td>optional</td>
+<td>hallucinated/misspelled declaration</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-test-adequacy</code></td>
+<td><code>test-adequacy</code></td>
+<td>recommended</td>
+<td>assertion-free tests; advice on missing, unreferenced, and weakened tests</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-security</code></td>
+<td><code>security</code></td>
+<td>recommended tripwire</td>
+<td>added-line credential forms</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-design</code></td>
+<td><code>design</code>, <code>cohesion</code></td>
+<td>design optional; cohesion advisory</td>
+<td>architecture constraints and diff spread</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-density</code></td>
+<td><code>density</code></td>
+<td>advisory</td>
+<td>structure/entropy review signal</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-duplication</code></td>
+<td><code>duplication</code></td>
+<td>advisory</td>
+<td>exact copied block signal</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-rules</code></td>
+<td><code>rules</code></td>
+<td>optional</td>
+<td>generic project/framework YAML checks</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-external</code></td>
+<td><code>external</code></td>
+<td>optional</td>
+<td>ingest trusted analyzer SARIF</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-doc-integrity</code></td>
+<td><code>doc-integrity</code></td>
+<td>optional</td>
+<td>documentation references/rules</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-prmeta</code></td>
+<td><code>pr-metadata</code></td>
+<td>optional</td>
+<td>PR context structure</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-license-header</code></td>
+<td><code>license-header</code></td>
+<td>optional</td>
+<td>new-file header policy</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-jev</code></td>
+<td><code>jev</code></td>
+<td>optional advisory</td>
+<td>calibrated model judgement questions</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-review-routing</code></td>
+<td><code>review-routing</code></td>
+<td>optional advisory</td>
+<td>deterministic review tier from paths, lines, and files</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-change-policy</code></td>
+<td><code>change-policy</code></td>
+<td>optional</td>
+<td>declarative pull-request shape policies</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-deadcode</code></td>
+<td><code>deadcode</code></td>
+<td>optional advisory</td>
+<td>commented-out code blocks</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-buildsmell</code></td>
+<td><code>build-smell</code></td>
+<td>optional advisory</td>
+<td>build-file paths, unpinned images, weakened CI</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-tangled</code></td>
+<td><code>tangled-change</code></td>
+<td>optional advisory</td>
+<td>category span of one change</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-revieweffort</code></td>
+<td><code>review-effort</code></td>
+<td>optional advisory</td>
+<td>review size band</td>
+</tr>
+<tr>
+<td><code>aiv-plugin-change-category</code></td>
+<td><code>change-category</code></td>
+<td>optional advisory</td>
+<td>category label and worth-review mark</td>
+</tr>
+</tbody>
+</table>
+<p>Every plugin is present in the shaded jar so ServiceLoader can discover it. Configuration decides execution.</p>
+<h3 id="adapters">Adapters</h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Mandatory?</th>
+<th>Problem solved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aiv-adapter-git</code></td>
+<td>yes for Git runs</td>
+<td>safe/bounded Git diff plus strict in-memory diff</td>
+</tr>
+<tr>
+<td><code>aiv-adapter-github</code></td>
+<td>stdout path is part of CLI; GitHub publication optional</td>
+<td>terminal, Checks, comments, labels</td>
+</tr>
+</tbody>
+</table>
+<h3 id="evidence-and-command-domains">Evidence and command domains</h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Mandatory?</th>
+<th>Problem solved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aiv-audit</code></td>
+<td>optional at runtime, transitive in CLI</td>
+<td>locked tamper-evident hash chain</td>
+</tr>
+<tr>
+<td><code>aiv-report</code></td>
+<td>optional command</td>
+<td>HTML/JSONL evidence and reviewer-label calibration</td>
+</tr>
+<tr>
+<td><code>aiv-proposal</code></td>
+<td>optional command</td>
+<td>template-driven proposal integrity checks</td>
+</tr>
+<tr>
+<td><code>aiv-governance</code></td>
+<td>standalone, not CLI-bundled</td>
+<td>deterministic delegate/fallback/human routing primitive</td>
+</tr>
+</tbody>
+</table>
+<h3 id="distribution">Distribution</h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Mandatory?</th>
+<th>Problem solved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aiv-cli</code></td>
+<td>yes for normal users</td>
+<td>shaded composition root, strict commands, immutable policy, reports/publication</td>
+</tr>
+</tbody>
+</table>
+<p>The root <code>aiv-gate</code> POM is build metadata/aggregation, not a runtime module.</p>
+<h2 id="7-what-each-problem-maps-to">7. What each problem maps to</h2>
+<table>
+<thead>
+<tr>
+<th>If your problem is...</th>
+<th>Start with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>agent pastes partial edits/conflicts</td>
+<td>invariant + syntax</td>
+</tr>
+<tr>
+<td>generated tests look green but assert nothing</td>
+<td>test-adequacy + invariant</td>
+</tr>
+<tr>
+<td>imports/packages look invented</td>
+<td>dependency + package-existence</td>
+</tr>
+<tr>
+<td>secrets appear in generated lines</td>
+<td>security + external full scanner</td>
+</tr>
+<tr>
+<td>architecture drifts</td>
+<td>design + rules</td>
+</tr>
+<tr>
+<td>reviewers cannot find risky parts</td>
+<td>cohesion + density + duplication (advisory)</td>
+</tr>
+<tr>
+<td>docs hallucinate paths/commands</td>
+<td>doc-integrity</td>
+</tr>
+<tr>
+<td>PRs arrive without context</td>
+<td>pr-metadata</td>
+</tr>
+<tr>
+<td>queue load and unreadiness</td>
+<td><code>oss-maintainer</code> + <a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a></td>
+</tr>
+<tr>
+<td>new files miss headers</td>
+<td>license-header</td>
+</tr>
+<tr>
+<td>existing analyzers produce separate reports</td>
+<td>external</td>
+</tr>
+<tr>
+<td>AI-DLC needs a phase sensor</td>
+<td><code>aiv verify</code> + <code>integrations/aidlc</code></td>
+</tr>
+<tr>
+<td>auditors need decision history</td>
+<td>audit + external anchor + report</td>
+</tr>
+<tr>
+<td>proposal templates degrade</td>
+<td>proposal command + custom template</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-hard-versus-advisory-decision-rule">8. Hard versus advisory decision rule</h2>
+<p>Promote a check to hard only when:</p>
+<ol>
+<li>the finding is objective and reproducible,</li>
+<li>its required parser/tool/service is available or strict unverified behavior is configured,</li>
+<li>false positives were reviewed on your repository,</li>
+<li>policy is protected on the primary branch,</li>
+<li>the team understands suppression/override workflow.</li>
+</ol>
+<p>Keep judgement-heavy, structural, and incomplete-context signals advisory.</p>
+<h2 id="9-local-versus-external-input-profile">9. Local versus external-input profile</h2>
+<p>A local reproducible profile excludes package registries, arbitrary external tools, and Jev. A profile using those capabilities remains useful, but <code>aiv verify</code> declares:</p>
+<pre><code class="language-json">{
+  &quot;reproducible_local&quot;: false,
+  &quot;external_inputs&quot;: [&quot;package-registry&quot;, &quot;external-tool&quot;, &quot;decision-model&quot;]
+}
+</code></pre>
+<p>AI-DLC's blocking sensor rejects declared external inputs unless the team deliberately creates a different contract.</p>
+<h2 id="10-policy-files">10. Policy files</h2>
+<p>Keep every policy-bearing file under <code>.aiv/</code>:</p>
+<pre><code class="language-text">.aiv/
+  config.yaml
+  design-rules.yaml
+  doc-rules.yaml
+  baseline.txt
+  rules/
+    team.yaml
+</code></pre>
+<p>The CLI pins one commit, checks/loads the complete tree, rejects symlinks/escapes, and gives all policy-bearing gates the same immutable snapshot.</p>
+<h2 id="11-build-choices-for-developers">11. Build choices for developers</h2>
+<pre><code class="language-bash"># full reactor, all 32 projects
+mvn clean verify
+
+# one module and required upstream modules
+mvn -pl aiv-plugin-syntax -am verify
+
+# CLI dependency closure (excludes standalone governance)
+mvn -pl aiv-cli -am verify
+
+# source-built shaded jar
+mvn -pl aiv-cli -am clean package
+</code></pre>
+<p>Do not run Maven reactors concurrently in the same workspace.</p>
+<h2 id="12-recommended-adoption-sequence">12. Recommended adoption sequence</h2>
+<ol>
+<li>Run <code>minimal</code> locally.</li>
+<li>Add dependency/design/test checks matching the language and repository.</li>
+<li>Run advisory signals for a calibration period.</li>
+<li>Add registry/external tools only with stable CI prerequisites.</li>
+<li>Commit reviewed policy to the primary branch.</li>
+<li>Enable <code>--require-trusted-config</code> in CI.</li>
+<li>Add JSON/SARIF and optional audit.</li>
+<li>Integrate agents/AI-DLC through full-request <code>verify</code> when cross-file evidence matters.</li>
+</ol>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>MODULE-ADOPTION-GUIDE.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

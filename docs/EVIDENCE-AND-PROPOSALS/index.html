@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Evidence and proposals: audit chain, reports, and KIP/FLIP/SPIP checks | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="evidence-and-proposals-audit-chain-reports-and-kipflipspip-checks">Evidence and proposals: audit chain, reports, and KIP/FLIP/SPIP checks</h1>
+<p><strong>Author:</strong> Viquar Khan</p>
+<p>This guide covers three things that sit around the gates: a tamper-evident record of every run, a report that turns that record into a calibration decision, and advisory checks for improvement proposals that live outside git.</p>
+<hr />
+<h2 id="1-tamper-evident-audit-log">1. Tamper-evident audit log</h2>
+<h3 id="turn-it-on">Turn it on</h3>
+<pre><code class="language-yaml"># .aiv/config.yaml on the protected branch
+audit_log: .aiv/audit/aiv.log
+</code></pre>
+<p>or per run: <code>--audit-log &lt;file&gt;</code>, or <code>AIV_AUDIT_LOG</code>. Precedence: flag, then environment, then config. The config key is read from the base ref like every other key, so a pull request cannot redirect or disable its own record.</p>
+<p>Each run appends one <code>aiv-gate-run/1</code> record and prints:</p>
+<pre><code class="language-text">[AUDIT] record #12 appended to .aiv/audit/aiv.log; chain head 1bd813b4...
+</code></pre>
+<p>The same line is added to the JSON report notices and, when the deterministic findings comment is enabled, to the PR comment.</p>
+<h3 id="what-a-record-contains">What a record contains</h3>
+<p>Timestamp, CLI version, base and head refs and their commit SHAs, commit author, where the config came from (<code>base-ref</code> or <code>workspace</code>), exit code, every gate with its findings (rule, file, line), the notices, and an <code>overrides</code> object:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Set when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config_change</code></td>
+<td>The change edits <code>.aiv/</code> (notice <code>[CONFIG-CHANGE]</code>).</td>
+</tr>
+<tr>
+<td><code>skip_ignored</code></td>
+<td><code>/aiv skip</code> was present and refused (notice <code>[SKIP-IGNORED]</code>).</td>
+</tr>
+<tr>
+<td><code>skip_honored</code></td>
+<td>Only in audit records written by releases before 2.0.0 (notice <code>[SKIP-HONORED]</code>). Current releases never honor <code>/aiv skip</code>.</td>
+</tr>
+<tr>
+<td><code>suppressed</code></td>
+<td>A baseline or inline <code>aiv-disable</code> removed findings (notice <code>[SUPPRESSED]</code>, with the rule ids).</td>
+</tr>
+</tbody>
+</table>
+<p>These answer the question a maintainer asks after an incident: who switched what off, and when.</p>
+<h3 id="verify-it">Verify it</h3>
+<pre><code class="language-bash">java -jar aiv-cli.jar audit verify .aiv/audit/aiv.log
+java -jar aiv-cli.jar audit verify .aiv/audit/aiv.log --expect-head 1bd813b4...
+</code></pre>
+<p>Exit <code>0</code> intact, <code>1</code> tampered or anchor mismatch. A retroactive edit, deletion or reordering is reported with the index of the first broken record.</p>
+<h3 id="record-a-human-review">Record a human review</h3>
+<pre><code class="language-bash">java -jar aiv-cli.jar attest \
+  --audit-log .aiv/audit/aiv.log \
+  --evidence-digest sha256:... \
+  --statement &quot;A human reviewed this change&quot; \
+  --reviewer maintainer
+</code></pre>
+<p><code>aiv attest</code> appends an <code>aiv-human-review/1</code> record bound to the <code>evidence_digest</code> from <code>aiv verify</code>. The record is voluntary and tamper-evident. It is not proof of identity and it does not detect which tool wrote the change. <code>--reviewer</code> is optional.</p>
+<h3 id="threat-model-plainly">Threat model, plainly</h3>
+<p>The chain is <code>h_i = SHA256(h_(i-1) || record_i)</code>. Without an anchor it proves internal consistency only: someone with write access to the file can rewrite it and recompute every hash. It becomes tamper-evident when the head is kept somewhere the writer does not control: the CI job log, the PR comment (GitHub keeps comment edit history), a signed tag, or a transparency log. <code>--expect-head</code> checks against that anchor. The log is not encrypted and holds file paths and author emails; keep it where your CI keeps artifacts. Rekor or another transparency log is not integrated.</p>
+<hr />
+<h2 id="2-evidence-report">2. Evidence report</h2>
+<pre><code class="language-bash">java -jar aiv-cli.jar report --audit-log .aiv/audit/aiv.log --out aiv-report.html \
+    --labels labels.csv --min-labeled 20 --export-jsonl out/ --minutes-per-round 15
+</code></pre>
+<p>The chain is verified before anything is counted; a broken chain still produces a report with the break called out, and the command exits <code>1</code>. The command also prints a <code>value:</code> line.</p>
+<p>The report is static HTML with no script and no external requests: a "Value over this period" table (runs blocked, advisory-only runs, blocked head refs fixed later, confirmed catches, false alarms, precision, blocks per gate, and review minutes saved when <code>--minutes-per-round</code> is set), per-rule findings, runs, files, findings seen in blocking versus advisory gate results, reviewer labels and a calibration verdict, per-gate failures, override counts, and proposal checks. Minutes saved is the later-fix count times the number you pass. Without that option the report does not invent a time figure.</p>
+<h3 id="calibrating-a-rule-before-you-make-it-blocking">Calibrating a rule before you make it blocking</h3>
+<p>Reviewers label findings in a CSV: <code>rule_id,file,line,verdict</code> with <code>tp</code> or <code>fp</code>. The verdict per rule:</p>
+<table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>needs labels (n/m)</code></td>
+<td>Fewer than <code>--min-labeled</code> labelled findings.</td>
+</tr>
+<tr>
+<td><code>ready to promote</code></td>
+<td>Enough labels and zero false positives: safe to move from <code>severity: warn</code> to <code>fail</code>.</td>
+</tr>
+<tr>
+<td><code>keep advisory</code></td>
+<td>At least one false positive on an advisory rule.</td>
+</tr>
+<tr>
+<td><code>review: false positives on a blocking rule</code></td>
+<td>A blocking rule produced a false positive; fix or demote it.</td>
+</tr>
+<tr>
+<td><code>blocking, calibrated</code></td>
+<td>Blocking only, enough labels, zero false positives.</td>
+</tr>
+</tbody>
+</table>
+<p>This is the "zero false positives on 90 days of merged pull requests" procedure from the Airflow tutorial, made mechanical.</p>
+<h3 id="recording-verdicts-from-a-report">Recording verdicts from a report</h3>
+<p>Instead of writing the CSV by hand, a reviewer can record a verdict on one finding of a JSON report:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar --workspace . --diff origin/main --output-json aiv-report.json --audit-log .aiv/audit/aiv.log
+java -jar aiv-cli.jar fp record --report aiv-report.json --finding-id f-3c9a1e0b7d2f4a61 \
+    --verdict fp --reason &quot;generated parser, density does not apply&quot; --reviewer alice
+java -jar aiv-cli.jar report --audit-log .aiv/audit/aiv.log --false-positive-log .aiv/false-positives.jsonl \
+    --min-labeled 20 --out aiv-report.html
+</code></pre>
+<p>Every finding in the JSON report (from <code>--output-json</code> or <code>aiv verify</code>) has a <code>finding_id</code>: <code>f-</code> and the first 16 hex characters of the SHA-256 of its gate, rule, file, start and end line and message. <code>fp record --report</code> recomputes the id from the finding's content. It refuses to record when no finding in the report has that id, or when the stored id and the content disagree (the report was edited). It also refuses a report without an evidence digest and policy digest; reports written before this change have neither.</p>
+<p><code>--verdict</code> is <code>fp</code> or <code>tp</code>; <code>tp</code> labels count toward promotion. The record is one line of <code>.aiv/false-positives.jsonl</code> (<code>--output</code> to change it):</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code></td>
+<td><code>"2"</code></td>
+</tr>
+<tr>
+<td><code>recorded_at</code></td>
+<td>UTC time of the record</td>
+</tr>
+<tr>
+<td><code>verdict</code></td>
+<td><code>fp</code> or <code>tp</code></td>
+</tr>
+<tr>
+<td><code>finding_id</code>, <code>gate_id</code>, <code>rule_id</code>, <code>file</code>, <code>start_line</code>, <code>end_line</code>, <code>message</code></td>
+<td>the finding as the report states it</td>
+</tr>
+<tr>
+<td><code>evidence_digest</code>, <code>policy_digest</code></td>
+<td>from the report: <code>evidence_digest</code> and <code>policy_digest</code> of a gate-run report, or <code>evidence_digest</code> and <code>policy.digest</code> of an <code>aiv verify</code> response</td>
+</tr>
+<tr>
+<td><code>head_sha</code></td>
+<td>the report's <code>head_sha</code>; an <code>aiv verify</code> response has none, so pass <code>--commit &lt;sha&gt;</code>. A <code>--commit</code> that differs from the report is refused</td>
+</tr>
+<tr>
+<td><code>report_sha256</code></td>
+<td>SHA-256 of the report file the verdict was recorded from</td>
+</tr>
+<tr>
+<td><code>reason</code>, <code>reviewer</code></td>
+<td>the reviewer's statement and optional name</td>
+</tr>
+</tbody>
+</table>
+<p>The same <code>finding_id</code> with the same <code>evidence_digest</code> is recorded once; a second attempt exits <code>1</code> and names the existing verdict. The same finding in a later run has a new evidence digest and can be recorded again. Appends hold an exclusive file lock, so concurrent reviewers or CI jobs do not interleave lines.</p>
+<p>For a gate run, <code>evidence_digest</code> is the SHA-256 of the base commit, the head commit and the resolved policy (the diff file instead of the commits for <code>--diff-json</code>). For <code>aiv verify</code> it covers the request and the policy. Neither proves who the reviewer is: like <code>aiv attest</code>, the record is a statement, not an identity proof.</p>
+<p><code>aiv report --false-positive-log</code> reads these records together with any <code>--labels</code> CSV and matches them to audit findings by rule, file and start line. Records written by the older <code>fp record --gate ... --line ...</code> form (<code>schema_version: "1"</code>) are read as false positives; they are not bound to a report.</p>
+<h3 id="sql-over-the-log-duckdb-optional">SQL over the log (DuckDB, optional)</h3>
+<p><code>--export-jsonl out/</code> writes <code>records.jsonl</code> and <code>findings.jsonl</code>. <code>docs/reports/aiv-audit.duckdb.sql</code> has queries for rules by volume, findings per day per gate, overrides over time, and the latest state of each proposal. DuckDB never sits in the verdict path: the chain is the record, the JSONL is a disposable view. Apache Derby was considered and not used: it is a row store for transactions, not for this kind of aggregate.</p>
+<h3 id="demo-on-the-public-bench">Demo on the public bench</h3>
+<p><code>benchmarks/airflow-bench-compare/run_audit_demo.py</code> runs every branch of <code>aiv-airflow-bench</code> with <code>--audit-log</code>, verifies the 89-record chain, writes the report and runs the DuckDB queries (<code>results-audit/</code>). The labels there are derived from the bench's own branch names (a blocking finding on <code>labeled/proper-*</code> is a false positive; an <code>invariant</code> or <code>design</code> finding on <code>labeled/slop-*</code> is a true positive). That ground truth is circular, so the demo shows the mechanics of calibration, not the precision of any rule on real pull requests.</p>
+<hr />
+<h2 id="3-improvement-proposals-kip-flip-spip">3. Improvement proposals (KIP, FLIP, SPIP)</h2>
+<h3 id="where-apache-projects-keep-proposals">Where Apache projects keep proposals</h3>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Proposal</th>
+<th>Lives in</th>
+<th>Decided on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kafka</td>
+<td>KIP</td>
+<td>Confluence (cwiki.apache.org), state in a "Current state" field</td>
+<td>dev@ DISCUSS and VOTE threads</td>
+</tr>
+<tr>
+<td>Flink</td>
+<td>FLIP</td>
+<td>Confluence, state as a page label; some pages embed Markdown</td>
+<td>dev@</td>
+</tr>
+<tr>
+<td>Spark</td>
+<td>SPIP</td>
+<td>JIRA ticket labelled SPIP, often with a linked Google Doc</td>
+<td>dev@ vote: 72 hours, at least 3 binding +1, no binding -1</td>
+</tr>
+<tr>
+<td>Airflow</td>
+<td>AIP</td>
+<td>Confluence</td>
+<td>dev@</td>
+</tr>
+</tbody>
+</table>
+<p>The record that counts at the ASF is the mailing list. Wiki pages and documents are where the text lives.</p>
+<h3 id="run-it">Run it</h3>
+<pre><code class="language-bash"># one page
+java -jar aiv-cli.jar proposal check --template kip \
+    --confluence-url &quot;https://cwiki.apache.org/confluence/display/KAFKA/KIP-1102%3A+...&quot; --index
+
+# the 50 newest proposals of a space, with an audit chain and a Markdown summary
+java -jar aiv-cli.jar proposal scan --template kip --space KAFKA --last 50 --index \
+    --audit-log audit/proposals.log --out kip-scan/
+
+# an SPIP in JIRA, or a file on disk
+java -jar aiv-cli.jar proposal check --template spip --jira SPARK-12345
+java -jar aiv-cli.jar proposal check --template-file my-template.yaml --file proposal.md
+</code></pre>
+<p>Findings are advisory: the exit code is <code>0</code> unless <code>--fail-on-findings</code>. Network sources use public, read-only endpoints with no credentials. Nothing is written back to the wiki, JIRA or the list.</p>
+<h3 id="rules">Rules</h3>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proposal.missing-section</code></td>
+<td>A section the template requires is not there (numbered headings, bold or large-font paragraph headings and Markdown macros are understood).</td>
+</tr>
+<tr>
+<td><code>proposal.empty-section</code></td>
+<td>Fewer words of its own than the template minimum, after removing template instructions.</td>
+</tr>
+<tr>
+<td><code>proposal.template-text</code></td>
+<td>One of the template's instruction sentences is still in place.</td>
+</tr>
+<tr>
+<td><code>proposal.placeholder</code></td>
+<td><code>TBD</code>, <code>TODO</code>, <code>FIXME</code>, <code>XXX</code> (uppercase), lorem ipsum.</td>
+</tr>
+<tr>
+<td><code>proposal.assistant-artifact</code></td>
+<td>Text left by a chat assistant ("Thinking...", "As an AI language model", ...).</td>
+</tr>
+<tr>
+<td><code>proposal.missing-state</code>, <code>proposal.unknown-state</code></td>
+<td>No state, or a state the project does not use (including the template's own "[One of ...]" text).</td>
+</tr>
+<tr>
+<td><code>proposal.accepted-without-thread</code></td>
+<td>Accepted, but no mailing-list thread is linked.</td>
+</tr>
+<tr>
+<td><code>proposal.accepted-without-issue</code></td>
+<td>Accepted without a tracking issue, when the template requires one.</td>
+</tr>
+<tr>
+<td><code>proposal.number-collision</code></td>
+<td>Another page in the space uses the same number (<code>--index</code>).</td>
+</tr>
+<tr>
+<td><code>proposal.unknown-reference</code></td>
+<td>Cites a proposal number no page uses (<code>--index</code>).</td>
+</tr>
+<tr>
+<td><code>proposal.changed-after-acceptance</code></td>
+<td>The content (status section excluded) differs from the first time the audit chain saw it accepted. The CLI refuses to compare against a broken chain.</td>
+</tr>
+<tr>
+<td><code>proposal.external-doc</code></td>
+<td>Content is in a document AIV cannot read and that is not archived on ASF infrastructure.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="templates">Templates</h3>
+<p>Shipped: <code>kip</code>, <code>flip</code>, <code>spip</code> (in <code>aiv-proposal/src/main/resources/proposal-templates/</code>). Each records its source of truth and the calibration it went through. A project writes its own with the same keys and passes <code>--template-file</code>.</p>
+<h3 id="sources-aiv-does-not-read">Sources AIV does not read</h3>
+<ul>
+<li><strong>Google Docs, Quip, Notion, SharePoint, Dropbox:</strong> not fetched, by design. Reading them would need the reader's credentials, and the content is not part of the ASF record. A link to one is reported as <code>external-doc</code>, and missing sections say the content may be there.</li>
+<li><strong>Mailing-list votes:</strong> not counted. On a sample vote thread the lists.apache.org search API returned two of the messages, so a binding-vote count built on it would be wrong. The <code>accepted-without-thread</code> rule checks that a thread is linked; counting votes stays with the shepherd.</li>
+</ul>
+<h3 id="pilot">Pilot</h3>
+<p>Last 50 KIPs and last 30 FLIPs, October 2026, after one calibration pass on the same pages: 9 of 50 KIPs and 7 of 30 FLIPs have findings, and every finding was checked against the page. One KIP's sections each contain only "Thinking...". Details, including every false positive found and fixed, in <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/benchmarks/proposal-pilot/README.md">benchmarks/proposal-pilot/README.md</a>.</p></main><footer class="site"><p>Rendered from <code>EVIDENCE-AND-PROPOSALS.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

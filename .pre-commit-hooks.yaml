@@ -23,6 +23,29 @@
   stages: [pre-commit]
   require_serial: true
 
+- id: aiv-gate-push
+  name: AIV Integrity Gate (pre-push)
+  description: >
+    Same checks on every commit being pushed (the range pre-commit passes as
+    PRE_COMMIT_FROM_REF..PRE_COMMIT_TO_REF). Catches agent commits that skipped
+    the pre-commit hook. Install with: pre-commit install --hook-type pre-push
+  entry: scripts/aiv-pre-commit.sh
+  language: script
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]
+  require_serial: true
+
+- id: aiv-gate-push-windows
+  name: AIV Integrity Gate (pre-push, Windows)
+  description: Same as aiv-gate-push for PowerShell hosts.
+  entry: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/aiv-pre-commit.ps1
+  language: system
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]
+  require_serial: true
+
 - id: aiv-gate-windows
   name: AIV Integrity Gate (Windows)
   description: Same as aiv-gate for PowerShell hosts.

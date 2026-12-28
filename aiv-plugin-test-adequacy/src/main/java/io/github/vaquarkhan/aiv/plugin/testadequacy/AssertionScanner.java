@@ -398,7 +398,9 @@ final class AssertionScanner {
                 char ch = line.charAt(c);
                 if (!scan.code(line, c)) {
                     if (opened) {
-                        sb.append(ch);
+                        for (int k = 0; k <= scan.skippedExtra; k++) {
+                            sb.append(' ');
+                        }
                     }
                     c += scan.skippedExtra();
                     continue;
@@ -445,6 +447,7 @@ final class AssertionScanner {
         private boolean inBlockComment;
         private boolean escape;
         private boolean textBlock;
+        private boolean template;
         private int skippedExtra;
 
         int skippedExtra() {
@@ -467,12 +470,22 @@ final class AssertionScanner {
                 }
                 return false;
             }
+            if (template) {
+                if (escape) {
+                    escape = false;
+                } else if (ch == '\\') {
+                    escape = true;
+                } else if (ch == '`') {
+                    template = false;
+                }
+                return false;
+            }
             if (inString || inChar) {
                 if (escape) {
                     escape = false;
                     return false;
                 }
-                if (ch == '\\' && !textBlock) {
+                if (ch == '\\') {
                     escape = true;
                     return false;
                 }
@@ -514,6 +527,10 @@ final class AssertionScanner {
                 inChar = true;
                 return false;
             }
+            if (ch == '`') {
+                template = true;
+                return false;
+            }
             return true;
         }
 
@@ -522,7 +539,9 @@ final class AssertionScanner {
             if (!textBlock) {
                 inString = false;
                 inChar = false;
-                escape = false;
+                if (!template) {
+                    escape = false;
+                }
             }
         }
     }

@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>AIV Integrity Gate architecture | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="aiv-integrity-gate-architecture">AIV Integrity Gate architecture</h1>
+<p>This document explains the complete AIV architecture from an untrusted code change to a policy-bound verdict, GitHub feedback, and tamper-evident evidence. It covers all 32 Maven reactor projects, the 23 runtime gates, immutable policy handling, agent and AI-DLC integration, triage replay, and deployment choices.</p>
+<p>For a hands-on walkthrough, start with <a href="HELLO-WORLD/">HELLO-WORLD.md</a>. For the decision about which modules and gates to enable, see <a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a>.</p>
+<h2 id="1-system-context">1. System context</h2>
+<p><img alt="AIV end to end" src="images/aiv-end-to-end.svg" /></p>
+<p><strong>Figure 1: End-to-end path.</strong> An author or agent opens a change. Git supplies the base commit, head commit, and diff. The maintainer configures the 23 gates in <code>.aiv/config.yaml</code>. Laptop or CI runs the same jar and pins policy from the protected branch. AIV runs the enabled gates and publishes one verdict. The reviewer reads that receipt and decides the merge. AIV does not close the pull request.</p>
+<p><img alt="AIV complete architecture" src="images/aiv-architecture.svg" /></p>
+<p><strong>Figure 2: Complete product architecture.</strong> Five entry points call the same composition root: developer/pre-commit, CI/Action, agent/MCP-style wrapper, AI-DLC sensor, and a policy host. The CLI separates the source workspace from the policy boundary. It resolves policy once, freezes it, runs the configured gates, and publishes one result to terminal, JSON, SARIF, GitHub, audit, and report surfaces.</p>
+<p><img alt="AIV review funnel authority" src="images/aiv-end-to-end-v7.svg" /></p>
+<p><strong>Figure 3: Review funnel authority.</strong> Objective hard findings can fail CI. Pull-request shape and supplied queue facts select one workflow disposition. Only visible advisory findings from explicitly allowlisted rule families can enter bounded JEV on Amazon Bedrock. A model cannot dismiss a hard finding, and the maintainer retains merge authority. <code>hide_rules</code> is empty by default.</p>
+<p>The frozen 100-PR replay measured this complete path across 30 repositories: 71 normal review, 25 deep review, 2 waiting on CI, and 2 return to author. It compressed 5,759 raw advisories into 18 visible packets and listed incomplete coverage for 13 PRs. These are sample results, not universal repository rates. See <a href="benchmark/results.html">benchmark results</a> and <a href="benchmark/limits.html">limits</a>.</p>
+<p>The central design principle is simple: AIV computes evidence, while the repository or orchestration platform decides how that evidence controls workflow. A hard gate can block CI; an advisory gate focuses review; a host can consume <code>aiv verify</code> and make its own allow, deny, or human-routing decision.</p>
+<h3 id="design-goals">Design goals</h3>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Architectural implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Objective blocking</td>
+<td>Only reproducible findings use hard severity by default; heuristic review signals stay advisory.</td>
+</tr>
+<tr>
+<td>Diff focus</td>
+<td>Gates receive changed files plus raw unified diff when available; added-line gates do not re-report unrelated legacy code.</td>
+</tr>
+<tr>
+<td>Immutable policy</td>
+<td>One base ref is pinned to a commit OID; config and every <code>.aiv</code> sidecar are consumed from one frozen snapshot.</td>
+</tr>
+<tr>
+<td>Machine contract</td>
+<td>Strict RFC 8259 request parsing and versioned verdict JSON.</td>
+</tr>
+<tr>
+<td>Visible uncertainty</td>
+<td>Missing toolchains, unreachable registries, external tools, and model dependencies are surfaced rather than described as verified.</td>
+</tr>
+<tr>
+<td>Extensibility</td>
+<td>Java gates use <code>ServiceLoader</code>; project/framework checks use YAML rule packs; existing tools enter through SARIF.</td>
+</tr>
+<tr>
+<td>Evidence continuity</td>
+<td>Stable rule ids, locations, severity, policy digest, evidence digest, and optional audit chain.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-maven-project-and-module-dependency-architecture">2. Maven project and module dependency architecture</h2>
+<p><img alt="AIV module dependency map" src="images/aiv-module-map.svg" /></p>
+<p><strong>Figure 4: Module dependency map.</strong> The reactor contains one parent/aggregator and 31 child modules. <code>aiv-api</code> is the contract foundation. <code>aiv-core</code> runs the gate lifecycle. Twenty-two plugin modules contribute 23 gate ids because <code>aiv-plugin-design</code> contains both <code>design</code> and <code>cohesion</code>. The Git and GitHub adapters connect the kernel to repositories and review surfaces. Audit, report, and proposal modules provide evidence services. <code>aiv-cli</code> bundles the runtime dependency graph into one shaded jar. <code>aiv-governance</code> is a separate library and is not bundled into the CLI.</p>
+<h3 id="exact-project-count">Exact project count</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Projects</th>
+<th style="text-align: right;">Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parent build</td>
+<td><code>aiv-gate</code></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>Contract/kernel</td>
+<td><code>aiv-api</code>, <code>aiv-core</code></td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>Gate plugins</td>
+<td>density, design, invariant, dependency, doc-integrity, syntax, security, prmeta, license-header, test-adequacy, duplication, package-existence, external, rules, jev, review-routing, change-policy, deadcode, buildsmell, tangled, revieweffort, change-category</td>
+<td style="text-align: right;">22</td>
+</tr>
+<tr>
+<td>Evidence/governance</td>
+<td><code>aiv-audit</code>, <code>aiv-report</code>, <code>aiv-proposal</code>, <code>aiv-governance</code></td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>Adapters</td>
+<td><code>aiv-adapter-git</code>, <code>aiv-adapter-github</code></td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>Distribution</td>
+<td><code>aiv-cli</code></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td>parent + 31 children</td>
+<td style="text-align: right;"><strong>32</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="dependency-direction">Dependency direction</h3>
+<pre><code class="language-text">aiv-api
+  -&gt; aiv-core
+  -&gt; every aiv-plugin-*
+  -&gt; aiv-adapter-git
+  -&gt; aiv-adapter-github
+
+aiv-audit
+  -&gt; aiv-report (also depends on aiv-api)
+  -&gt; aiv-governance
+  -&gt; aiv-proposal (also depends on aiv-api)
+
+aiv-cli
+  -&gt; aiv-core
+  -&gt; all 22 gate plugin modules
+  -&gt; both adapters
+  -&gt; aiv-report and aiv-proposal
+  -&gt; aiv-api and aiv-audit transitively
+</code></pre>
+<p>The dependency graph stays one-way. Gate plugins depend on API contracts and never depend on the CLI. This allows a gate to be tested and embedded independently.</p>
+<h3 id="key-contracts">Key contracts</h3>
+<table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Producer</th>
+<th>Consumer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DiffProvider</code></td>
+<td>Git or memory adapter</td>
+<td><code>Orchestrator</code></td>
+</tr>
+<tr>
+<td><code>ConfigProvider</code></td>
+<td>workspace YAML or pinned Git provider</td>
+<td><code>Orchestrator</code></td>
+</tr>
+<tr>
+<td><code>QualityGate</code></td>
+<td>plugin modules</td>
+<td><code>ServiceLoader</code> / <code>Orchestrator</code></td>
+</tr>
+<tr>
+<td><code>FindingAdjudicator</code></td>
+<td>optional JEV plugin</td>
+<td><code>Orchestrator</code>; advisory findings only, rule allowlist required for hiding</td>
+</tr>
+<tr>
+<td><code>ReviewDisposition</code></td>
+<td>review-shape analyzer</td>
+<td>CLI and GitHub publishers</td>
+</tr>
+<tr>
+<td><code>ReportPublisher</code></td>
+<td>stdout/custom adapters</td>
+<td><code>Orchestrator</code></td>
+</tr>
+<tr>
+<td><code>AIVContext</code></td>
+<td><code>Orchestrator</code></td>
+<td>every gate</td>
+</tr>
+<tr>
+<td><code>GateResult</code> / <code>Finding</code></td>
+<td>every gate</td>
+<td>core, reports, publishers, baselines</td>
+</tr>
+<tr>
+<td><code>AIVResult</code></td>
+<td>core</td>
+<td>CLI, JSON/SARIF/GitHub/audit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-end-to-end-runtime-architecture">3. End-to-end runtime architecture</h2>
+<p><img alt="AIV runtime flow" src="images/aiv-runtime-flow.png" /></p>
+<p><img alt="AIV pipeline flow" src="images/fig-pipeline-flow.svg" /></p>
+<p><strong>Figure 5: One AIV run.</strong> The earlier runtime picture keeps the source workspace and the policy workspace separate. The pipeline picture shows the same run from the Git diff and base-ref config through the hard and advisory lanes to one report. The CLI first parses arguments strictly and selects a Git or memory diff. It resolves the policy source, pins a symbolic ref to one commit OID, and freezes the policy. The core then evaluates gates using two roots: the live source workspace for code/repository evidence and the immutable policy workspace for rules and baselines. Publishers receive the already-computed result. The snapshot is removed after evaluation.</p>
+<h3 id="phase-1-parse-and-choose-the-change-source">Phase 1: parse and choose the change source</h3>
+<p>Normal mode defaults to:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD
+</code></pre>
+<p><code>GitDiffProvider</code> returns changed files, full content, raw unified diff, line counts, author email, signature status, skip directive, and warnings. <code>--diff-json</code> and <code>aiv verify</code> use <code>MemoryDiffProvider</code>, which validates strict JSON and exact change types (<code>ADDED</code>, <code>MODIFIED</code>, <code>DELETED</code>).</p>
+<p>Unknown CLI options and missing values return exit 2. A typo in a trust flag cannot be silently ignored.</p>
+<h3 id="phase-2-resolve-and-pin-policy">Phase 2: resolve and pin policy</h3>
+<p>For a real Git diff, <code>GitRefConfigProvider</code> resolves the base ref to a commit OID exactly once. The same OID is used for:</p>
+<ol>
+<li><code>.aiv/config.yaml</code>,</li>
+<li>complete <code>.aiv</code> tree listing,</li>
+<li>live-tree equality checks,</li>
+<li>every policy blob copied to the snapshot,</li>
+<li><code>policy.commit</code> in verify output,</li>
+<li>audit <code>base_sha</code> and <code>policy_commit</code>.</li>
+</ol>
+<p>When non-strict mode cannot resolve base policy, the CLI copies workspace policy once and emits <code>[POLICY-FALLBACK]</code>. Strict mode (<code>--require-trusted-config</code> or <code>--require-trusted-policy</code>) refuses fallback.</p>
+<h3 id="phase-3-freeze-policy">Phase 3: freeze policy</h3>
+<p>Trusted runs materialize regular <code>.aiv</code> Git blobs into a private temporary directory. Workspace runs copy <code>.aiv</code> once. The implementation rejects:</p>
+<ul>
+<li>policy references outside <code>.aiv/</code>,</li>
+<li>absolute or traversal sidecar paths,</li>
+<li>symbolic-link policy roots and sidecars,</li>
+<li>ignored/untracked extra policy files in strict mode,</li>
+<li>missing/type/content differences from the pinned commit in strict mode.</li>
+</ul>
+<p>An explicit CLI baseline is copied into the snapshot as <code>.aiv/cli-baseline.txt</code>.</p>
+<h3 id="phase-4-evaluate-gates">Phase 4: evaluate gates</h3>
+<p><code>Orchestrator</code> builds:</p>
+<pre><code class="language-text">AIVContext(
+  workspace = source repository,
+  policyWorkspace = frozen snapshot,
+  diff = filtered changed files + raw diff,
+  config = one resolved immutable config,
+  metadata = host/PR context
+)
+</code></pre>
+<p>For each enabled <code>QualityGate</code>, the core applies:</p>
+<pre><code class="language-text">gate.evaluate(context)
+  -&gt; configured hard/warn severity
+  -&gt; baseline from policyWorkspace
+  -&gt; inline aiv-disable suppression
+  -&gt; aggregate verdict and notices
+</code></pre>
+<p><code>fail_fast: true</code> stops after the first blocking result. Doctor mode reports real gate outcomes but returns exit 0 for tuning.</p>
+<h3 id="phase-5-publish-evidence">Phase 5: publish evidence</h3>
+<p>The result can be sent to:</p>
+<ul>
+<li>human stdout,</li>
+<li>JSON report,</li>
+<li>SARIF 2.1.0 (<code>error</code>, <code>warning</code>, or <code>note</code>),</li>
+<li>GitHub Check annotations,</li>
+<li>inline PR comments,</li>
+<li>advisory/selected-finding labels,</li>
+<li>one managed deterministic findings comment,</li>
+<li>tamper-evident audit log,</li>
+<li>static HTML/JSONL evidence report.</li>
+</ul>
+<p>Publication selection is read from the same resolved policy used by the verdict.</p>
+<p>Every surface also reports what the run did not check. <code>NotChecked</code> in <code>aiv-api</code> derives that list from the result itself: findings whose rule id ends in <code>.unverified</code>, and <code>SKIPPED</code> notes in gate messages. Because every publisher reads the same list, the JSON (<code>fully_checked</code>, <code>not_checked</code>), SARIF (<code>fullyChecked</code>, <code>notCheckedSummary</code>), stdout, Check title, findings comment, and fix brief cannot disagree about coverage.</p>
+<h2 id="4-source-workspace-versus-policy-workspace">4. Source workspace versus policy workspace</h2>
+<p>This separation is load-bearing.</p>
+<table>
+<thead>
+<tr>
+<th>Source workspace is used for</th>
+<th>Policy workspace is used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>changed file content</td>
+<td><code>.aiv/config.yaml</code> decision already resolved</td>
+</tr>
+<tr>
+<td>dependency manifests and first-party package discovery</td>
+<td>design rules</td>
+</tr>
+<tr>
+<td>conventional test discovery</td>
+<td>generic YAML project/framework rule files</td>
+</tr>
+<tr>
+<td>duplication corpus</td>
+<td>documentation rules</td>
+</tr>
+<tr>
+<td>local documentation link/path targets</td>
+<td>baseline suppression file</td>
+</tr>
+<tr>
+<td>trusted external analyzer execution</td>
+<td>exact sidecar bytes bound into evidence</td>
+</tr>
+</tbody>
+</table>
+<p>A gate must use the policy workspace when it reads something that changes what is allowed. It uses the source workspace when it reads the artifact being judged or supporting repository evidence.</p>
+<h2 id="5-gate-architecture">5. Gate architecture</h2>
+<p><img alt="AIV gate catalog" src="images/aiv-gate-catalog.svg" /></p>
+<p><strong>Figure 6: Gate catalog.</strong> The figure shows all 23 gate ids, including <code>review-routing</code>, <code>change-policy</code>, <code>deadcode</code>, <code>build-smell</code>, <code>tangled-change</code>, <code>review-effort</code>, and <code>change-category</code>. Change-integrity and behavioral-evidence gates contain the strongest blocking candidates. Review-focus gates are advisory. Governance surfaces are opt-in or advisory. Every gate still uses the same <code>QualityGate</code> contract, stable findings, severity pipeline, and report surfaces.</p>
+<h3 id="change-integrity">Change integrity</h3>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Problem solved</th>
+<th>Key output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>syntax</code></td>
+<td>guaranteed parse failures or unavailable parser evidence</td>
+<td><code>syntax.parse</code>, <code>syntax.unverified</code></td>
+</tr>
+<tr>
+<td><code>invariant</code></td>
+<td>conflict markers, placeholders, agent paste artifacts, tautology tests</td>
+<td><code>invariant.*</code></td>
+</tr>
+<tr>
+<td><code>dependency</code></td>
+<td>Java/Python imports not backed by local project evidence</td>
+<td><code>dependency.unresolved-import</code></td>
+</tr>
+<tr>
+<td><code>package-existence</code></td>
+<td>newly declared package name absent/unverified in a registry</td>
+<td>unknown/unverified findings</td>
+</tr>
+</tbody>
+</table>
+<h3 id="behavioral-evidence">Behavioral evidence</h3>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Problem solved</th>
+<th>Key output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test-adequacy</code></td>
+<td>added test functions with no assertion evidence; production changes with no conventional test, no changed-test symbol mention, or an uncovered added line when a coverage report is supplied; tests removed, assertions removed, or tests skipped</td>
+<td>hard assertion-free + advisory missing-test, unreferenced-change, uncovered-change, weakened-test</td>
+</tr>
+<tr>
+<td><code>security</code></td>
+<td>high-confidence credential material on added lines</td>
+<td>vendor/assigned/entropy findings</td>
+</tr>
+<tr>
+<td><code>design</code></td>
+<td>repository architecture constraints represented as YAML</td>
+<td>forbidden/required pattern findings</td>
+</tr>
+<tr>
+<td><code>rules</code></td>
+<td>project/framework checks without a new Java module</td>
+<td><code>rules.&lt;pack&gt;.&lt;rule&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="review-focus">Review focus</h3>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Problem solved</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>density</code></td>
+<td>unusually thin logic/entropy</td>
+<td>advisory in recommended profiles</td>
+</tr>
+<tr>
+<td><code>cohesion</code></td>
+<td>broad multi-area/file changes</td>
+<td>advisory</td>
+</tr>
+<tr>
+<td><code>duplication</code></td>
+<td>exact normalized block copied from existing source</td>
+<td>intrinsically advisory</td>
+</tr>
+<tr>
+<td><code>review-routing</code></td>
+<td>deterministic review tier from paths, lines, and files</td>
+<td>always advisory; never fails CI</td>
+</tr>
+<tr>
+<td><code>external</code></td>
+<td>findings from a trusted analyzer already used by the project</td>
+<td>tool-configured hard/warn</td>
+</tr>
+</tbody>
+</table>
+<h3 id="governance-surfaces">Governance surfaces</h3>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Problem solved</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>doc-integrity</code></td>
+<td>broken local links, paths, references, commands, required mentions</td>
+<td>opt-in hard/warn</td>
+</tr>
+<tr>
+<td><code>pr-metadata</code></td>
+<td>weak title/body/template/disclosure structure</td>
+<td>opt-in hard/warn</td>
+</tr>
+<tr>
+<td><code>license-header</code></td>
+<td>missing approved markers on new source files</td>
+<td>opt-in hard/warn</td>
+</tr>
+<tr>
+<td><code>jev</code></td>
+<td>calibrated questions needing model judgement</td>
+<td>always advisory, external input declared</td>
+</tr>
+<tr>
+<td><code>change-policy</code></td>
+<td>pull-request shape from deterministic facts</td>
+<td>opt-in; <code>oss-maintainer</code> stays advisory except mega-diff</td>
+</tr>
+<tr>
+<td><code>deadcode</code></td>
+<td>commented-out code added by the change</td>
+<td>opt-in advisory</td>
+</tr>
+<tr>
+<td><code>build-smell</code></td>
+<td>hardcoded paths and unpinned base images in build files; CI changes that hide failing tests</td>
+<td>opt-in advisory</td>
+</tr>
+<tr>
+<td><code>tangled-change</code></td>
+<td>one change spans more file categories than the configured maximum</td>
+<td>opt-in advisory</td>
+</tr>
+<tr>
+<td><code>review-effort</code></td>
+<td>size band from changed lines and files</td>
+<td>opt-in advisory</td>
+</tr>
+<tr>
+<td><code>change-category</code></td>
+<td>one category from the title or the changed files</td>
+<td>opt-in advisory</td>
+</tr>
+</tbody>
+</table>
+<p>The detailed algorithm, configuration, examples, and test map for each gate live in its module README. See <a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a> for recommended combinations.</p>
+<h2 id="6-trust-and-evidence-architecture">6. Trust and evidence architecture</h2>
+<p><img alt="AIV trust and evidence flow" src="images/aiv-trust-evidence.svg" /></p>
+<p><img alt="AIV trust boundary comparison" src="images/fig-trust-boundary.png" /></p>
+<p><strong>Figure 7: Trust chain.</strong> The comparison picture is the earlier fail-closed boundary. <code>/aiv skip</code> is never honored: every attempt emits <code>[SKIP-IGNORED]</code> and all gates run. The proposed change is untrusted. A symbolic policy ref is pinned once to an immutable commit. The <code>.aiv</code> tree is materialized from those Git blobs into a frozen snapshot. The verdict is bound to request/config/sidecar/commit evidence. An optional OS-locked hash-chain record produces a head that can be anchored outside the log.</p>
+<h3 id="evidence-digest">Evidence digest</h3>
+<p><code>aiv verify</code> computes:</p>
+<pre><code class="language-text">SHA-256(
+  exact request bytes
+  + canonical resolved config
+  + exact frozen sidecar paths and bytes
+  + pinned policy commit (or workspace marker)
+)
+</code></pre>
+<p>The response separately includes <code>policy.digest</code>, <code>policy.commit</code>, <code>policy.source</code>, and <code>policy.fallback</code>.</p>
+<h3 id="human-overrides-and-suppressions">Human overrides and suppressions</h3>
+<ul>
+<li><code>/aiv skip</code> is disabled. Author email plus a generic good-signature flag does not authenticate an approved signer, so every attempt emits <code>[SKIP-IGNORED]</code> and the gates run. <code>skip_allowlist</code> is still parsed for compatibility and has no effect. <code>[SKIP-HONORED]</code> is only recognized in audit records written by releases before 2.0.0.</li>
+<li>Enforcement depends on the repository making the AIV check required (branch protection or a ruleset). AIV cannot block a merge when the check is optional or its workflow was removed.</li>
+<li>File-level suppression must name a rule or family.</li>
+<li>Baseline and inline suppression emit <code>[SUPPRESSED]</code> with removed rule ids.</li>
+<li>Strict policy changes fail before the PR can alter its own gate.</li>
+</ul>
+<h3 id="audit-chain">Audit chain</h3>
+<p><code>HashChainAudit.append</code> uses an in-process monitor plus OS file lock so concurrent workers cannot create sibling heads. Verification detects edits, insertion, deletion, reordering, and optional external-head mismatch. The chain is tamper-evident; independent protection comes from storing the head outside the log.</p>
+<h2 id="7-agent-and-machine-interface">7. Agent and machine interface</h2>
+<p><img alt="AIV verify interface" src="images/aiv-verify-flow.svg" /></p>
+<p><strong>Figure 7: <code>aiv verify</code>.</strong> An agent or tool sends strict JSON containing changed files/raw diff and optional policy context. The CLI resolves and freezes policy, runs the same core gates, and returns one schema-v2 JSON object on stdout. Logs remain on stderr. The response includes verdict, findings, policy/evidence digests, external inputs, and optional audit head.</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar verify \
+  --request change.json \
+  --workspace . \
+  --policy-ref origin/main \
+  --require-trusted-policy \
+  --audit-log .aiv/audit.log
+</code></pre>
+<p><code>verify --capabilities</code> is a positive handshake used by the hardened Action. There is no separate MCP server in this repository; an MCP host forwards a tool request to this stable JSON-in/JSON-out contract.</p>
+<h2 id="8-ai-dlc-architecture">8. AI-DLC architecture</h2>
+<p><img alt="AIV AI-DLC flow" src="images/aiv-aidlc-flow.svg" /></p>
+<p><strong>Figure 8: AI-DLC phase integration.</strong> The complete plugin contributes an advisory sensor and a fail-closed sensor. File mode provides fast file-local evidence. Full-request mode carries the raw diff and complete changed-file set for authoritative cross-file evidence. Blocking mode requires a trusted policy ref and rejects undeclared external inputs.</p>
+<p>Plugin source:</p>
+<pre><code class="language-text">integrations/aidlc/plugin/
+  .aidlc-plugin/plugin.json
+  sensors/aidlc-aiv.md
+  sensors/aidlc-aiv-blocking.md
+  tools/aiv-aidlc-sensor.py
+</code></pre>
+<p>See <a href="AIDLC/">AIDLC.md</a> and <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/integrations/aidlc/README.md">integrations/aidlc/README.md</a>.</p>
+<h2 id="9-deployment-architecture">9. Deployment architecture</h2>
+<p><img alt="AIV deployment topology" src="images/aiv-deployment-map.svg" /></p>
+<p><strong>Figure 9: Deployment topology.</strong> Developers normally use a small local profile. CI uses the strict trusted-policy path, machine reports, and an optional audit log. Agents and lifecycle hosts call <code>aiv verify</code> or the AI-DLC wrapper. Repository policy is one reviewed input; result outputs feed branch protection, policy engines, or human review.</p>
+<h3 id="recommended-deployment-layers">Recommended deployment layers</h3>
+<ol>
+<li><strong>Developer feedback:</strong> <code>minimal</code> or project-balanced profile, pre-commit/direct CLI.</li>
+<li><strong>CI backstop:</strong> compatible source/release jar, <code>--require-trusted-config</code>, JSON + SARIF.</li>
+<li><strong>Review surfaces:</strong> Checks, labels, comments as needed.</li>
+<li><strong>Evidence:</strong> audit log plus external head anchor; HTML/JSONL reports where useful.</li>
+<li><strong>Agent lifecycle:</strong> schema-v2 verify contract or AI-DLC full-request sensor.</li>
+</ol>
+<h2 id="10-gate-discovery-and-adding-capabilities">10. Gate discovery and adding capabilities</h2>
+<p>All Java gates register their implementation in:</p>
+<pre><code class="language-text">META-INF/services/io.github.vaquarkhan.aiv.port.QualityGate
+</code></pre>
+<p><code>aiv-cli</code> shade configuration merges service entries. Add a Java module only when a new capability is required, such as parsing, process execution, or network access. Add project/framework text/structure policy through <code>aiv-plugin-rules</code> YAML instead.</p>
+<h3 id="new-java-gate-checklist">New Java gate checklist</h3>
+<ol>
+<li>Depend on <code>aiv-api</code>.</li>
+<li>Implement <code>QualityGate</code>.</li>
+<li>Return stable structured findings.</li>
+<li>Register with ServiceLoader.</li>
+<li>Add module to root POM and CLI dependency graph.</li>
+<li>Decide default-on/off and hard/advisory posture.</li>
+<li>Add offline explain content.</li>
+<li>Add detailed module README and tests.</li>
+<li>Pass the module coverage gate and full reactor.</li>
+</ol>
+<h2 id="11-command-and-data-flow-summary">11. Command and data-flow summary</h2>
+<table>
+<thead>
+<tr>
+<th>Command/path</th>
+<th>Diff source</th>
+<th>Policy source</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>default CLI</td>
+<td>Git</td>
+<td>pinned base snapshot or visible workspace fallback</td>
+<td>human + optional JSON/SARIF/GitHub/audit</td>
+</tr>
+<tr>
+<td>strict Action/CI</td>
+<td>Git</td>
+<td>pinned base snapshot, exact live-tree match required</td>
+<td>required verdict + JSON/SARIF</td>
+</tr>
+<tr>
+<td><code>--diff-json</code></td>
+<td>strict JSON file</td>
+<td>copied workspace snapshot</td>
+<td>same gate pipeline</td>
+</tr>
+<tr>
+<td><code>aiv verify</code></td>
+<td>stdin/request JSON</td>
+<td>trusted Git or workspace snapshot</td>
+<td>one schema-v2 JSON object</td>
+</tr>
+<tr>
+<td>AI-DLC file sensor</td>
+<td>one file</td>
+<td>verify policy</td>
+<td>file-local sensor result</td>
+</tr>
+<tr>
+<td>AI-DLC full request</td>
+<td>full changed set/raw diff</td>
+<td>verify trusted policy</td>
+<td>authoritative phase evidence</td>
+</tr>
+<tr>
+<td><code>audit verify</code></td>
+<td>audit log</td>
+<td>external expected head optional</td>
+<td>intact/broken/head mismatch</td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td>verified audit records</td>
+<td>labels CSV optional</td>
+<td>static HTML + JSONL</td>
+</tr>
+<tr>
+<td><code>proposal</code></td>
+<td>file/wiki/issue source</td>
+<td>template + captured content</td>
+<td>proposal findings + optional audit</td>
+</tr>
+<tr>
+<td><code>triage snapshot</code></td>
+<td>GitHub pull requests</td>
+<td>none; capture is read-only</td>
+<td><code>aiv-triage-snapshot/1</code></td>
+</tr>
+<tr>
+<td><code>triage replay</code></td>
+<td>saved snapshot</td>
+<td>triage policy file</td>
+<td>dry-run action proposals</td>
+</tr>
+<tr>
+<td><code>triage readiness</code></td>
+<td>gate JSON report</td>
+<td>none</td>
+<td><code>aiv-readiness/1</code> labels</td>
+</tr>
+<tr>
+<td><code>triage apply</code></td>
+<td>replay result</td>
+<td><code>--approve-labels</code></td>
+<td>label writes only</td>
+</tr>
+<tr>
+<td><code>attest</code></td>
+<td>evidence digest</td>
+<td>voluntary statement</td>
+<td>human-review audit record</td>
+</tr>
+</tbody>
+</table>
+<h2 id="12-related-documentation">12. Related documentation</h2>
+<ul>
+<li><a href="HELLO-WORLD/">HELLO-WORLD.md</a>: exercise every capability one by one.</li>
+<li><a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a>: mandatory/optional modules and recommended profiles.</li>
+<li><a href="DEVELOPER-CONFIGURATION/">DEVELOPER-CONFIGURATION.md</a>: full gate/config reference.</li>
+<li><a href="MCP/">MCP.md</a>: strict verify schema.</li>
+<li><a href="AIDLC/">AIDLC.md</a>: lifecycle sensor integration.</li>
+<li><a href="EVIDENCE-AND-PROPOSALS/">EVIDENCE-AND-PROPOSALS.md</a>: audit/report/proposal operations and <code>aiv attest</code>.</li>
+<li><a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a>: snapshot, replay, readiness, and approved label apply.</li>
+<li><a href="DEVELOPER-GUIDE/">DEVELOPER-GUIDE.md</a>: build and extend AIV.</li>
+</ul>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>ARCHITECTURE.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

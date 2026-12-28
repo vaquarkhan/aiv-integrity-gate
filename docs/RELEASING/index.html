@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Release runbook and recovery path | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="release-runbook-and-recovery-path">Release runbook and recovery path</h1>
+<p>This page lets a second maintainer cut an AIV release without help, and lets an adopter keep running AIV if releases stop. The release conditions and the post-release smoke test are in <a href="RELEASE-CANDIDATE/">RELEASE-CANDIDATE.md</a>. This page adds the commands, the access each step needs, and what to do when a step fails.</p>
+<p>The project has one release-capable maintainer today. Adding a second one is a project decision. This page does not make it.</p>
+<h2 id="access-a-release-operator-needs">Access a release operator needs</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Merge the release pull request and push the tag</td>
+<td>Admin or maintain role on <code>vaquarkhan/aiv-integrity-gate</code> (tags <code>v*</code> run the release workflow)</td>
+</tr>
+<tr>
+<td>GitHub release, JAR asset, <code>.sha256</code>, attestations, GHCR image</td>
+<td>None beyond the tag push. <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.github/workflows/release-github.yml"><code>release-github.yml</code></a> uses <code>GITHUB_TOKEN</code></td>
+</tr>
+<tr>
+<td>Maven Central</td>
+<td>Repository secrets <code>CENTRAL_TOKEN_USERNAME</code>, <code>CENTRAL_TOKEN_PASSWORD</code>, <code>GPG_PRIVATE_KEY</code>, <code>GPG_PASSPHRASE</code>, and the verified <code>io.github.vaquarkhan</code> namespace on central.sonatype.com</td>
+</tr>
+<tr>
+<td>GHCR package visibility and Actions access</td>
+<td>Owner of the <code>aiv-cli</code> package (Package settings)</td>
+</tr>
+<tr>
+<td>Marketplace listing</td>
+<td>Owner of the repository, in the GitHub UI (<a href="MARKETPLACE/">MARKETPLACE.md</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>The Central token and GPG key are held by the current maintainer. A second operator needs their own Central user token on the same namespace and a GPG key whose public half is on a public keyserver. Store them as the same four repository secrets.</p>
+<h2 id="1-bump-the-version">1. Bump the version</h2>
+<p>Work on a branch from <code>main</code>. Pick the next version <code>X.Y.Z</code> (no <code>v</code> prefix).</p>
+<pre><code class="language-bash">mvn -B -ntp org.codehaus.mojo:versions-maven-plugin:2.16.2:set -DnewVersion=X.Y.Z -DgenerateBackupPoms=false -DupdateBuildOutputTimestampPolicy=never
+scripts/sync-action-version.sh        # Windows: scripts/sync-action-version.ps1
+</code></pre>
+<p><code>versions:set</code> updates the root <code>pom.xml</code> and every module. Leave <code>project.build.outputTimestamp</code> alone; it keeps the GitHub and Central JARs byte-identical. The sync script sets the <code>aiv-version</code> default in <code>action.yml</code>, <code>AIV_VERSION</code> in <code>presets/triage/aiv-triage-schedule.yml</code>, and <code>ARG AIV_VERSION</code> in the root <code>Dockerfile</code>.</p>
+<p>Then:</p>
+<ul>
+<li>Move the <code>Unreleased</code> section of <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/CHANGELOG.md">CHANGELOG.md</a> under <code>## X.Y.Z</code>.</li>
+<li>Update current-release install and usage lines (README, <code>CONTRIBUTING.md</code>, <code>aiv-cli/README.md</code>, <code>demos/</code>, tutorials) from the old version to <code>X.Y.Z</code>. Leave historical benchmark and proof references at the version they were measured with.</li>
+<li>Do not change the checksum pins in <a href="DEPLOYMENT/">DEPLOYMENT.md</a> or <a href="GITHUB-QUICKSTART/">GITHUB-QUICKSTART.md</a> yet. They need the published digest from step 5.</li>
+</ul>
+<h2 id="2-validate-locally">2. Validate locally</h2>
+<pre><code class="language-bash">mvn -B -ntp clean verify
+java -jar aiv-cli/target/aiv-cli-X.Y.Z.jar --version
+java -jar aiv-cli/target/aiv-cli-X.Y.Z.jar verify --capabilities
+python scripts/validate-docs.py
+python scripts/validate-presets.py
+python scripts/validate-release-contract.py
+java -jar aiv-cli/target/aiv-cli-X.Y.Z.jar --workspace . --diff origin/main --require-trusted-config
+</code></pre>
+<p><code>clean verify</code> enforces 100% line coverage. The capability output must contain <code>trusted-policy</code>. Open the release pull request and merge it only when every check passes: <code>aiv</code> and the shared checks from <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.github/workflows/checks.yml"><code>checks.yml</code></a> (<code>Python suites</code>, <code>CLI e2e regression</code>, <code>Release contract and presets</code>).</p>
+<h2 id="3-tag">3. Tag</h2>
+<p>Tag the merge commit on <code>main</code>, not the branch head:</p>
+<pre><code class="language-bash">git fetch origin
+git tag -a vX.Y.Z -m &quot;Release X.Y.Z&quot; origin/main
+git push origin vX.Y.Z
+</code></pre>
+<p>The tag push runs "Release (GitHub)". It stops if the tag does not match the committed <code>pom.xml</code> version. Before it builds or publishes anything, it runs <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.github/workflows/checks.yml"><code>checks.yml</code></a> on the tagged commit: the Python suites, <code>validate-docs.py</code>, the CLI E2E regression, <code>validate-release-contract.py</code> and <code>validate-presets.py</code>. The release job then runs <code>mvn clean verify</code>. "Publish to Maven Central" runs the same <code>checks.yml</code> on the tag before <code>mvn clean deploy</code>, which runs the tests and coverage check again.</p>
+<h2 id="4-github-release-and-ghcr-image">4. GitHub release and GHCR image</h2>
+<p>Watch the "Release (GitHub)" run. It builds and tests the tag, attaches <code>aiv-cli-X.Y.Z.jar</code> and <code>aiv-cli-X.Y.Z.jar.sha256</code>, attests the JAR, and pushes <code>ghcr.io/vaquarkhan/aiv-cli:X.Y.Z</code> and <code>:latest</code> with an attestation.</p>
+<p>Check:</p>
+<pre><code class="language-bash">gh release view vX.Y.Z --repo vaquarkhan/aiv-integrity-gate
+gh release download vX.Y.Z --repo vaquarkhan/aiv-integrity-gate --pattern 'aiv-cli-X.Y.Z.jar*'
+sha256sum -c aiv-cli-X.Y.Z.jar.sha256
+gh attestation verify aiv-cli-X.Y.Z.jar --repo vaquarkhan/aiv-integrity-gate
+gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:X.Y.Z --repo vaquarkhan/aiv-integrity-gate
+docker pull ghcr.io/vaquarkhan/aiv-cli:X.Y.Z
+</code></pre>
+<p>If the release exists but the image push failed, run "Publish image (GHCR)" (<a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.github/workflows/publish-image.yml"><code>publish-image.yml</code></a>) with <code>release_version: X.Y.Z</code>. It rebuilds the image from the attached JAR after checking its <code>.sha256</code>. A first push creates the GHCR package as private; make it public in Package settings.</p>
+<h2 id="5-maven-central">5. Maven Central</h2>
+<p>Run "Publish to Maven Central" (<a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.github/workflows/publish-maven-central.yml"><code>publish-maven-central.yml</code></a>) from the Actions tab with <code>release_version: X.Y.Z</code>, or:</p>
+<pre><code class="language-bash">gh workflow run publish-maven-central.yml --repo vaquarkhan/aiv-integrity-gate -f release_version=X.Y.Z
+</code></pre>
+<p>It checks out the tag and refuses to deploy if the tag commit or version does not match. Central can take some time to show a new version on <code>repo1.maven.org</code>. Then confirm the Central JAR is the same bytes as the GitHub asset:</p>
+<pre><code class="language-bash">curl -fsSL -o central.jar https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/X.Y.Z/aiv-cli-X.Y.Z.jar
+curl -fsSL https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/X.Y.Z/aiv-cli-X.Y.Z.jar.sha256
+sha256sum central.jar aiv-cli-X.Y.Z.jar
+java -jar central.jar verify --capabilities
+</code></pre>
+<p>The two digests must match. If they do not, do not update the docs pins; open an issue and publish a fixed follow-up version.</p>
+<h2 id="6-pin-the-docs-and-publish-the-listing">6. Pin the docs and publish the listing</h2>
+<p>In a follow-up pull request:</p>
+<ul>
+<li>Set the release, both channel digests and the <code>cli-jar-sha256</code> pin in <a href="DEPLOYMENT/">DEPLOYMENT.md</a>, and the CLI version, Action commit SHA and <code>cli-jar-sha256</code> in <a href="GITHUB-QUICKSTART/">GITHUB-QUICKSTART.md</a>. <code>scripts/validate-release-contract.py</code> fails if another page pins a different digest.</li>
+<li>The Action commit SHA is <code>git rev-parse vX.Y.Z^{commit}</code>.</li>
+</ul>
+<p>No floating major tag (such as <code>v3</code>) is published; adopters pin a full tag or commit SHA. Do not create one without a separate decision.</p>
+<p>Publish the Marketplace release as described in <a href="MARKETPLACE/">MARKETPLACE.md</a>, then run the post-release smoke test in <a href="RELEASE-CANDIDATE/">RELEASE-CANDIDATE.md</a>.</p>
+<h2 id="7-move-main-to-the-next-snapshot">7. Move main to the next snapshot</h2>
+<p>Before more features merge, move <code>main</code> to the next development version, for example <code>X.Y.(Z+1)-SNAPSHOT</code>, with the same <code>versions:set</code> command. Do not run the sync script: <code>action.yml</code>, the triage preset and the <code>Dockerfile</code> keep downloading the last published release from Maven Central, and the sync scripts refuse a <code>-SNAPSHOT</code> version. <code>scripts/validate-release-contract.py</code> fails if any of those three pins is a snapshot, if they disagree, or if a release <code>pom.xml</code> differs from them. A snapshot build reports its version in <code>--version</code>, and <code>aiv init --workflow</code> from a snapshot build tracks <code>main</code> instead of pinning an unpublished release.</p>
+<h2 id="when-a-release-step-fails">When a release step fails</h2>
+<ul>
+<li><strong>Never move or delete a published tag, and never replace a release asset or Central artifact.</strong> Central artifacts are immutable. Fix forward with <code>X.Y.(Z+1)</code>.</li>
+<li><strong>Release workflow failed before <code>gh release create</code>:</strong> nothing was published. Fix on <code>main</code>, then delete the unpublished tag (<code>git push origin :refs/tags/vX.Y.Z</code>) only if no release, asset or image exists for it. Otherwise bump the version.</li>
+<li><strong>Release created, image missing:</strong> run "Publish image (GHCR)".</li>
+<li><strong>Central deploy failed:</strong> rerun "Publish to Maven Central" for the same tag. If Central rejected an already-published version, the artifacts are already there; verify them as in step 5.</li>
+<li><strong>A released version is broken:</strong> publish a fixed version, add a CHANGELOG entry that names the broken version, and keep the docs pinned to the last good version until the fix is verified.</li>
+</ul>
+<h2 id="for-adopters-internal-build-and-rollback">For adopters: internal build and rollback</h2>
+<p>AIV runs from a JAR you pin. Nothing in a consumer workflow depends on this repository staying active, as long as you keep a copy of a released JAR or its source.</p>
+<p><strong>Roll back to an earlier release.</strong> Set the Action input <code>aiv-version</code> to the earlier version and its <code>cli-jar-sha256</code>, and pin <code>uses:</code> to that release's commit SHA. Earlier JARs stay on Maven Central and on the GitHub release pages. The hardened Action only accepts a CLI whose <code>verify --capabilities</code> output includes <code>trusted-policy</code>; check that before pinning an older version. Your <code>.aiv/</code> policy is plain files in your repository; keep it compatible with the version you pin (see <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/CHANGELOG.md">CHANGELOG.md</a>).</p>
+<p><strong>Mirror a release internally.</strong> Copy <code>aiv-cli-X.Y.Z.jar</code> and its <code>.sha256</code> into an internal artifact store and use it from the Action:</p>
+<pre><code class="language-yaml">- uses: vaquarkhan/aiv-integrity-gate@&lt;full commit SHA&gt;  # or your internal fork of the Action
+  with:
+    cli-jar-url: https://artifacts.example.internal/aiv/aiv-cli-X.Y.Z.jar
+    cli-jar-sha256: &quot;&lt;64 hexadecimal characters&gt;&quot;
+</code></pre>
+<p>For the container image, copy <code>ghcr.io/vaquarkhan/aiv-cli:X.Y.Z</code> into an internal registry and reference it by digest.</p>
+<p><strong>Build from source.</strong> The build needs JDK 17 and Maven.</p>
+<pre><code class="language-bash">git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
+cd aiv-integrity-gate
+git checkout vX.Y.Z
+mvn -B -ntp clean verify
+sha256sum aiv-cli/target/aiv-cli-X.Y.Z.jar
+</code></pre>
+<p>From 3.0.5 the build is reproducible, so the digest should equal the published <code>.sha256</code> for that tag. Use the JAR with <code>cli-jar-path</code> in the Action, or host it and use <code>cli-jar-url</code> with its digest.</p>
+<p><strong>Run a fork.</strong> Fork the repository (or mirror it internally), apply patches on a branch from a release tag, and give the build a distinct version such as <code>X.Y.Z-internal.1</code> with <code>versions:set</code>. Pin consumers to your fork's commit SHA and your JAR digest. The Action and CLI read no state from the upstream repository at run time, except the optional <code>release-checksum-base</code> used when <code>aiv-version</code> is set without <code>cli-jar-sha256</code>; set <code>cli-jar-sha256</code> or <code>cli-jar-url</code> to avoid it.</p></main><footer class="site"><p>Rendered from <code>RELEASING.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

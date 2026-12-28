@@ -36,20 +36,26 @@ public final class GitDiffProvider implements DiffProvider {
     private static final long DEFAULT_GIT_TIMEOUT_SECONDS = 120;
     private static final Pattern SKIP_DIRECTIVE_LINE = Pattern.compile("^\\s*/?aiv\\s+skip\\s*$");
 
+    static java.util.function.Function<String, String> ENV = System::getenv;
+    private static final long DEFAULT_CAPTURE_BYTES = 64L * 1024 * 1024;
+    private static final long MAX_CAPTURE_BYTES = 1024L * 1024 * 1024;
+
     /**
-     * Max bytes read from a captured {@code git} stdout temp file (default 64MB). Tests may set
-     * {@code aiv.git.capture.max.bytes} lower to exercise truncation without huge output.
+     * Max bytes read from a captured {@code git} stdout temp file (default 64MB). Set the JVM property
+     * {@code aiv.git.capture.max.bytes} or environment variable {@code AIV_GIT_CAPTURE_MAX_BYTES}. The property
+     * wins. The value is capped at 1GiB so a typo cannot make AIV allocate without a bound.
      */
     static long maxGitCaptureBytes() {
         String raw = System.getProperty("aiv.git.capture.max.bytes");
+        if (raw == null || raw.isBlank()) raw = ENV.apply("AIV_GIT_CAPTURE_MAX_BYTES");
         if (raw == null || raw.isBlank()) {
-            return 64L * 1024 * 1024;
+            return DEFAULT_CAPTURE_BYTES;
         }
         try {
             long v = Long.parseLong(raw.trim());
-            return v < 1 ? 64L * 1024 * 1024 : v;
+            return v < 1 ? DEFAULT_CAPTURE_BYTES : Math.min(v, MAX_CAPTURE_BYTES);
         } catch (NumberFormatException e) {
-            return 64L * 1024 * 1024;
+            return DEFAULT_CAPTURE_BYTES;
         }
     }
 
@@ -478,7 +484,8 @@ public final class GitDiffProvider implements DiffProvider {
             return appendOrSplit(workspace, baseRef, headRef, batch.subList(mid, batch.size()),
                     pathspecsOf(batch.subList(mid, batch.size())), kept, omitted, budgetSpent);
         }
-        if (kept.length() + patch.length() > maxGitCaptureBytes()) {
+        if (kept.toString().getBytes(StandardCharsets.UTF_8).length
+                + patch.getBytes(StandardCharsets.UTF_8).length > maxGitCaptureBytes()) {
             if (batch.size() == 1) {
                 omitted.add(changeKey(batch.get(0)));
                 budgetSpent[0] = true;

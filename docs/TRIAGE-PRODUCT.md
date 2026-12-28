@@ -21,6 +21,12 @@ A generic linter checks code. An AI reviewer gives an opinion. AIV Triage answer
 
 This makes policy automation testable before it touches a live PR.
 
+## Relationship to the review funnel
+
+AIV's per-PR review disposition uses code evidence, change shape, and supplied queue facts. Queue state cannot be inferred reliably from a diff. In the frozen 100-PR study, code and shape routed 10 of 15 known duplicate/replacement examples outside normal review. Supplying the known duplicate fact routed all 15 to `TRIAGE_POLICY`.
+
+Triage is the source of that repository context. It can replay queue policy offline, explain why a duplicate, burst, stale draft, or CI state changes workflow, and supply bounded facts to the per-PR funnel. The fact routes attention; it does not block CI, infer agent authorship, or decide merge value.
+
 ## MVP safety contract
 
 `aiv triage replay` is offline and side-effect free.

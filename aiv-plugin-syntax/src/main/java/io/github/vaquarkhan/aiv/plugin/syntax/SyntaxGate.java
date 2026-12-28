@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * Parse-validity pre-gate. Java / YAML / JSON in-process; Python / JS / TS / Go via external
+ * Parse-validity pre-gate. Java / YAML / JSON / TypeScript / JSX / TSX in-process; Python / JS / Go via external
  * toolchains when present (skipped when absent — precision-first).
  */
 public final class SyntaxGate implements QualityGate {
@@ -49,12 +49,15 @@ public final class SyntaxGate implements QualityGate {
     private final SourceValidator tsValidator;
     private final SourceValidator goValidator;
     private final BlobReader blobs;
+    /** In-process TypeScript / TSX / JSX parser: (lower-cased path, source). Null keeps the toolchain-only path. */
+    private final java.util.function.BiFunction<String, String, ValidationResult> typedParser;
 
     public SyntaxGate() {
         this(new PythonSyntaxValidator(new ProcessCommandExecutor()),
                 new NodeSyntaxValidator(new ProcessCommandExecutor(), false, false),
                 new NodeSyntaxValidator(new ProcessCommandExecutor(), true, false),
-                new GoSyntaxValidator(new ProcessCommandExecutor()));
+                new GoSyntaxValidator(new ProcessCommandExecutor()), SyntaxGate::readGitBlob,
+                new SwcSyntaxValidator()::validate);
     }
 
     /** Test hook: python only; other languages treated as OK skip. */
@@ -70,6 +73,13 @@ public final class SyntaxGate implements QualityGate {
     /** Test hook: inject the base-blob reader so pre-existing parse failures need no git process. */
     SyntaxGate(SourceValidator pythonValidator, SourceValidator jsValidator,
                SourceValidator tsValidator, SourceValidator goValidator, BlobReader blobs) {
+        this(pythonValidator, jsValidator, tsValidator, goValidator, blobs, null);
+    }
+
+    SyntaxGate(SourceValidator pythonValidator, SourceValidator jsValidator,
+               SourceValidator tsValidator, SourceValidator goValidator, BlobReader blobs,
+               java.util.function.BiFunction<String, String, ValidationResult> typedParser) {
+        this.typedParser = typedParser;
         this.pythonValidator = pythonValidator;
         this.jsValidator = jsValidator;
         this.tsValidator = tsValidator;
@@ -89,12 +99,16 @@ public final class SyntaxGate implements QualityGate {
         List<Finding> findings = new ArrayList<>();
         boolean strictToolchains = context.getConfig().findGate(getId())
                 .map(g -> Boolean.TRUE.equals(g.getConfig().get("strict_toolchains"))).orElse(false);
+        java.util.Map<ChangedFile, ValidationResult> batched = new java.util.IdentityHashMap<>();
+        batch(context.getDiff().getChangedFiles(), ".py", pythonValidator, batched);
+        batch(context.getDiff().getChangedFiles(), ".go", goValidator, batched);
         for (ChangedFile file : context.getDiff().getChangedFiles()) {
             String content = file.getContent();
             if (content == null || content.isBlank()) {
                 continue;
             }
-            ValidationResult vr = validateByType(file.getPath().toLowerCase(), content);
+            ValidationResult vr = batched.containsKey(file) ? batched.get(file)
+                    : validateByType(file.getPath().toLowerCase(), content);
             if (vr == null) {
                 continue;
             }
@@ -136,6 +150,27 @@ public final class SyntaxGate implements QualityGate {
         return GateResult.pass(getId());
     }
 
+    /** Validates every changed file with this extension in one toolchain call (one process per 200 files). */
+    private static void batch(List<ChangedFile> files, String extension, SourceValidator validator,
+                              java.util.Map<ChangedFile, ValidationResult> out) {
+        List<ChangedFile> picked = new ArrayList<>();
+        List<String> sources = new ArrayList<>();
+        for (ChangedFile file : files) {
+            String content = file.getContent();
+            if (content != null && !content.isBlank() && file.getPath().toLowerCase().endsWith(extension)) {
+                picked.add(file);
+                sources.add(content);
+            }
+        }
+        if (picked.size() < 2) {
+            return;
+        }
+        List<ValidationResult> results = validator.validateAll(sources);
+        for (int i = 0; i < picked.size(); i++) {
+            out.put(picked.get(i), results.get(i));
+        }
+    }
+
     private ValidationResult validateByType(String lowerPath, String content) {
         if (lowerPath.endsWith(".java")) {
             if (startsWithHash(content)) {
@@ -147,9 +182,17 @@ public final class SyntaxGate implements QualityGate {
             return pythonValidator.validate(content);
         }
         if (lowerPath.endsWith(".jsx") || lowerPath.endsWith(".tsx")) {
-            return ValidationResult.skipped("JSX/TSX requires a configured transform");
+            return typedParser == null ? ValidationResult.skipped("JSX/TSX requires a configured transform")
+                    : typedParser.apply(lowerPath, content);
         }
-        if (lowerPath.endsWith(".ts") || lowerPath.endsWith(".mts")) {
+        if (lowerPath.endsWith(".ts") || lowerPath.endsWith(".mts") || lowerPath.endsWith(".cts")) {
+            if (typedParser != null) {
+                ValidationResult parsed = typedParser.apply(lowerPath, content);
+                if (!parsed.skipped()) {
+                    return parsed;
+                }
+            }
+            // No in-process parser on this platform: Node's type eraser can confirm a file, never fail it.
             return tsValidator.validate(content);
         }
         if (lowerPath.endsWith(".js") || lowerPath.endsWith(".mjs") || lowerPath.endsWith(".cjs")) {
@@ -213,7 +256,8 @@ public final class SyntaxGate implements QualityGate {
         if (base == null || base.isBlank()) {
             return false;
         }
-        ValidationResult before = validateByType(file.getPath().toLowerCase(), base);
+        String oldPath = file.getOldPath() != null ? file.getOldPath() : file.getPath();
+        ValidationResult before = validateByType(oldPath.toLowerCase(), base);
         return before != null && !before.valid() && !before.skipped();
     }
 

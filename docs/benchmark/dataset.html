@@ -1,68 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dataset</title>
-<style>
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-body { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.6; color: #1b1f2a; background: #fff; }
-header.site { background: #1f3a93; color: #fff; }
-header.site .inner { max-width: 1080px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
-header.site .brand { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; font-size: 20px; color: #fff; text-decoration: none; }
-header.site .brand small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
-nav.main { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-left: auto; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; }
-nav.main a { color: #fff; text-decoration: none; padding: 6px 10px; border-radius: 6px; }
-nav.main a.current { background: #fff; color: #1f3a93; font-weight: 700; }
-main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 60px; }
-h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.2; }
-h1 { font-size: 40px; margin: 10px 0 8px; }
-h2 { font-size: 28px; margin-top: 40px; border-bottom: 3px solid #d9480f; padding-bottom: 6px; }
-p.lede { font-size: 22px; color: #4b5160; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 24px 0; }
-.kpi { background: #f4f6fb; border: 1px solid #d7dce6; border-top: 6px solid #1f3a93; border-radius: 10px; padding: 16px 18px; }
-.kpi.orange { border-top-color: #d9480f; }
-.kpi.purple { border-top-color: #6b2fb3; }
-.kpi .num { font-family: "Segoe UI", Arial, sans-serif; font-size: 34px; font-weight: 800; line-height: 1.1; }
-.kpi .lbl { font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; color: #4b5160; }
-table { border-collapse: collapse; width: 100%; margin: 18px 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 16px; }
-th, td { border: 1px solid #d7dce6; padding: 9px 12px; text-align: left; vertical-align: top; }
-th { background: #1f3a93; color: #fff; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-tbody tr:nth-child(even) { background: #f4f6fb; }
-.callout { border-left: 8px solid #d9480f; background: #fff7f1; padding: 14px 20px; margin: 22px 0; }
-a { color: #1f3a93; }
-.muted { color: #4b5160; }
-footer.site { max-width: 1080px; margin: 0 auto; padding: 18px 24px 40px; color: #4b5160; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; border-top: 1px solid #d7dce6; }
-svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #1b1f2a; }
-</style>
-  <link rel="stylesheet" href="../assets/site.css?v=7">
-</head>
-<body>
-<script src="../assets/site-nav.js?v=5" data-depth="1" data-page="results"></script>
-<header class="site"><div class="inner">
-<a class="brand" href="index.html">AIV Integrity Gate<small>Full stored-patch benchmark</small></a>
-<nav class="main"><a href="index.html" class="">Overview</a><a href="dataset.html" class="current">Dataset</a><a href="results.html" class="">Full run</a><a href="limits.html" class="">Limits</a></nav>
-</div></header>
-<main>
-
-<h1>Two layers were on disk. One was executed.</h1>
-<table>
-<thead><tr><th>Layer</th><th class="num">Rows</th><th>What AIV could do</th></tr></thead>
-<tbody>
-<tr><td>Airflow metadata index, one year</td><td class="num">15,575</td><td>Nothing. No patch is stored. Labels are not defect truth.</td></tr>
-<tr><td>Every stored patch file</td><td class="num">2,098</td><td>Executed. The patch was applied onto the file at the recorded base commit, then aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2) scored the diff with all 23 gates enabled (files the fixes cannot change keep their aiv-cli 3.0.0 result).</td></tr>
-<tr><td>of which Apache Airflow files</td><td class="num">1,219</td><td>Executed. Proof folder plus the year folder.</td></tr>
-<tr><td>of which other project files</td><td class="num">879</td><td>Executed. Every stored patch file in those folders.</td></tr>
-<tr><td>Unique pull requests</td><td class="num">2,080</td><td>Some Airflow pull requests are stored twice, once in each Airflow folder.</td></tr>
-</tbody>
-</table>
-<div class="callout">
-<p>Unscored means the stored patch could not be applied or had no file hunks. It is not a pass and not a block. Errors: 45.</p>
-</div>
-
-</main>
-<footer class="site">Measured with aiv-cli 3.0.1 + calibration fixes (shipped in 3.0.2); files the fixes cannot change keep their aiv-cli 3.0.0 result. Rows: benchmarks/industry-e2e/results-full-23-fixed/rows.jsonl (3.0.0 rows: results-full-23). Policy enables all 23 gates. Hard findings are syntax, invariant, dependency, assertion-free tests, and security. The other gates are advisory. jev was enabled and skipped because TYPESAFE_API_KEY was not set. The 15,575-row index was not executed, because those records have no patch.</footer>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frozen dataset | AIV</title><meta name="description" content="Selection, language, repository, and evidence design for the frozen AIV 100-PR funnel study."><link rel="stylesheet" href="../assets/site.css?v=11"><style>.bench-nav{display:flex;gap:8px;flex-wrap:wrap}.bench-nav a{padding:7px 11px;border:1px solid var(--line);border-radius:999px}.call{border-left:7px solid var(--green);background:#ecfdf5;padding:15px 20px;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.card h3{margin-top:0}</style></head><body><script src="../assets/site-nav.js?v=6" data-depth="1" data-page="results"></script><main class="aiv-shell">
+<p class="aiv-eyebrow">Frozen 100-PR study</p><h1>Thirty repositories, mixed languages, fixed ranges</h1><p class="aiv-lede">The selection was frozen before AIV and model scoring. It is a stratified replay designed to test the product funnel, not a prevalence survey.</p><nav class="bench-nav" aria-label="Benchmark pages"><a href="index.html">Overview</a><a href="dataset.html">Dataset</a><a href="results.html">Detailed results</a><a href="repositories.html">Repository history</a><a href="limits.html">Limits</a></nav>
+<section class="aiv-panel"><h2>Selection layers</h2><table><thead><tr><th>Layer</th><th>PRs</th><th>Repositories</th><th>Purpose</th></tr></thead><tbody><tr><td>Phase 0 historical PRs</td><td>85</td><td>15</td><td>Real human-authored and mixed-origin pull requests with reviewed, unreviewed, merged, and closed outcomes.</td></tr><tr><td>Agent duplicate/replacement cohort</td><td>15</td><td>15 additional</td><td>AIDev/Jinx-labelled examples used to test code-shape routing and the effect of a known duplicate queue fact.</td></tr><tr><td><strong>Total</strong></td><td><strong>100</strong></td><td><strong>30</strong></td><td>Frozen selection and recorded run evidence. Base/head SHAs are published for the 85 Phase 0 rows; the 15 agent rows are explicitly marked frozen fixtures.</td></tr></tbody></table><div class="call"><strong>Agent-authored is a supplied dataset label.</strong> AIV does not infer authorship from prose, source style, commits, or identity.</div></section>
+<section class="aiv-panel"><h2>Language and repository coverage</h2><figure class="aiv-figure"><img src="../images/funnel-100-language-repos.svg" alt="Language and repository coverage of the frozen sample"><figcaption>Primary PR language is assigned from changed-file composition. Mixed pull requests can contribute files to several changed-file categories.</figcaption></figure><div class="grid"><article class="card"><h3>JVM</h3><p>Apache Kafka, Flink, Beam, and other Java/JVM changes. Eleven PRs were JVM-primary and 227 changed files were JVM files.</p></article><article class="card"><h3>Python</h3><p>Django, FastAPI, pandas, and other Python projects. Seventeen PRs were Python-primary and 270 changed files were Python.</p></article><article class="card"><h3>JavaScript and Node.js</h3><p>Node.js, VS Code, Next.js, and TypeScript-family repositories. Eleven PRs were JS/TS-primary and 154 changed files were JS/TS.</p></article><article class="card"><h3>Other coverage</h3><p>Go, Rust, C/C++, Swift, docs, configuration/data, and additional agent repositories were represented.</p></article></div></section>
+<section class="aiv-panel"><h2>Frozen execution inputs</h2><ul><li>Selection manifest with repository, PR number, cohort, source facts, and materialization type. Base/head SHAs are present for 85 Phase 0 rows; 15 agent fixtures have no persisted Git range.</li><li>Pinned study JAR SHA-256: <code>D5BCEE1F246277D1A2A1FE47694A7088282A87333FDE505EB63EE5C02948A33F</code>.</li><li>All 23 gates enabled under the study policy, with bounded runtime and explicit not-checked evidence.</li><li>Exact human review submissions enriched for the 85 Phase 0 selections.</li><li>Eighteen visible advisory packets independently labelled before policy conclusions were written.</li><li>Bounded Bedrock scoring used Claude Haiku 4.5 and a Nova Micro comparison. No Copilot model call was made.</li></ul></section>
+<section class="aiv-panel"><h2>Repositories represented</h2><p>Phase 0 includes Apache Arrow, Beam, Flink, Kafka, curl, Django, FastAPI, Godot, Kubernetes, VS Code, Node.js, pandas, Prometheus, Rust, and Next.js. The agent cohort adds 15 separate repositories. No repository contributed more than six selected PRs.</p><p>Machine-readable results: <a href="../data/funnel-100-latest.json">headline JSON</a> · <a href="../data/funnel-100-repositories.json">repository history JSON</a> · <a href="../data/funnel-100-replay-manifest.json">frozen replay manifest</a>.</p></section>
+</main><footer class="site"><p>Frozen selection and replay evidence. Historical stored-patch reports remain linked from the detailed results page.</p></footer></body></html>

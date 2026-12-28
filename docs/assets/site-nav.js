@@ -23,7 +23,7 @@
     { id: "docs", label: "Docs", path: "guide/index.html" },
     { id: "walkthrough", label: "Walkthrough", path: "airflow-benchmark/index.html" },
     { id: "results", label: "Benchmarks", path: "benchmark/index.html" },
-    { id: "slides", label: "Slides", path: "slides/index.html" },
+    { id: "slides", label: "Deck", path: "slides/index.html" },
     { id: "dashboard", label: "Dashboard", path: "dashboard/index.html" },
     { id: "source", label: "Source", path: "https://github.com/vaquarkhan/aiv-integrity-gate", external: true }
   ];

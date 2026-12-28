@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Configuration reference | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="configuration-reference">Configuration reference</h1>
+<p>This is the complete reference for <code>.aiv/config.yaml</code>, the rule files it points to, the CLI flags, and the environment variables. Every gate is configured through the same shape, so you can tune AIV to your repository without changing code.</p>
+<p><strong>Author:</strong> Viquar Khan</p>
+<hr />
+<h2 id="1-file-layout">1. File layout</h2>
+<pre><code class="language-text">your-project/
+  .aiv/
+    config.yaml          # which gates run, their settings, severity, publication
+    design-rules.yaml    # forbidden / required patterns (design gate)
+    doc-rules.yaml       # documentation rules (doc-integrity gate)
+    baseline.txt         # optional known findings (rule_id|file per line)
+    rules/
+      team.yaml          # generic project/framework rule packs
+  .github/workflows/aiv.yml
+</code></pre>
+<p>Where policy is read from matters. For a real Git diff AIV pins the base ref once to a commit OID, reads configuration from that commit, and materializes the complete <code>.aiv/</code> tree into a private immutable snapshot. Design rules, generic rules, documentation rules, and baselines consume the same frozen bytes. Workspace and <code>--diff-json</code> runs copy <code>.aiv/</code> once for internal consistency. <code>--require-trusted-config</code> refuses missing base policy, ignored/untracked extras, symlinks, path escapes, and any live-tree difference. Non-strict fallback emits <code>[POLICY-FALLBACK]</code>; <code>--config-from-workspace</code> is an explicit opt-out.</p>
+<hr />
+<h2 id="2-shape-of-a-gate-entry">2. Shape of a gate entry</h2>
+<pre><code class="language-yaml">schema_version: 1
+gates:
+  - id: &lt;gate-id&gt;          # one of the ids in section 4
+    enabled: true          # false disables the gate entirely
+    severity: fail         # fail (default) blocks CI; warn reports only
+    config:                # gate-specific keys, see section 4
+      key: value
+</code></pre>
+<p><a id="default-gates"></a>
+<strong>Which gates run by default.</strong> There are two different defaults:</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Gates that run</th>
+<th>Blocking</th>
+<th>Advisory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No <code>.aiv/config.yaml</code> at all (zero-config, and the config <code>aiv init</code> writes without a preset)</td>
+<td>10</td>
+<td><code>syntax</code>, <code>invariant</code>, <code>dependency</code>, <code>package-existence</code>, <code>security</code></td>
+<td><code>test-adequacy</code>, <code>design</code>, <code>density</code>, <code>cohesion</code>, <code>duplication</code> (<code>severity: warn</code>)</td>
+</tr>
+<tr>
+<td>A config file that does not list a gate</td>
+<td>that gate is on unless it is one of the 14 default-off ids below</td>
+<td>per the gate's own default (<code>fail</code>)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The 14 default-off ids for a gate a config file omits: <code>doc-integrity</code>, <code>security</code>, <code>license-header</code>, <code>pr-metadata</code>, <code>external</code>, <code>rules</code>, <code>jev</code>, <code>review-routing</code>, <code>change-policy</code>, <code>deadcode</code>, <code>build-smell</code>, <code>tangled-change</code>, <code>review-effort</code>, and <code>change-category</code>. So a hand-written config that leaves out <code>security</code> turns it off, while running with no config keeps it on and blocking. For predictable production behavior, list all 23 gate ids or start from a shipped preset, which names every gate explicitly.</p>
+<p>Rules that apply to every gate:</p>
+<ul>
+<li>A gate absent from a partial list follows the second row of the table above.</li>
+<li><code>severity: warn</code> turns a failed result into an advisory result. Advisory results are printed, written to JSON and SARIF, can trigger a PR label, and never change the exit code. Any other value behaves as <code>fail</code>.</li>
+<li><code>config</code> is a free map. Unknown keys are ignored. Wrong types fall back to the default for that key, except regex lists, which fail the run with a clear message when a pattern does not compile.</li>
+<li>Two gates return mixed results on their own: <code>test-adequacy</code> returns <code>missing-tests</code> findings as advisory even when the gate severity is <code>fail</code>, and <code>package-existence</code> returns <code>UNVERIFIED</code> findings as a passing result unless <code>strict: true</code>.</li>
+</ul>
+<p>Shared keys accepted by the gates that scan source files (<code>density</code>, <code>design</code>, <code>invariant</code>, <code>duplication</code>, <code>license-header</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file_extensions</code></td>
+<td>list</td>
+<td>Extensions to scan, with or without the leading dot. Replaces the gate default.</td>
+</tr>
+<tr>
+<td><code>languages</code></td>
+<td>list</td>
+<td>Alternative to <code>file_extensions</code>: <code>java</code>, <code>kotlin</code>, <code>python</code>, <code>go</code>, <code>rust</code>, <code>scala</code>, <code>javascript</code>, <code>typescript</code>, <code>c</code>, <code>cpp</code>, <code>ruby</code>, <code>shell</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-global-keys-top-level-of-configyaml">3. Global keys (top level of <code>config.yaml</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code></td>
+<td>integer</td>
+<td><code>1</code></td>
+<td>Must be <code>1</code>.</td>
+</tr>
+<tr>
+<td><code>exclude_paths</code></td>
+<td>list of globs</td>
+<td>empty</td>
+<td>Repository-relative globs removed from every gate. <code>**</code> is supported; negation is not.</td>
+</tr>
+<tr>
+<td><code>fail_fast</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>Stop at the first blocking gate instead of collecting all findings.</td>
+</tr>
+<tr>
+<td><code>gate_timeout_seconds</code></td>
+<td>integer</td>
+<td><code>0</code></td>
+<td>Per-gate time limit. <code>0</code> means unlimited. When a gate exceeds the limit, the run continues and the gate is listed under <code>not_checked</code> as <code>SKIPPED</code>.</td>
+</tr>
+<tr>
+<td><code>baseline</code></td>
+<td>string</td>
+<td>none</td>
+<td>Path to a baseline file. Findings listed as <code>rule_id|file</code> are ignored.</td>
+</tr>
+<tr>
+<td><code>skip_allowlist</code></td>
+<td>list of emails</td>
+<td>empty</td>
+<td>Parsed for compatibility and has no effect. <code>/aiv skip</code> is never honored; every attempt is reported as <code>[SKIP-IGNORED]</code>.</td>
+</tr>
+<tr>
+<td><code>advisory_pr_label</code></td>
+<td>string</td>
+<td><code>aiv:advisory</code></td>
+<td>Label applied by <code>--label-pr-on-advisory</code> when advisory findings exist.</td>
+</tr>
+<tr>
+<td><code>advisory_label_gates</code></td>
+<td>list</td>
+<td><code>design, invariant, density, cohesion</code></td>
+<td>Gates whose advisory findings trigger <code>advisory_pr_label</code>.</td>
+</tr>
+<tr>
+<td><code>deterministic_findings_pr_label</code></td>
+<td>string</td>
+<td>none</td>
+<td>When set, AIV applies this label (for example <code>aiv:findings</code>) to the pull request whenever the selected deterministic findings exist, and removes it when they do not. The label states that configured evidence needs review. It does not claim AI authorship. Legacy alias: <code>ai_slop_pr_label</code>.</td>
+</tr>
+<tr>
+<td><code>deterministic_findings_pr_comment</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>When true, AIV creates or updates one PR comment listing the selected findings with rule, file, line, severity and a fixed remediation hint, and deletes the comment when no findings remain. Legacy alias: <code>ai_slop_pr_comment</code>.</td>
+</tr>
+<tr>
+<td><code>deterministic_findings_label_gates</code></td>
+<td>list</td>
+<td>empty (all failed gates)</td>
+<td>Gate ids whose findings qualify for the label and comment. Legacy alias: <code>ai_slop_label_gates</code>.</td>
+</tr>
+<tr>
+<td><code>deterministic_findings_label_rules</code></td>
+<td>list</td>
+<td>empty (all rules)</td>
+<td>Rule ids or families (<code>security.*</code>) that qualify. Combined with the gate list using AND. Legacy alias: <code>ai_slop_label_rules</code>.</td>
+</tr>
+<tr>
+<td><code>coverage_policy</code></td>
+<td>mapping</td>
+<td>off</td>
+<td>Fail the run when a gap in <code>not_checked</code> is not explicitly approved. See <a href="#coverage-policy-fail-when-part-of-the-change-was-not-checked">Coverage policy</a>.</td>
+</tr>
+<tr>
+<td><code>max_seconds</code></td>
+<td>number</td>
+<td><code>600</code></td>
+<td>Wall-clock budget for deterministic gates. A gate still running at the deadline and every later gate become visible skipped checks. <code>0</code> disables the budget. <code>AIV_MAX_SECONDS</code> overrides it.</td>
+</tr>
+<tr>
+<td><code>review_router</code></td>
+<td>mapping</td>
+<td>built-in thresholds</td>
+<td>Shape-first disposition thresholds: <code>deep_review_files: 50</code>, <code>deep_review_lines: 150</code>, <code>focused_contaminated_files: 100</code>, <code>contaminated_files: 300</code>, <code>min_routing_signals: 2</code>, and <code>size_routing: true</code>. Set <code>size_routing: false</code> to compare/use a signal-only router. Read from the protected base ref. The line threshold is explicit because measured review effort follows changed lines more closely than the AIV advisory signals.</td>
+</tr>
+<tr>
+<td><code>pr_facts</code></td>
+<td>string</td>
+<td>none</td>
+<td>Path to Jinx/triage queue facts. Relative paths resolve under the workspace. Facts only route to <code>TRIAGE_POLICY</code>; they never block. CLI <code>--pr-facts</code> and <code>AIV_PR_FACTS</code> supply the same input.</td>
+</tr>
+<tr>
+<td><code>pr_facts_max_age_minutes</code></td>
+<td>integer</td>
+<td><code>1440</code></td>
+<td>Reject a fact file with an older <code>generated_at</code>. Repository, PR and head bindings are also checked when present.</td>
+</tr>
+<tr>
+<td><code>audit_log</code></td>
+<td>string</td>
+<td>none</td>
+<td>Append every run to this hash-chained, tamper-evident audit log (relative to the workspace). Read from the base ref like every other key, so a PR cannot redirect or disable its own record. <code>--audit-log</code> and <code>AIV_AUDIT_LOG</code> override it. See <a href="EVIDENCE-AND-PROPOSALS/">EVIDENCE-AND-PROPOSALS.md</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>Example of a focused publication policy:</p>
+<pre><code class="language-yaml">deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [invariant, security, package-existence, test-adequacy]
+deterministic_findings_label_rules:
+  - invariant.*
+  - security.*
+  - package-existence.unknown-package
+  - test-adequacy.assertion-free-test
+</code></pre>
+<h3 id="coverage-policy-fail-when-part-of-the-change-was-not-checked">Coverage policy: fail when part of the change was not checked</h3>
+<p>A run can pass while <code>fully_checked</code> is <code>false</code>: a TypeScript file <code>node</code> could not parse, an unreachable registry, a missing external tool, or <code>jev</code> without a key. Every report lists these under <code>not_checked</code>, but by default they do not fail the run. For a required production check, where a green check should mean the whole change was verified, set <code>coverage_policy</code>:</p>
+<pre><code class="language-yaml">coverage_policy:
+  require_fully_checked: true
+  allow_not_checked:
+    - rule: syntax.unverified
+      paths: [&quot;ui/**/*.tsx&quot;]
+      reason: &quot;checked by the project tsc job&quot;
+    - rule: jev.skipped
+      reason: &quot;JEV runs in its own workflow&quot;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>require_fully_checked</code></td>
+<td><code>true</code> turns the policy on. Default <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>allow_not_checked[].rule</code></td>
+<td>Rule id as it appears in <code>not_checked</code>: <code>&lt;gate&gt;.unverified</code> for a file a gate could not verify, <code>&lt;gate&gt;.skipped</code> for a check a gate skipped. Required.</td>
+</tr>
+<tr>
+<td><code>allow_not_checked[].paths</code></td>
+<td>Optional repository-relative globs. Matching is strict (no substring fallback), and <code>dir/**/*.ext</code> also matches files directly in <code>dir</code>. An entry with <code>paths</code> never approves a check that has no file. Without <code>paths</code>, the entry approves every item with that rule.</td>
+</tr>
+<tr>
+<td><code>allow_not_checked[].reason</code></td>
+<td>Why the gap is acceptable. Required, and repeated in the report.</td>
+</tr>
+</tbody>
+</table>
+<p>With the policy on, each approved gap becomes a <code>[COVERAGE-ALLOWED]</code> notice that names the reason. Any other gap fails a blocking <code>coverage-policy</code> result with one <code>coverage-policy.not-checked</code> finding per gap (file <code>(run)</code> for checks without a file), so the run exits <code>1</code>. When nothing is missing, <code>coverage-policy</code> passes. <code>doctor</code> reports the result without failing. An unknown key, a missing <code>rule</code> or <code>reason</code>, or an invalid glob is a configuration error (exit <code>2</code>). Like every global key, the policy is read from the protected base ref, so a pull request cannot relax it.</p>
+<hr />
+<h2 id="4-gate-reference">4. Gate reference</h2>
+<h3 id="syntax-hard"><code>syntax</code> (hard)</h3>
+<p>Parses changed files. Java, YAML, JSON, TypeScript, TSX and JSX are parsed in process. Python, JavaScript and Go use bounded local toolchains; Python and Go process up to 200 files per tool invocation. Missing native libraries or tools, templated YAML, and <code>tsconfig*.json</code> are reported as <code>syntax.unverified</code>. A TypeScript-family result blocks only when SWC labels it <code>SyntaxError</code>; unsupported platforms remain unverified. Pre-existing parse failures and fixture/vendored source are not blamed on the change.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strict_toolchains</code></td>
+<td><code>false</code></td>
+<td>When <code>true</code>, any unverified external/transform syntax result blocks.</td>
+</tr>
+</tbody>
+</table>
+<p>Interpreter commands can be overridden with JVM properties such as
+<code>-Daiv.python.command=python3</code>, <code>-Daiv.node.command=node</code>, and
+<code>-Daiv.gofmt.command=gofmt</code>. External validators time out after 30 seconds by default; override
+with <code>-Daiv.syntax.timeout.seconds=N</code>.</p>
+<p>Rules: <code>syntax.parse</code>, <code>syntax.unverified</code>.</p>
+<h3 id="invariant-hard"><code>invariant</code> (hard)</h3>
+<p>Markers that should never reach mainline. All checks except merge conflicts run on <strong>added lines only</strong> when a unified diff is available.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>placeholder_words</code></td>
+<td><code>[TBD, FIXME, XXX]</code></td>
+<td>Words treated as placeholders when they appear inside a comment. Replaces the default list.</td>
+</tr>
+<tr>
+<td><code>disabled_rules</code></td>
+<td>empty</td>
+<td>Rule suffixes to skip: <code>merge-conflict</code>, <code>placeholder</code>, <code>ai-edit-artifact</code>, <code>ai-provenance</code>, <code>placeholder-test</code>.</td>
+</tr>
+<tr>
+<td><code>extra_artifact_patterns</code></td>
+<td>empty</td>
+<td>Case-insensitive regexes checked on added lines of code files. Findings use rule <code>invariant.custom-artifact</code>.</td>
+</tr>
+<tr>
+<td><code>file_extensions</code> / <code>languages</code></td>
+<td>built-in code list</td>
+<td>Which files count as code for artifact checks.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>invariant.merge-conflict</code>, <code>invariant.placeholder</code>, <code>invariant.placeholder-vendored</code> (advisory), <code>invariant.ai-edit-artifact</code>, <code>invariant.custom-artifact</code>, <code>invariant.ai-provenance</code>, <code>invariant.placeholder-test</code>. A new placeholder marker under <code>vendor/</code>, <code>third_party/</code>, <code>third-party/</code> or <code>deps/</code> is advisory because it belongs to upstream source; other invariant rules in those folders remain hard.</p>
+<h3 id="test-adequacy-hard-for-assertion-free-tests-advisory-for-missing-tests"><code>test-adequacy</code> (hard for assertion-free tests, advisory for missing tests)</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>check_assertions</code></td>
+<td><code>true</code></td>
+<td>Flag test functions added by the change whose body contains no assertion, expectation, verification or exception check. A call to <code>assumeThat</code>, a helper named <code>runTest</code> or <code>test*</code>, or a <code>try</code>/<code>finally</code> smoke test counts. Sample tests stored in a Java text block are ignored. Java, Kotlin, Scala, Python, JavaScript, TypeScript, Go.</td>
+</tr>
+<tr>
+<td><code>require_tests</code></td>
+<td><code>true</code></td>
+<td>Flag production source files changed with no test file in the diff and no conventionally named test in the workspace. A changed, asserting test with a lexical reference to the production basename also qualifies, even when its file name is broader. Always advisory.</td>
+</tr>
+<tr>
+<td><code>ignore_comment_only_changes</code></td>
+<td><code>true</code></td>
+<td>Skip <code>missing-tests</code> for a production file whose diff only changes comments or blank lines (Javadoc, license headers, comment typos).</td>
+</tr>
+<tr>
+<td><code>check_test_references</code></td>
+<td><code>true</code></td>
+<td>When production and test files both change, flag tests that never mention a changed production symbol. Always advisory; lexical only.</td>
+</tr>
+<tr>
+<td><code>coverage_report</code></td>
+<td>unset</td>
+<td>Optional JaCoCo XML or LCOV path, relative to the workspace. Added production lines with zero hits are advisory. A missing or unreadable report is skipped. Coverage is not a mutation check.</td>
+</tr>
+<tr>
+<td><code>check_weakened_tests</code></td>
+<td><code>true</code></td>
+<td>Flag a change that removes more tests than it adds, removes assertions from a test file that gains none, or adds a skip or focus marker (<code>@Disabled</code>, <code>pytest.skip</code>, <code>it.only</code>, and similar). Always advisory.</td>
+</tr>
+<tr>
+<td><code>max_workspace_files</code></td>
+<td><code>20000</code></td>
+<td>Upper bound for the workspace test-file scan.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>test-adequacy.assertion-free-test</code>, <code>test-adequacy.missing-tests</code>, <code>test-adequacy.unreferenced-change</code>, <code>test-adequacy.uncovered-change</code>, <code>test-adequacy.weakened-test</code>.</p>
+<h3 id="package-existence-hard"><code>package-existence</code> (hard)</h3>
+<p>Every dependency newly declared in <code>requirements*.txt</code>, <code>pyproject.toml</code> (dependency arrays only), <code>package.json</code> (<code>dependencies</code>, <code>devDependencies</code>, <code>peerDependencies</code>, <code>optionalDependencies</code>) and <code>pom.xml</code> must exist in its registry. This is the hard rule. The gate also examines newly added Python, JavaScript / TypeScript, Java and Go imports after excluding runtime libraries, local code, manifests and imports already present at the base commit. A source import unknown to PyPI, npm, Maven Central's class index or <code>go.mod</code> is advisory because an index can be incomplete.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strict</code></td>
+<td><code>false</code></td>
+<td>Treat an unreachable registry (<code>UNVERIFIED</code>) as a failure.</td>
+</tr>
+<tr>
+<td><code>allow</code></td>
+<td>empty</td>
+<td>Package, import or class names never checked (internal or private packages).</td>
+</tr>
+<tr>
+<td><code>check_imports</code></td>
+<td><code>true</code></td>
+<td>Check newly introduced source imports in addition to manifest declarations. Set false for private-only ecosystems.</td>
+</tr>
+<tr>
+<td><code>pypi_url</code></td>
+<td><code>https://pypi.org/simple/</code></td>
+<td>PyPI simple index base. Point at a mirror in air-gapped CI.</td>
+</tr>
+<tr>
+<td><code>npm_url</code></td>
+<td><code>https://registry.npmjs.org/</code></td>
+<td>npm registry base.</td>
+</tr>
+<tr>
+<td><code>maven_url</code></td>
+<td><code>https://repo1.maven.org/maven2/</code></td>
+<td>Maven repository base for declared coordinates.</td>
+</tr>
+<tr>
+<td><code>maven_search_url</code></td>
+<td><code>https://search.maven.org/solrsearch/select</code></td>
+<td>Maven class-search endpoint for new Java imports. A non-200 or malformed result is unverified.</td>
+</tr>
+<tr>
+<td><code>maven_search_timeout_seconds</code></td>
+<td><code>20</code></td>
+<td>Per-request Java class-search timeout, separate because Maven's class index can be slower than registry metadata.</td>
+</tr>
+<tr>
+<td><code>timeout_seconds</code></td>
+<td><code>5</code></td>
+<td>Per-request timeout for package metadata registries.</td>
+</tr>
+<tr>
+<td><code>max_parallel</code></td>
+<td><code>8</code></td>
+<td>Maximum concurrent unique registry reads, from 1 to 16.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>package-existence.unknown-package</code> (hard), <code>package-existence.unknown-import</code> (advisory), <code>package-existence.unverified</code> (reported, passing unless <code>strict</code>).</p>
+<h3 id="dependency-hard"><code>dependency</code> (hard)</h3>
+<p>Java and Python imports must be backed by the root <code>pom.xml</code>, a Maven module <code>pom.xml</code> between the file and the root, or a Python manifest (<code>requirements*.txt</code> / <code>.in</code>, <code>constraints*.txt</code>, a <code>requirements/</code> folder, <code>pyproject.toml</code>, a lockfile, conda <code>environment*.yml</code>, <code>setup.cfg</code>, or <code>setup.py</code>). Python standard library and first-party packages are allowed automatically, including every non-hidden top-level folder and a folder of Python files that has no <code>__init__.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>whitelist</code></td>
+<td>empty</td>
+<td>Additional allowed import prefixes.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="security-hard-default-on"><code>security</code> (hard, default on)</h3>
+<p>Secret patterns on added lines. On and blocking with no config file; off when a config file omits it (see <a href="#default-gates">which gates run by default</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entropy_threshold</code></td>
+<td><code>4.5</code></td>
+<td>Minimum Shannon entropy (bits per character) for keyword-bound password or secret values.</td>
+</tr>
+<tr>
+<td><code>disabled_rules</code></td>
+<td>empty</td>
+<td>Rule suffixes to skip, for example <code>high-entropy-secret</code>.</td>
+</tr>
+<tr>
+<td><code>allow_patterns</code></td>
+<td>empty</td>
+<td>Regexes. Lines matching any pattern are ignored (test fixtures, documented examples).</td>
+</tr>
+<tr>
+<td><code>extra_patterns</code></td>
+<td>empty</td>
+<td>Map of <code>name: regex</code>. Each match reports rule <code>security.&lt;name&gt;</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Built-in rules: <code>security.aws-key</code>, <code>security.github-token</code>, <code>security.slack-token</code>, <code>security.private-key</code>, <code>security.stripe-live</code>, <code>security.npm-token</code>, <code>security.google-api-key</code>, <code>security.openai-key</code>, <code>security.anthropic-key</code>, <code>security.sendgrid-key</code>, <code>security.assigned-secret</code>, <code>security.high-entropy-secret</code>. <code>security.private-key</code> matches only when key data follows the <code>BEGIN ... PRIVATE KEY</code> header. A header constant alone is not a finding.</p>
+<h3 id="design-hard"><code>design</code> (hard)</h3>
+<p>Project rules from <code>rules_path</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rules_path</code></td>
+<td><code>.aiv/design-rules.yaml</code></td>
+<td>Rule file.</td>
+</tr>
+<tr>
+<td><code>file_extensions</code> / <code>languages</code></td>
+<td>built-in list</td>
+<td>Files to scan.</td>
+</tr>
+</tbody>
+</table>
+<p>Rule file:</p>
+<pre><code class="language-yaml">constraints:
+  - id: no-system-exit
+    keywords: []                      # when non-empty, the rule applies only to files containing one
+    forbidden_calls: [System.exit]    # a match on an added line fails
+    required_calls: []                # all must be present when the rule applies
+</code></pre>
+<p>Rules: <code>design.forbidden.&lt;constraint-id&gt;</code>, <code>design.required.&lt;constraint-id&gt;</code>.</p>
+<h3 id="duplication-advisory"><code>duplication</code> (advisory)</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>min_lines</code></td>
+<td><code>6</code></td>
+<td>Consecutive significant added lines that must match existing code.</td>
+</tr>
+<tr>
+<td><code>max_files</code></td>
+<td><code>5000</code></td>
+<td>Workspace files scanned.</td>
+</tr>
+<tr>
+<td><code>max_file_bytes</code></td>
+<td><code>524288</code></td>
+<td>Larger files are skipped.</td>
+</tr>
+<tr>
+<td><code>include_tests</code></td>
+<td><code>false</code></td>
+<td>Also probe changed test files.</td>
+</tr>
+<tr>
+<td><code>file_extensions</code> / <code>languages</code></td>
+<td>built-in list</td>
+<td>Files to scan.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>duplication.clone</code>.</p>
+<h3 id="density-advisory-recommended"><code>density</code> (advisory recommended)</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ldr_threshold</code></td>
+<td><code>0.25</code></td>
+<td>Minimum logic density ratio. Java only.</td>
+</tr>
+<tr>
+<td><code>entropy_threshold</code></td>
+<td><code>4.0</code></td>
+<td>Minimum character entropy.</td>
+</tr>
+<tr>
+<td><code>entropy_min_bytes</code></td>
+<td><code>300</code></td>
+<td>Files smaller than this skip the entropy check.</td>
+</tr>
+<tr>
+<td><code>refactor_net_loc_threshold</code></td>
+<td><code>-50</code></td>
+<td>Files whose net line change is at or below this value are exempt.</td>
+</tr>
+<tr>
+<td><code>trusted_authors</code></td>
+<td>empty</td>
+<td>Author emails exempt when the head commit has a good signature.</td>
+</tr>
+<tr>
+<td><code>file_extensions</code> / <code>languages</code></td>
+<td>built-in list</td>
+<td>Files to scan.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>density.ldr</code>, <code>density.entropy</code>.</p>
+<h3 id="cohesion-advisory-recommended"><code>cohesion</code> (advisory recommended)</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_areas</code></td>
+<td><code>3</code></td>
+<td>Maximum distinct directory areas touched.</td>
+</tr>
+<tr>
+<td><code>area_depth</code></td>
+<td><code>2</code></td>
+<td>Path depth that defines an area.</td>
+</tr>
+<tr>
+<td><code>max_files</code></td>
+<td><code>0</code></td>
+<td>Maximum changed files; <code>0</code> disables.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>cohesion.areas</code>, <code>cohesion.files</code>.</p>
+<h3 id="doc-integrity-opt-in"><code>doc-integrity</code> (opt-in)</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rules_path</code></td>
+<td><code>.aiv/doc-rules.yaml</code></td>
+<td>Rule file with <code>doc_constraints</code> and <code>canonical_commands</code>.</td>
+</tr>
+<tr>
+<td><code>auto</code></td>
+<td><code>false</code></td>
+<td>Run only when the diff touches documentation. <code>--include-doc-checks</code> forces the gate on.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pr-metadata-opt-in"><code>pr-metadata</code> (opt-in)</h3>
+<p>Reads the PR title, body and author from <code>AIV_PR_TITLE</code>, <code>AIV_PR_BODY</code> and <code>AIV_PR_AUTHOR</code>. The composite action exports all three.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>min_title_words</code></td>
+<td><code>2</code></td>
+<td>Titles with fewer words fail.</td>
+</tr>
+<tr>
+<td><code>require_disclosure</code></td>
+<td><code>false</code></td>
+<td>Require a Gen-AI disclosure marker in the body.</td>
+</tr>
+<tr>
+<td><code>allow_area_prefixes</code></td>
+<td><code>false</code></td>
+<td>Accept capitalized area labels such as <code>Build:</code> or <code>Core, Spark:</code>. Lowercase conventional prefixes such as <code>feat:</code> are still flagged.</td>
+</tr>
+<tr>
+<td><code>exempt_authors</code></td>
+<td><code>["*[bot]", "dependabot", "renovate", "github-actions"]</code></td>
+<td>PR authors whose title and body are not checked. Case-insensitive; a leading <code>*</code> matches any prefix. An empty list checks every author. Other gates still check the diff.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="license-header-opt-in"><code>license-header</code> (opt-in)</h3>
+<p>Added source files must carry a license header.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>header_markers</code></td>
+<td>Apache 2.0 text or SPDX <code>Apache-2.0</code></td>
+<td>Case-insensitive strings; any one in the first 4 KB satisfies the check. Replaces the default list.</td>
+</tr>
+<tr>
+<td><code>generated_markers</code></td>
+<td><code>generated by</code>, <code>do not edit</code>, <code>@generated</code></td>
+<td>Files whose head contains one are skipped.</td>
+</tr>
+<tr>
+<td><code>file_extensions</code> / <code>languages</code></td>
+<td>built-in source list</td>
+<td>Files that must carry a header.</td>
+</tr>
+<tr>
+<td><code>exclude_paths</code></td>
+<td>empty</td>
+<td>Globs never checked.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>license-header.missing</code>.</p>
+<h3 id="external-opt-in"><code>external</code> (opt-in)</h3>
+<p>Runs analyzers the project already trusts and folds their SARIF results into the AIV verdict. AIV does not re-implement them; it runs the command, reads SARIF, and reports each result under the same trust boundary as the built-in gates (base-ref config, no silent skips). The gate only runs when <code>enabled: true</code> and at least one <code>tools:</code> entry exists.</p>
+<pre><code class="language-yaml">- id: external
+  enabled: true
+  severity: warn
+  config:
+    tools:
+      - id: ruff-airflow
+        command: [&quot;ruff&quot;, &quot;check&quot;, &quot;--select&quot;, &quot;AIR&quot;, &quot;--output-format&quot;, &quot;sarif&quot;, &quot;--exit-zero&quot;, &quot;{files}&quot;]
+        sarif: stdout
+        severity: warn
+        min_level: warning
+        changed_files_only: true
+        file_extensions: [.py]
+        timeout_seconds: 120
+        on_missing: skip
+</code></pre>
+<p>Per-tool keys:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>required</td>
+<td>Short name; becomes part of every rule id.</td>
+</tr>
+<tr>
+<td><code>command</code></td>
+<td>required</td>
+<td>Argument list. <code>{files}</code> expands to the changed files that match <code>file_extensions</code>. If it is present and no file matches, the tool is not run.</td>
+</tr>
+<tr>
+<td><code>sarif</code></td>
+<td><code>stdout</code></td>
+<td>Where the SARIF is: <code>stdout</code> or a path (relative to the workspace) that the tool writes.</td>
+</tr>
+<tr>
+<td><code>severity</code></td>
+<td><code>fail</code></td>
+<td><code>warn</code> makes the tool advisory; anything else blocks.</td>
+</tr>
+<tr>
+<td><code>min_level</code></td>
+<td><code>warning</code></td>
+<td>Drop SARIF results below <code>none</code>, <code>note</code>, <code>warning</code> or <code>error</code>.</td>
+</tr>
+<tr>
+<td><code>changed_files_only</code></td>
+<td><code>true</code></td>
+<td>Drop results whose file is not in the diff.</td>
+</tr>
+<tr>
+<td><code>file_extensions</code> / <code>languages</code></td>
+<td>all changed files</td>
+<td>Which changed files are passed to <code>{files}</code>.</td>
+</tr>
+<tr>
+<td><code>timeout_seconds</code></td>
+<td><code>120</code></td>
+<td>Kill the tool after this long.</td>
+</tr>
+<tr>
+<td><code>on_missing</code></td>
+<td><code>skip</code></td>
+<td><code>skip</code> records the tool as <code>SKIPPED</code> in the summary when the binary is missing or times out; <code>fail</code> turns that into a blocking finding.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>external.&lt;tool-id&gt;.&lt;sarif-rule-id&gt;</code> for each result; <code>external.&lt;tool-id&gt;.missing</code>, <code>.timeout</code> (only with <code>on_missing: fail</code>); <code>external.&lt;tool-id&gt;.no-output</code> and <code>.bad-output</code> always block, because a tool that ran but produced no SARIF is not evidence.</p>
+<h3 id="rules-opt-in-generic-rule-engine"><code>rules</code> (opt-in, generic rule engine)</h3>
+<p>AIV ships no framework-specific gate. Framework knowledge lives in rule packs (YAML shipped inside the jar under <code>rulepacks/&lt;name&gt;.yaml</code>) and in your own rule documents. The engine is the same for every pack and every language: it works on added lines of the files a rule selects, and it understands Python indentation bodies as well as brace bodies (Java, Kotlin, Go, JavaScript, TypeScript, C#).</p>
+<pre><code class="language-yaml">- id: rules
+  enabled: true
+  severity: warn
+  config:
+    packs: [airflow]                    # shipped packs
+    rules_files: [&quot;.aiv/rules/*.yaml&quot;]  # your rule documents (globs, relative to the workspace, read from the base ref)
+    rules: []                           # inline rules, same schema as a document's rules list
+    params:                             # override any pack or document param
+      known_conn_ids: [aws_default, google_cloud_default]
+    disabled_rules: [airflow.missing-catchup]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Gate key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>packs</code></td>
+<td>empty</td>
+<td>Shipped packs to load. Unknown names fail the run with exit 2.</td>
+</tr>
+<tr>
+<td><code>rules_files</code></td>
+<td>empty</td>
+<td>Globs or paths of rule documents. A plain path that does not exist, or a glob that matches nothing, is skipped. An unreadable file or a workspace that cannot be scanned fails the run.</td>
+</tr>
+<tr>
+<td><code>rules</code></td>
+<td>empty</td>
+<td>Inline rules.</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>empty</td>
+<td>Values for <code>${name}</code> references in packs and documents. A list param replaces the pack default.</td>
+</tr>
+<tr>
+<td><code>disabled_rules</code></td>
+<td>empty</td>
+<td>Rule ids to drop (<code>airflow.missing-catchup</code> or <code>rules.airflow.missing-catchup</code>).</td>
+</tr>
+</tbody>
+</table>
+<p>A rule document:</p>
+<pre><code class="language-yaml">name: team            # optional; pack rules get ids rules.&lt;name&gt;.&lt;id&gt;, documents without a name get rules.&lt;id&gt;
+params:               # defaults for ${...} references
+  banned_hosts: [internal.example.com]
+defaults:             # merged into every rule unless the rule sets the key
+  paths: [&quot;**/*.py&quot;]
+  file_filter: &quot;^\\s*(from|import)\\s+airflow&quot;   # regex the whole file must match before any rule runs
+rules:
+  - id: no-print
+    kind: pattern
+    pattern: &quot;\\bprint\\(&quot;
+    severity: warn
+    message: &quot;print() in production code&quot;
+</code></pre>
+<p>Rule keys (all kinds): <code>id</code>, <code>kind</code> (<code>pattern</code>, <code>call</code>, <code>hollow-function</code>; default <code>pattern</code>), <code>paths</code> (globs; <code>**</code> crosses directories), <code>file_filter</code> (regex on the file content), <code>added_lines_only</code> (default <code>true</code>; <code>false</code> scans the whole file), <code>message</code> (may use <code>{value}</code>), <code>severity</code> (<code>warn</code> makes that rule advisory even when the gate blocks).</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Keys</th>
+<th>Fires when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pattern</code></td>
+<td><code>pattern</code>; optional <code>capture_group</code>, <code>capture_matches</code>, <code>allowed</code> or <code>allowed_param</code>, <code>skip_when_allowed_empty</code> (default <code>true</code>)</td>
+<td>The regex matches a line. With a capture, the captured value must also match <code>capture_matches</code>, or must be absent from the allowlist.</td>
+</tr>
+<tr>
+<td><code>call</code></td>
+<td><code>call</code> (callee regex; the engine appends <code>\s*\(</code> and reads the whole balanced call, across lines); <code>if_arg</code>, <code>require_arg</code>, or <code>capture</code> + <code>capture_matches</code> / <code>allowed</code></td>
+<td><code>require_arg</code> is not passed as a keyword (optionally only when <code>if_arg</code> is), or the captured value matches / is not allowed.</td>
+</tr>
+<tr>
+<td><code>hollow-function</code></td>
+<td><code>function</code> (name regex)</td>
+<td>The function body is only <code>pass</code>, <code>return</code>, <code>...</code>, <code>raise NotImplementedError</code>, <code>throw new UnsupportedOperationException(...)</code>, <code>panic(...)</code>, or comments.</td>
+</tr>
+</tbody>
+</table>
+<p><code>${name}</code> in any string is replaced by the param. A list param becomes a quoted alternation <code>(?:a|b)</code>; <code>${name|raw}</code> joins the items as regex fragments; an empty list becomes <code>(?!)</code>, which matches nothing.</p>
+<p>Shipped pack <code>airflow</code> (rule ids <code>rules.airflow.*</code>): <code>start-date-now</code>, <code>missing-catchup</code>, <code>example-dag-id</code>, <code>sensor-no-timeout</code>, <code>hollow-execute</code>, <code>placeholder-task</code>, <code>removed-import</code>, <code>unknown-conn-id</code>. Params: <code>example_dag_id_pattern</code> (<code>^(example|test|my|sample|demo)_</code>), <code>known_conn_ids</code> (empty; the rule is silent until filled), <code>placeholder_commands</code> (regex list), <code>removed_imports</code> (Airflow 3 removed paths). The pack source is <code>aiv-plugin-rules/src/main/resources/rulepacks/airflow.yaml</code>; copy it into <code>.aiv/rules/</code> to fork it.</p>
+<h3 id="jev-opt-in-advisory-only-model-assisted"><code>jev</code> (opt-in, advisory only, model-assisted)</h3>
+<p>The one gate that calls a model, and the only gate that can never block: whatever severity is configured, its outcome is pass or advisory. It sends the diff, the changed file list and the PR title/body to a System One decision model and asks the yes/no questions you configure. Each answer is a calibrated probability that is written into the receipt as <code>jev.&lt;check-id&gt;</code> when it reaches <code>report_at</code>. Hosts: TypeSafe (<code>https://api.typesafe.ai</code>, <code>TYPESAFE_API_KEY</code>), any gateway speaking the same <code>POST /v1/systemone</code> API, or a local Ollama server with a decision model (<code>api_key_env: ""</code>). Cost is the host's; TypeSafe lists $0.042 per million input tokens with output free (September 2026). Nothing runs when the key is missing; the receipt then says <code>SKIPPED jev: ... not set</code>.</p>
+<pre><code class="language-yaml">- id: jev
+  enabled: true
+  config:
+    base_url: https://api.typesafe.ai
+    api_key_env: TYPESAFE_API_KEY
+    model: jev-latest
+    report_at: 0.75
+    max_diff_chars: 60000
+    timeout_seconds: 30
+    checks:
+      description-mismatch: &quot;Does `diff` change behaviour that `pr_title` and `pr_body` do not mention?&quot;
+      tests-only-call:
+        question: &quot;Do the tests added in `diff` call the new code without checking its result?&quot;
+        yes: &quot;At least one added test has no meaningful expectation about the outcome&quot;
+        no: &quot;Every added test checks a result, an exception or a side effect&quot;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>base_url</code></td>
+<td><code>https://api.typesafe.ai</code></td>
+<td>Host; <code>/v1/systemone</code> is appended.</td>
+</tr>
+<tr>
+<td><code>api_key_env</code></td>
+<td><code>TYPESAFE_API_KEY</code></td>
+<td>Environment variable holding the bearer token. Empty string: send no token (local Ollama).</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td><code>jev-latest</code></td>
+<td>Model id in the host's format.</td>
+</tr>
+<tr>
+<td><code>report_at</code></td>
+<td><code>0.75</code></td>
+<td>P(yes) at or above this becomes a finding. Everything below is still printed in the gate summary.</td>
+</tr>
+<tr>
+<td><code>max_diff_chars</code></td>
+<td><code>60000</code></td>
+<td>The diff is cut here before sending; the cut is marked in the text.</td>
+</tr>
+<tr>
+<td><code>timeout_seconds</code></td>
+<td><code>30</code></td>
+<td>Per request.</td>
+</tr>
+<tr>
+<td><code>checks</code></td>
+<td>required</td>
+<td>Map of check id to question (string) or <code>{question, yes, no}</code>. At most 64.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules: <code>jev.&lt;check-id&gt;</code>. Failure modes (missing key, HTTP error, non-JSON response, timeout) are reported as <code>SKIPPED jev: &lt;reason&gt;</code> and never hidden.</p>
+<p>The same adapter has a second, narrower mode for filtering AIV's own visible advisory findings. Set <code>adjudicate: true</code> in the <code>jev</code> config; the gate itself may remain disabled. The model receives one finding per request: rule id, AIV message and nearby source lines. It never receives the PR title, body or comments in this mode. A probability maps to the closed labels <code>LIKELY_REAL</code>, <code>LIKELY_NOISE</code> or <code>UNSURE</code>. Likely noise is omitted from the short ticket but remains in JSON/SARIF; no model answer can change CI status or hide a hard finding.</p>
+<table>
+<thead>
+<tr>
+<th>Adjudication key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>adjudicate</code></td>
+<td><code>false</code></td>
+<td>Enable advisory-finding adjudication.</td>
+</tr>
+<tr>
+<td><code>hide_rules</code></td>
+<td>empty</td>
+<td>Rule ids or families (<code>security.assigned-secret</code>, <code>test-adequacy.*</code>) for which P(real) below <code>noise_at</code> may become <code>LIKELY_NOISE</code>. Empty means the model can advise but cannot hide anything.</td>
+</tr>
+<tr>
+<td><code>noise_at</code></td>
+<td><code>0.20</code></td>
+<td>P(real) at or below this is likely noise only when the rule is in <code>hide_rules</code>; otherwise <code>UNSURE</code>.</td>
+</tr>
+<tr>
+<td><code>real_at</code></td>
+<td><code>0.70</code></td>
+<td>P(real) at or above this is likely real.</td>
+</tr>
+<tr>
+<td><code>context_lines</code></td>
+<td><code>10</code></td>
+<td>Source lines before and after the finding.</td>
+</tr>
+<tr>
+<td><code>max_parallel</code></td>
+<td><code>4</code></td>
+<td>Bounded concurrent requests, from 1 to 8.</td>
+</tr>
+<tr>
+<td><code>total_timeout_seconds</code></td>
+<td><code>60</code></td>
+<td>One deadline for all findings, from 1 to 300 seconds. Per-call timeout is capped by this value.</td>
+</tr>
+</tbody>
+</table>
+<p>At most 20 advisory findings are sent per run. Missing keys, malformed answers, request failures and total-deadline cancellations become <code>UNSURE</code> and leave deterministic visibility unchanged.</p>
+<h3 id="review-routing-opt-in-advisory"><code>review-routing</code> (opt-in, advisory)</h3>
+<p>Deterministic review tier from paths, lines, and files. The gate never fails CI. Enable it when a maintainer wants a review-cost label. <code>--label-review-tier</code> publishes that tier. Keys and defaults are in <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-review-routing/README.md"><code>aiv-plugin-review-routing/README.md</code></a>.</p>
+<h3 id="deadcode-opt-in-advisory"><code>deadcode</code> (opt-in, advisory)</h3>
+<p>Commented-out code added by the change. Default <code>min_lines</code> is 3. See <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-deadcode/README.md"><code>aiv-plugin-deadcode/README.md</code></a>.</p>
+<h3 id="build-smell-opt-in-advisory"><code>build-smell</code> (opt-in, advisory)</h3>
+<p>Hardcoded developer paths, non-allowlisted URLs, and unpinned <code>FROM</code> images on added build-file lines. <code>build-smell.ci-weakened</code> flags CI lines that hide failures (<code>|| true</code>, <code>continue-on-error: true</code>, <code>allow_failure: true</code>, <code>set +e</code>), test skips (<code>-DskipTests</code>, <code>&lt;testFailureIgnore&gt;true&lt;</code>, Gradle <code>-x test</code>), test commands removed from a CI file, and deleted CI files. See <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-buildsmell/README.md"><code>aiv-plugin-buildsmell/README.md</code></a>.</p>
+<h3 id="tangled-change-opt-in-advisory"><code>tangled-change</code> (opt-in, advisory)</h3>
+<p>Flags a change whose file categories exceed <code>max_categories</code> (default 3). See <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-tangled/README.md"><code>aiv-plugin-tangled/README.md</code></a>.</p>
+<h3 id="review-effort-opt-in-advisory"><code>review-effort</code> (opt-in, advisory)</h3>
+<p>Emits one band: <code>fast-track</code>, <code>standard</code>, or <code>high-effort</code>. Defaults: <code>high_lines</code> 400, <code>high_files</code> 20, <code>small_lines</code> 20, <code>small_files</code> 3. In-memory diffs with no line totals count lines in file content. See <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-revieweffort/README.md"><code>aiv-plugin-revieweffort/README.md</code></a>.</p>
+<h3 id="change-category-opt-in-advisory"><code>change-category</code> (opt-in, advisory)</h3>
+<p>One category from <code>AIV_PR_TITLE</code> / <code>pr_title</code>, otherwise from file composition. <code>review_categories</code> marks the category worth review or deprioritised and never closes the change. See <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-change-category/README.md"><code>aiv-plugin-change-category/README.md</code></a>.</p>
+<h3 id="change-policy-opt-in"><code>change-policy</code> (opt-in)</h3>
+<p>Declarative pull-request shape policies over deterministic facts. Default pack is <code>oss-maintainer</code>. That pack stays advisory except <code>mega-diff</code>. New signals stay <code>warn</code> until a repository measures them on its own merged history.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pack</code></td>
+<td><code>oss-maintainer</code></td>
+<td>Built-in pack: <code>oss-maintainer</code>, <code>airflow</code>, <code>strict-agent</code>, or <code>none</code>.</td>
+</tr>
+<tr>
+<td><code>template.required_sections</code></td>
+<td>empty</td>
+<td>Headings the description must contain. The <code>oss-maintainer</code> preset asks for <code>Why</code> and <code>How was this tested</code>.</td>
+</tr>
+<tr>
+<td><code>emit_facts</code></td>
+<td><code>false</code></td>
+<td>Write the fact map as a <code>change-policy.facts</code> note.</td>
+</tr>
+</tbody>
+</table>
+<p>Facts added for review cost: <code>code.public_api_added</code> and <code>claims.verification_mentioned</code>. Policies <code>public-surface-small-intent</code> and <code>missing-verification-note</code> are advisory. A verification note is not a mutation check. Public surface ranks cost and does not decide whether the change is worth keeping. <code>external-unlinked-source-change</code> warns when an external change of 200 or more source lines has no linked issue. A linked issue is not treated as proof the issue was accepted. Full pack and fact list: <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-change-policy/README.md"><code>aiv-plugin-change-policy/README.md</code></a>.</p>
+<hr />
+<h2 id="5-inline-suppressions">5. Inline suppressions</h2>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>// aiv-disable-next-line [rule]</code></td>
+<td>Suppress findings on the next line.</td>
+</tr>
+<tr>
+<td><code>code(); // aiv-disable-line [rule]</code></td>
+<td>Suppress findings on the same line.</td>
+</tr>
+<tr>
+<td><code>// aiv-disable &lt;rule&gt;</code></td>
+<td>File-level suppression. <strong>The rule id is mandatory</strong>; a bare directive or <code>*</code> suppresses nothing.</td>
+</tr>
+</tbody>
+</table>
+<p>Rule values accept an exact id (<code>invariant.placeholder</code>) or a family (<code>security.*</code>). <code>#</code>, <code>--</code> and <code>/* */</code> comment styles work as well.</p>
+<hr />
+<h2 id="6-cli">6. CLI</h2>
+<pre><code class="language-text">java -jar aiv-cli.jar [doctor] [options]
+java -jar aiv-cli.jar init --workspace . [--preset minimal|java-ci|agent-paste-strict|asf|airflow|oss-maintainer] [--workflow]
+java -jar aiv-cli.jar triage snapshot|replay|readiness|apply ...   (see TRIAGE-REPLAY.md)
+java -jar aiv-cli.jar explain &lt;gate-or-rule-id&gt;
+java -jar aiv-cli.jar audit verify &lt;log&gt; [--expect-head &lt;sha256&gt;]
+java -jar aiv-cli.jar report --audit-log &lt;log&gt; [--out report.html] [--labels labels.csv] [--export-jsonl dir] [--expect-head &lt;sha256&gt;] [--min-labeled N] [--minutes-per-round M]
+java -jar aiv-cli.jar proposal check|scan ...      (see EVIDENCE-AND-PROPOSALS.md)
+java -jar aiv-cli.jar --version
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--workspace &lt;dir&gt;</code></td>
+<td>Repository root. Default: current directory.</td>
+</tr>
+<tr>
+<td><code>--diff &lt;base-ref&gt;</code></td>
+<td>Base ref. Default <code>origin/main</code>.</td>
+</tr>
+<tr>
+<td><code>--head &lt;ref&gt;</code></td>
+<td>Head ref. Default <code>HEAD</code>.</td>
+</tr>
+<tr>
+<td><code>--diff-json &lt;file&gt;</code></td>
+<td>Evaluate an in-memory diff instead of Git.</td>
+</tr>
+<tr>
+<td><code>--config-from-workspace</code></td>
+<td>Read config from the working tree instead of the base ref.</td>
+</tr>
+<tr>
+<td><code>--baseline &lt;file&gt;</code></td>
+<td>Baseline suppressions.</td>
+</tr>
+<tr>
+<td><code>--include-doc-checks</code></td>
+<td>Force the doc-integrity gate on.</td>
+</tr>
+<tr>
+<td><code>--fix</code></td>
+<td>Rewrite conflict markers and elision lines before evaluating.</td>
+</tr>
+<tr>
+<td><code>--output-json &lt;file&gt;</code></td>
+<td>Write the JSON report (<code>schema_version: 3</code>). <code>fully_checked</code> and <code>not_checked</code> list files a gate left unverified and checks it skipped. <code>base_sha</code>, <code>head_sha</code>, <code>policy_digest</code> and <code>evidence_digest</code> bind the report to the run, and every finding has a stable <code>finding_id</code> for <code>aiv fp record --report</code>.</td>
+</tr>
+<tr>
+<td><code>--output-sarif &lt;file&gt;</code></td>
+<td>Write SARIF 2.1.0. Run properties <code>fullyChecked</code>, <code>notCheckedCount</code> and <code>notCheckedSummary</code> carry the same.</td>
+</tr>
+<tr>
+<td><code>--output-fix-brief &lt;file&gt;</code></td>
+<td>Write a Markdown brief of the findings for the author or a coding agent.</td>
+</tr>
+<tr>
+<td><code>--publish-github-checks</code></td>
+<td>Post a GitHub Check with annotations.</td>
+</tr>
+<tr>
+<td><code>--publish-pr-comments</code></td>
+<td>Post one review comment per finding with a fixed hint.</td>
+</tr>
+<tr>
+<td><code>--label-deterministic-findings [name]</code></td>
+<td>Apply or remove the deterministic findings label. Default name <code>aiv:findings</code>. Legacy alias: <code>--label-ai-slop</code>.</td>
+</tr>
+<tr>
+<td><code>--comment-deterministic-findings</code></td>
+<td>Create, update or delete the deterministic findings comment: a short summary first (verdict, counts per gate, what was not checked, next step), then a "Fix first" list of hard rules before advisory ones, then the findings table collapsed below. The list is omitted when the run has a single finding. Legacy alias: <code>--comment-ai-slop</code>.</td>
+</tr>
+<tr>
+<td><code>--label-pr-on-advisory [name]</code></td>
+<td>Apply or remove the advisory label.</td>
+</tr>
+<tr>
+<td><code>--warnings-exit-code &lt;n&gt;</code></td>
+<td>Exit with <code>n</code> when the run passed with notices.</td>
+</tr>
+<tr>
+<td><code>--quiet</code></td>
+<td>Suppress the human-readable report.</td>
+</tr>
+<tr>
+<td><code>--audit-log &lt;file&gt;</code></td>
+<td>Append this run to a hash-chained audit log and print the <code>[AUDIT]</code> anchor line (also added to the JSON report notices and the PR comment).</td>
+</tr>
+<tr>
+<td><code>doctor</code> / <code>--doctor</code></td>
+<td>Informational run, always exits 0.</td>
+</tr>
+<tr>
+<td><code>triage snapshot</code></td>
+<td>Read-only GitHub capture of <code>aiv-triage-snapshot/1</code>. Needs <code>GITHUB_TOKEN</code> or <code>--token-env</code>.</td>
+</tr>
+<tr>
+<td><code>triage replay</code></td>
+<td>Offline policy replay. No GitHub writes.</td>
+</tr>
+<tr>
+<td><code>triage readiness</code></td>
+<td>Map a gate JSON report to <code>aiv:review-ready</code>, <code>aiv:review-ready-with-gaps</code> (no findings, but something was not checked) or a needs-* label. Local only.</td>
+</tr>
+<tr>
+<td><code>triage apply --approve-labels</code></td>
+<td>Apply only label proposals from a replay result. Close and draft stay unapplied.</td>
+</tr>
+<tr>
+<td><code>attest</code></td>
+<td>Append a voluntary human-review record bound to an <code>evidence_digest</code>. Not an identity proof.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Relative paths.</strong> Every relative path resolves against <code>--workspace</code>, not the directory the CLI was started in: <code>--diff-json</code>, <code>--baseline</code>, <code>--audit-log</code> (and <code>AIV_AUDIT_LOG</code>), <code>--output-json</code>, <code>--output-sarif</code> and <code>--output-fix-brief</code>. <code>java -jar aiv-cli.jar --workspace repo --output-json aiv-report.json</code> writes <code>repo/aiv-report.json</code>. Releases up to 3.0.4 resolved the three output options against the current directory; pass an absolute path to write a report outside the repository.</p>
+<p>Exit codes: <code>0</code> pass, <code>1</code> a blocking gate failed, <code>2</code> invalid arguments or configuration (including an audit log that cannot be written), <code>3</code> Git failure. <code>audit verify</code> exits <code>0</code> intact, <code>1</code> tampered or anchor mismatch, <code>2</code> usage. <code>report</code> exits <code>0</code> when the chain verifies and <code>1</code> when it does not (the report is still written and says where the chain breaks). Command contracts for triage are in <a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a>.</p>
+<p>Every run also reports, as notices, what a reviewer would otherwise not see: <code>[CONFIG-CHANGE]</code> (the change edits <code>.aiv/</code>), <code>[SKIP-IGNORED]</code> (every <code>/aiv skip</code> attempt; skip is never honored) and <code>[SUPPRESSED]</code> (findings removed by a baseline or inline <code>aiv-disable</code>, with the rule ids). With an audit log these become the <code>overrides</code> field of the record.</p>
+<hr />
+<h2 id="7-environment-variables">7. Environment variables</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GITHUB_TOKEN</code>, <code>GITHUB_REPOSITORY</code></td>
+<td>Checks, labels, comments. The composite action exports the token.</td>
+</tr>
+<tr>
+<td><code>AIV_GITHUB_PR_NUMBER</code> or <code>GITHUB_EVENT_PATH</code></td>
+<td>PR number resolution.</td>
+</tr>
+<tr>
+<td><code>GITHUB_SHA</code> or <code>AIV_GITHUB_HEAD_SHA</code></td>
+<td>Review comments and checks.</td>
+</tr>
+<tr>
+<td><code>AIV_PR_TITLE</code>, <code>AIV_PR_BODY</code>, <code>AIV_PR_TEMPLATE</code>, <code>AIV_PR_AUTHOR</code></td>
+<td><code>pr-metadata</code> gate.</td>
+</tr>
+<tr>
+<td><code>AIV_LABEL_DETERMINISTIC_FINDINGS=true</code>, <code>AIV_DETERMINISTIC_FINDINGS_LABEL</code></td>
+<td>Enable and name the deterministic label without CLI flags. Legacy aliases: <code>AIV_LABEL_AI_SLOP</code>, <code>AIV_AI_SLOP_LABEL</code>.</td>
+</tr>
+<tr>
+<td><code>AIV_COMMENT_DETERMINISTIC_FINDINGS=true</code></td>
+<td>Enable the deterministic comment without CLI flags. Legacy alias: <code>AIV_COMMENT_AI_SLOP</code>.</td>
+</tr>
+<tr>
+<td><code>AIV_LABEL_REVIEW_TIER=true</code></td>
+<td>Review-tier label.</td>
+</tr>
+<tr>
+<td><code>AIV_LABEL_PR_ON_ADVISORY=true</code>, <code>AIV_PR_ADVISORY_LABEL</code></td>
+<td>Advisory label.</td>
+</tr>
+<tr>
+<td><code>AIV_AUDIT_LOG</code></td>
+<td>Audit log path. Wins over the <code>audit_log</code> key; <code>--audit-log</code> wins over both.</td>
+</tr>
+<tr>
+<td><code>AIV_MAX_SECONDS</code></td>
+<td>Wall-clock gate budget in seconds; overrides global <code>max_seconds</code>. <code>0</code> disables the budget.</td>
+</tr>
+<tr>
+<td><code>AIV_PR_FACTS</code></td>
+<td>Queue-facts JSON path; CLI <code>--pr-facts</code> or global <code>pr_facts</code> can supply it instead.</td>
+</tr>
+<tr>
+<td><code>AIV_GIT_CAPTURE_MAX_BYTES</code></td>
+<td>Git unified-diff capture cap, default 64 MiB and maximum 1 GiB. The JVM property <code>aiv.git.capture.max.bytes</code> wins.</td>
+</tr>
+<tr>
+<td><code>TYPESAFE_API_KEY</code> (or the name in <code>jev.api_key_env</code>)</td>
+<td><code>jev</code> gate only.</td>
+</tr>
+<tr>
+<td><code>AIV_GITHUB_API_BASE</code>, <code>AIV_GITHUB_PR_COMMENTS_API_BASE</code>, <code>AIV_GITHUB_FINDINGS_API_BASE</code></td>
+<td>API base overrides for GitHub Enterprise or proxies.</td>
+</tr>
+</tbody>
+</table>
+<p>GitHub permissions: labels and comments need <code>pull-requests: write</code>; checks need <code>checks: write</code>. The ticket is also written to <code>GITHUB_STEP_SUMMARY</code>, which needs no token. On a fork pull request, GitHub's exact HTTP 403 <code>Resource not accessible by integration</code> response skips publication and leaves the gate verdict unchanged; any other 403 remains a configuration error.</p>
+<hr />
+<h2 id="8-complete-example">8. Complete example</h2>
+<pre><code class="language-yaml">schema_version: 1
+fail_fast: false
+exclude_paths: [&quot;**/generated/**&quot;, &quot;docs/**&quot;]
+
+deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [invariant, security, package-existence, test-adequacy]
+
+gates:
+  - id: syntax
+    enabled: true
+  - id: invariant
+    enabled: true
+    config:
+      placeholder_words: [TBD, FIXME, XXX, HACK]
+      extra_artifact_patterns: [&quot;TODO: implement actual logic&quot;]
+  - id: test-adequacy
+    enabled: true
+  - id: package-existence
+    enabled: true
+    config:
+      allow: [internal-sdk]
+  - id: security
+    enabled: true
+    config:
+      allow_patterns: [&quot;tests/fixtures/&quot;]
+      extra_patterns:
+        internal-token: &quot;\\bINT-[A-Z0-9]{24}\\b&quot;
+  - id: dependency
+    enabled: true
+  - id: design
+    enabled: true
+    config:
+      rules_path: .aiv/design-rules.yaml
+  - id: duplication
+    enabled: true
+    severity: warn
+  - id: density
+    enabled: true
+    severity: warn
+  - id: cohesion
+    enabled: true
+    severity: warn
+    config:
+      max_areas: 4
+  - id: pr-metadata
+    enabled: true
+    severity: warn
+    config:
+      require_disclosure: true
+  - id: license-header
+    enabled: false
+  - id: doc-integrity
+    enabled: false
+</code></pre></main><footer class="site"><p>Rendered from <code>DEVELOPER-CONFIGURATION.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

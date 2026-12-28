@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Install and run AIV locally | Tutorial</title><meta name="description" content="Resolve the latest Maven release and run AIV locally on Linux, macOS, or Windows PowerShell."><link rel="stylesheet" href="../assets/site.css?v=11"><style>.code{background:#071525;color:#d7f9ec;border-radius:12px;padding:16px;overflow:auto}.code pre{margin:0}.note{border-left:7px solid var(--green);background:#ecfdf5;padding:14px 18px;border-radius:10px}</style></head><body><script src="../assets/site-nav.js?v=6" data-depth="1" data-page="tutorials"></script><main class="aiv-shell"><p class="aiv-eyebrow">Tutorial 1 · local CLI</p><h1>Install and run AIV locally</h1><p class="aiv-lede">Resolve the current release from Maven metadata, run against a real Git range, and keep JSON and SARIF evidence.</p>
+<section class="aiv-panel"><h2>Linux or macOS</h2><div class="code"><pre><code>AIV_METADATA="https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml"
+AIV_VERSION="$(curl -fsSL "$AIV_METADATA" | sed -n 's:.*&lt;release&gt;\(.*\)&lt;/release&gt;.*:\1:p')"
+test -n "$AIV_VERSION"
+curl -fsSL -o aiv-cli.jar \
+  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/${AIV_VERSION}/aiv-cli-${AIV_VERSION}.jar"</code></pre></div></section>
+<section class="aiv-panel"><h2>Windows PowerShell</h2><div class="code"><pre><code>[xml]$metadata = Invoke-RestMethod "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml"
+$AIV_VERSION = [string]$metadata.metadata.versioning.release
+if (-not $AIV_VERSION) { throw "Maven Central release version was not found" }
+
+Invoke-WebRequest "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/$AIV_VERSION/aiv-cli-$AIV_VERSION.jar" -OutFile aiv-cli.jar</code></pre></div></section>
+<section class="aiv-panel"><h2>Run against your base branch</h2><p>The example uses <code>main</code>. Replace it with your repository's actual base branch when necessary.</p><div class="code"><pre><code>git fetch origin main
+java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD --output-json aiv-report.json --output-sarif aiv-results.sarif</code></pre></div><table><thead><tr><th>Exit</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>No blocking finding in checked evidence. Read <code>not_checked</code> before calling the run complete.</td></tr><tr><td>1</td><td>At least one objective blocking finding.</td></tr><tr><td>2</td><td>Invalid arguments or configuration.</td></tr><tr><td>3</td><td>Git comparison failure.</td></tr></tbody></table></section>
+<section class="aiv-panel"><h2>Useful commands</h2><div class="code"><pre><code># Generate starter policy
+java -jar aiv-cli.jar init --workspace .
+
+# Explain one rule
+java -jar aiv-cli.jar explain syntax.parse
+
+# Machine-only CI output
+java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
+  --quiet --output-json aiv-report.json</code></pre></div><div class="note"><strong>Latest and reproducible are separate decisions.</strong> Resolve the newest release during installation, then record its version and checksum when a pipeline must replay the same bytes.</div><p>Next: <a href="configure-project.html">configure the project</a>.</p></section></main><footer class="site"><p>Local run tutorial · Linux, macOS, and PowerShell.</p></footer></body></html>

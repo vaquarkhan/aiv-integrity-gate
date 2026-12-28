@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>In-memory and agent verification (--diff-json, aiv verify) | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="in-memory-and-agent-verification-diff-json-aiv-verify">In-memory and agent verification (<code>--diff-json</code>, <code>aiv verify</code>)</h1>
+<p><img alt="AIV verify contract" src="images/aiv-verify-flow.svg" /></p>
+<p><strong>Figure 1: Strict request in, policy-bound verdict out.</strong> The machine boundary parses RFC 8259 JSON, freezes policy, runs the same core gate pipeline, and returns one schema-v2 JSON object on stdout. Diagnostics remain on stderr.</p>
+<p>Agents and MCP-style tools can run the same gate implementations on a proposed change set without a git commit. Behavioral equivalence to a Git run requires a complete changed-file set and <code>rawDiff</code>; a file-only/empty-diff request is intentionally limited to file-local or whole-supplied-file evidence.</p>
+<h2 id="cli">CLI</h2>
+<pre><code class="language-bash">java -jar aiv-cli.jar --diff-json proposed.json --workspace .
+</code></pre>
+<p>Optional: <code>--fix</code> rewrites conflict markers / elision lines on disk, then evaluates cleaned contents.</p>
+<h2 id="json-shape">JSON shape</h2>
+<pre><code class="language-json">{
+  &quot;baseRef&quot;: &quot;memory&quot;,
+  &quot;headRef&quot;: &quot;proposed&quot;,
+  &quot;rawDiff&quot;: &quot;&quot;,
+  &quot;files&quot;: [
+    {
+      &quot;path&quot;: &quot;src/App.js&quot;,
+      &quot;changeType&quot;: &quot;MODIFIED&quot;,
+      &quot;content&quot;: &quot;const x = 1;\n&quot;
+    }
+  ]
+}
+</code></pre>
+<p><code>changeType</code> is one of <code>ADDED</code>, <code>MODIFIED</code>, <code>DELETED</code>; any other value fails closed with exit 2. Escape newlines in <code>content</code> as <code>\\n</code>.</p>
+<h2 id="mcp-wiring">MCP wiring</h2>
+<p>Expose a tool that writes this JSON and execs <code>aiv-cli</code> (or shells <code>scripts/aiv.sh --diff-json …</code>). There is no separate MCP server binary in this repo; the port is <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-adapter-git/src/main/java/io/github/vaquarkhan/aiv/adapter/git/MemoryDiffProvider.java"><code>MemoryDiffProvider</code></a>.</p>
+<p>Contributor agents can run the same <code>aiv verify</code> check before opening a pull request. On a low-readiness
+result the agent should stop, write the missing intent or tests, and hand the change to a human. AIV does
+not decide whether an edge-case fix is worth maintaining. The repository <code>AGENTS.md</code> records that pre-PR
+check. After a human reviews the change, <code>aiv attest</code> can append a voluntary review record bound to the
+<code>evidence_digest</code>. That record is tamper-evident and is not proof of identity.</p>
+<h2 id="aiv-verify-single-verdict-stdout-json"><code>aiv verify</code> (single verdict, stdout JSON)</h2>
+<p><code>--diff-json</code> runs the gates but prints the human report. For an agent, an MCP server, or
+another tool (for example <a href="https://github.com/vaquarkhan/mcp-test-harness">mcp-test-harness</a>
+or <a href="https://github.com/vaquarkhan/aegis-mcp-gateway">aegis-mcp-gateway</a>), use <code>aiv verify</code>:
+it reads one JSON request and writes <strong>one JSON verdict object to stdout, nothing else</strong>.
+All diagnostics go to stderr, so stdout is always parseable.</p>
+<pre><code class="language-bash"># request on stdin
+echo '{&quot;artifact&quot;:{&quot;files&quot;:[{&quot;path&quot;:&quot;src/A.java&quot;,&quot;changeType&quot;:&quot;MODIFIED&quot;,&quot;content&quot;:&quot;class A {}&quot;}]}}' \
+  | java -jar aiv-cli.jar verify --workspace .
+
+# or from a file, with a tamper-evident record appended
+java -jar aiv-cli.jar verify --request req.json --workspace . --audit-log verify-audit.log
+</code></pre>
+<h3 id="request">Request</h3>
+<pre><code class="language-json">{
+  &quot;artifact&quot;: {
+    &quot;baseRef&quot;: &quot;memory&quot;, &quot;headRef&quot;: &quot;proposed&quot;, &quot;rawDiff&quot;: &quot;&quot;,
+    &quot;files&quot;: [ { &quot;path&quot;: &quot;src/A.java&quot;, &quot;changeType&quot;: &quot;MODIFIED&quot;, &quot;content&quot;: &quot;class A {}&quot; } ]
+  },
+  &quot;policyRef&quot;: &quot;origin/main&quot;,
+  &quot;context&quot;: { &quot;workspace&quot;: &quot;.&quot; }
+}
+</code></pre>
+<ul>
+<li><code>artifact</code> has the same shape as the <code>--diff-json</code> body above. If <code>artifact</code> is omitted, the
+  whole request is read as the diff.</li>
+<li><code>policyRef</code> (optional) reads the gate policy from a trusted git ref, so the change under
+  review cannot relax the gate that judges it. Omit it to use the workspace config. Add
+  <code>--require-trusted-policy</code> to fail closed instead of using workspace policy when the ref is unavailable.</li>
+<li><code>context.workspace</code> (optional) sets the working directory; <code>--workspace</code> overrides it.</li>
+</ul>
+<h3 id="response">Response</h3>
+<pre><code class="language-json">{
+  &quot;schema_version&quot;: 2,
+  &quot;aiv_cli_version&quot;: &quot;3.0.5&quot;,
+  &quot;verdict&quot;: &quot;pass&quot;,
+  &quot;blocking&quot;: false,
+  &quot;passed&quot;: true,
+  &quot;advisory&quot;: true,
+  &quot;gates&quot;: [ { &quot;id&quot;: &quot;density&quot;, &quot;passed&quot;: false, &quot;blocks_ci&quot;: false, &quot;message&quot;: &quot;...&quot;,
+               &quot;findings&quot;: [ { &quot;rule_id&quot;: &quot;density.ldr&quot;, &quot;file&quot;: &quot;src/A.java&quot;,
+                               &quot;start_line&quot;: 1, &quot;start_column&quot;: null, &quot;end_line&quot;: null,
+                               &quot;end_column&quot;: null, &quot;message&quot;: &quot;...&quot; } ] } ],
+  &quot;notices&quot;: [],
+  &quot;evidence_digest&quot;: &quot;sha256:...&quot;,
+  &quot;policy&quot;: { &quot;source&quot;: &quot;trusted-ref&quot;, &quot;ref&quot;: &quot;origin/main&quot;, &quot;commit&quot;: &quot;abc123...&quot;,
+              &quot;fallback&quot;: false, &quot;digest&quot;: &quot;sha256:...&quot; },
+  &quot;reproducible_local&quot;: true,
+  &quot;external_inputs&quot;: [],
+  &quot;audit&quot;: { &quot;record_hash&quot;: &quot;...&quot;, &quot;log&quot;: &quot;verify-audit.log&quot; }
+}
+</code></pre>
+<ul>
+<li><code>verdict</code> is <code>pass</code> or <code>block</code>; <code>blocking</code> is <code>true</code> only when a hard gate failed. The process
+  exit code mirrors the normal gate run, so a caller can gate on stdout JSON or on the exit code.</li>
+<li><code>evidence_digest</code> binds the exact request bytes <strong>and the canonical resolved policy</strong>. The
+  <code>policy</code> object names the source, ref, resolved base commit, fallback state, and policy digest. The
+  base commit binds every tracked policy sidecar under <code>.aiv/</code>; <code>--require-trusted-policy</code> also
+  refuses tracked or untracked workspace drift. A <code>[POLICY-FALLBACK]</code>
+  notice is emitted whenever trusted-ref resolution degrades to workspace policy.</li>
+<li><code>reproducible_local</code> is true only when the enabled profile has no declared package-registry,
+  external-tool, or decision-model input. <code>external_inputs</code> lists those dependencies explicitly.</li>
+<li><code>audit</code> is present only with <code>--audit-log</code>. Verify the chain later with
+  <code>aiv audit verify &lt;log&gt; --expect-head &lt;record_hash&gt;</code>.</li>
+</ul>
+<h3 id="mcp-wiring_1">MCP wiring</h3>
+<p>Expose one tool, for example <code>verify_artifact(artifact, policyRef?, context?)</code>, that forwards the
+request to <code>aiv verify</code> on stdin and returns parsed stdout. Because stdout carries only the verdict,
+the tool needs no output filtering. There is no separate MCP server binary in this repo; the entry
+point is <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/VerifyCommand.java"><code>VerifyCommand</code></a>.</p></main><footer class="site"><p>Rendered from <code>MCP.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

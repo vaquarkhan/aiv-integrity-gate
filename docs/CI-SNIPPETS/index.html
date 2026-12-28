@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>CI snippets beyond GitHub Actions | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="ci-snippets-beyond-github-actions">CI snippets beyond GitHub Actions</h1>
+<p>Any CI runner with JDK 17+ and complete Git base history can run AIV 3.0.5. Point <code>AIV_CLI_URL</code> at <code>aiv-cli-3.0.5.jar</code> from tag <code>v3.0.5</code> or from Maven Central, and set <code>AIV_CLI_SHA256</code> to the digest in the <code>.sha256</code> file published next to that JAR. From 3.0.5 the GitHub release JAR and the Maven Central JAR are the same bytes. Up to 3.0.4 the two channels held different bytes, so use the digest from the same place as the URL. Each snippet stops before running AIV if the download does not match.</p>
+<h2 id="generic-strict-ci">Generic strict CI</h2>
+<pre><code class="language-bash">curl -fsSL -o aiv-cli.jar &quot;$AIV_CLI_URL&quot;
+echo &quot;$AIV_CLI_SHA256  aiv-cli.jar&quot; | sha256sum -c -
+java -jar aiv-cli.jar verify --capabilities
+java -jar aiv-cli.jar --workspace . --diff &quot;$BASE_REF&quot; --head &quot;$HEAD_REF&quot; \
+  --require-trusted-config --output-json aiv-report.json --output-sarif aiv-results.sarif
+</code></pre>
+<h2 id="gitlab-ci">GitLab CI</h2>
+<pre><code class="language-yaml">aiv:
+  image: eclipse-temurin:17-jdk
+  stage: test
+  variables:
+    AIV_CLI_URL: &quot;https://artifacts.example/aiv/aiv-cli-compatible.jar&quot;
+    AIV_CLI_SHA256: &quot;&lt;sha256 of that jar&gt;&quot;
+  before_script:
+    - apt-get update &amp;&amp; apt-get install -y git curl
+    - git fetch origin &quot;$CI_MERGE_REQUEST_TARGET_BRANCH_NAME&quot;
+  script:
+    - curl -fsSL -o aiv-cli.jar &quot;$AIV_CLI_URL&quot;
+    - echo &quot;$AIV_CLI_SHA256  aiv-cli.jar&quot; | sha256sum -c -
+    - java -jar aiv-cli.jar verify --capabilities
+    - java -jar aiv-cli.jar --workspace .
+        --diff &quot;origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME&quot; --head &quot;$CI_COMMIT_SHA&quot;
+        --require-trusted-config --output-json aiv-report.json --output-sarif aiv-results.sarif
+  artifacts:
+    when: always
+    paths: [aiv-report.json, aiv-results.sarif]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == &quot;merge_request_event&quot;
+</code></pre>
+<h2 id="azure-pipelines">Azure Pipelines</h2>
+<pre><code class="language-yaml">jobs:
+  - job: aiv
+    pool: { vmImage: ubuntu-latest }
+    steps:
+      - checkout: self
+        fetchDepth: 0
+      - task: JavaToolInstaller@0
+        inputs:
+          versionSpec: &quot;17&quot;
+          jdkArchitectureOption: x64
+          jdkSourceOption: PreInstalled
+      - bash: |
+          curl -fsSL -o aiv-cli.jar &quot;$AIV_CLI_URL&quot;
+          echo &quot;$AIV_CLI_SHA256  aiv-cli.jar&quot; | sha256sum -c -
+          java -jar aiv-cli.jar verify --capabilities
+          java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
+            --require-trusted-config --output-json aiv-report.json --output-sarif aiv-results.sarif
+        displayName: Run AIV Integrity Gate
+        env:
+          AIV_CLI_URL: $(AIV_CLI_URL)
+          AIV_CLI_SHA256: $(AIV_CLI_SHA256)
+      - publish: aiv-report.json
+        artifact: aiv-json
+      - publish: aiv-results.sarif
+        artifact: aiv-sarif
+</code></pre>
+<h2 id="container">Container</h2>
+<pre><code class="language-bash">docker build -t aiv-gate:local .
+docker run --rm -v &quot;$PWD:/workspace&quot; -w /workspace aiv-gate:local \
+  --diff origin/main --head HEAD --require-trusted-config
+</code></pre>
+<p>Use an image built from the same reviewed source/release as the policy contract.</p>
+<h2 id="pre-push">Pre-push</h2>
+<pre><code class="language-yaml">repos:
+  - repo: https://github.com/vaquarkhan/aiv-integrity-gate
+    rev: v3.0.5
+    hooks:
+      - id: aiv-gate-push
+      # - id: aiv-gate-push-windows
+</code></pre>
+<pre><code class="language-bash">pre-commit install --hook-type pre-push
+</code></pre>
+<p>The hook reads <code>PRE_COMMIT_FROM_REF</code> and <code>PRE_COMMIT_TO_REF</code>. A new branch is compared with the merge base against <code>origin/HEAD</code>. An empty range is skipped. These hook ids ship in 3.0.5. On an earlier release, run the same range by hand:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar --workspace . --diff &quot;$FROM&quot; --head &quot;$TO&quot;
+</code></pre>
+<p>Local pre-push is feedback; strict CI remains the enforcement boundary. See <a href="DEPLOYMENT/">DEPLOYMENT.md</a> and <a href="PRE-COMMIT/">PRE-COMMIT.md</a>.</p>
+<h2 id="review-readiness-labels">Review-readiness labels</h2>
+<p>After a gate run writes <code>aiv-report.json</code>, map that report to a local label. This step does not write to GitHub.</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar triage readiness --input aiv-report.json --output-json readiness.json
+</code></pre>
+<p>Capture, replay, and approved label apply are in <a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a>. Apply requires <code>--approve-labels</code> and writes labels only.</p>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>CI-SNIPPETS.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>
