@@ -82,7 +82,7 @@ H review ledger.
 
 ### `aiv-api/src/main/java/io/github/vaquarkhan/aiv/model/AIVContext.java`
 
-Component A, B: adds EXCLUDED_CHANGED_FILES metadata key. 71 lines, sha256 `ddb5c4a408d92d96`.
+Component A, B: adds EXCLUDED_CHANGED_FILES metadata key. 74 lines, sha256 `db6b43e5ce50c243`.
 
 ```java
 /*
@@ -105,6 +105,9 @@ public final class AIVContext {
      * noise filter (for example AI review instruction changes) read it explicitly.
      */
     public static final String EXCLUDED_CHANGED_FILES = "aiv.excluded_changed_files";
+
+    /** Metadata key holding the remaining run budget as a {@link java.time.Duration} for adjudication. */
+    public static final String ADJUDICATION_REMAINING = "aiv.adjudication_remaining";
 
     private final Path workspace;
     private final Path policyWorkspace;
@@ -963,7 +966,7 @@ public final class AssertChangedFilesGate implements QualityGate {
 
 ### `aiv-plugin-review-routing/pom.xml`
 
-Component C: new module. 26 lines, sha256 `e561224d9e24bf5f`.
+Component C: new module. 26 lines, sha256 `ca77e081ef9b03ae`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -974,7 +977,7 @@ Component C: new module. 26 lines, sha256 `e561224d9e24bf5f`.
     <parent>
         <groupId>io.github.vaquarkhan</groupId>
         <artifactId>aiv-gate</artifactId>
-        <version>3.0.7-SNAPSHOT</version>
+        <version>3.0.8-SNAPSHOT</version>
     </parent>
     <artifactId>aiv-plugin-review-routing</artifactId>
     <packaging>jar</packaging>
@@ -3874,7 +3877,7 @@ jobs:
 
 ### `aiv-plugin-change-policy/pom.xml`
 
-Component J: new module: change policy engine. 30 lines, sha256 `1320001eec50f3ee`.
+Component J: new module: change policy engine. 30 lines, sha256 `d3c52a8f6f5d77bc`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -3885,7 +3888,7 @@ Component J: new module: change policy engine. 30 lines, sha256 `1320001eec50f3e
     <parent>
         <groupId>io.github.vaquarkhan</groupId>
         <artifactId>aiv-gate</artifactId>
-        <version>3.0.7-SNAPSHOT</version>
+        <version>3.0.8-SNAPSHOT</version>
     </parent>
     <artifactId>aiv-plugin-change-policy</artifactId>
     <packaging>jar</packaging>
@@ -11208,7 +11211,7 @@ Component A: pass excluded files to gates (inserted right after `filteredDiff` i
                 Map.of(AIVContext.EXCLUDED_CHANGED_FILES, excluded));
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 459 to 462
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 469 to 472
 
 Component C: review-routing and change-policy are default-off.
 
@@ -11219,7 +11222,7 @@ Component C: review-routing and change-policy are default-off.
                     "review-effort", "change-category");
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 335 to 337
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 345 to 347
 
 Component J: rule actions honour gate-rated advisory rules inside a blocking result.
 
@@ -11790,7 +11793,7 @@ Component D, E: new inputs.
     default: ''
 ```
 
-### `action.yml` lines 296 to 298
+### `action.yml` lines 299 to 301
 
 Component D, E: new run-step flags.
 
@@ -11800,7 +11803,7 @@ Component D, E: new run-step flags.
         fi
 ```
 
-### `action.yml` lines 320 to 324
+### `action.yml` lines 323 to 327
 
 Component D, E: fix brief flag.
 
