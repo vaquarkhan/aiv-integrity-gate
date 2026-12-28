@@ -106,7 +106,7 @@ inputs:
     required: false
     default: ''
   max-seconds:
-    description: 'Wall-clock budget for the gates in seconds. When it ends, AIV stops, keeps the findings it has, and lists the gates it did not run under "not checked". Empty uses the default (600); 0 disables the budget.'
+    description: 'Wall-clock budget for the gates and optional adjudication in seconds. When it ends, AIV stops, keeps the findings it has, and lists the gates it did not run under "not checked". Empty uses the default (600); 0 disables the budget.'
     required: false
     default: ''
   git-capture-max-mb:
@@ -235,6 +235,9 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
         GITHUB_REPOSITORY: ${{ github.repository }}
         GITHUB_SHA: ${{ github.sha }}
+        # On pull requests github.sha is usually the merge commit; PR facts bind to the contributor's head.
+        # Keep GITHUB_SHA unchanged so checks and comments are published to the same commit as before.
+        AIV_PR_FACTS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         EVENT_NAME: ${{ github.event_name }}
         AIV_JAR: ${{ steps.cli.outputs.jar }}
         IN_BASE_REF: ${{ inputs.base-ref }}

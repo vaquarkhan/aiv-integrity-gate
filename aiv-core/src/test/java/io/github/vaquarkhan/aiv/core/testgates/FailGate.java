@@ -18,8 +18,12 @@ public final class FailGate implements QualityGate {
 
     @Override
     public GateResult evaluate(AIVContext context) {
-        return io.github.vaquarkhan.aiv.model.GateResult.fail(getId(), "FAIL",
-                java.util.List.of(io.github.vaquarkhan.aiv.model.Finding.atLine("fail.rule", "a.txt", 1, "FAIL")));
+        var findings = java.util.List.of(io.github.vaquarkhan.aiv.model.Finding.atLine("fail.rule", "a.txt", 1, "FAIL"));
+        if (context.getConfig().findGate(getId()).map(g -> g.getConfig().containsKey("advisory")).orElse(false)) {
+            return GateResult.advisory(getId(), "FAIL", java.util.List.of(
+                    io.github.vaquarkhan.aiv.model.Finding.atLine("test-adequacy.weakened-test", "a.txt", 1, "FAIL")));
+        }
+        return io.github.vaquarkhan.aiv.model.GateResult.fail(getId(), "FAIL", findings);
     }
 }
 

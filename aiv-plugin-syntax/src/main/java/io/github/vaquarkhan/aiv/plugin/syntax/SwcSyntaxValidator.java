@@ -25,7 +25,8 @@ import java.util.regex.Pattern;
  * error SWC itself labels {@code SyntaxError}.
  *
  * <p>The parser is native code. When the library for this platform is not bundled, cannot be loaded, or
- * fails in any other way, the file is reported as unverified and never as broken.
+ * reports an ordinary failure, the file is reported as unverified and never as broken. Fatal JVM errors stop
+ * the run.
  */
 final class SwcSyntaxValidator {
 
@@ -56,7 +57,8 @@ final class SwcSyntaxValidator {
         String error;
         try {
             error = parser.firstError(source, kind(lowerPath));
-        } catch (Throwable failed) {
+        } catch (Exception | LinkageError failed) {
+            rethrowFatalCause(failed);
             return ValidationResult.skipped("TypeScript/JSX parser failed: " + failed.getClass().getSimpleName());
         }
         if (error == null) {
@@ -73,11 +75,26 @@ final class SwcSyntaxValidator {
         if (engine == null && unavailable == null) {
             try {
                 engine = loader.get();
-            } catch (Throwable cannotLoad) {
+            } catch (Exception | LinkageError cannotLoad) {
+                rethrowFatalCause(cannotLoad);
                 unavailable = cannotLoad.getClass().getSimpleName();
             }
         }
         return engine;
+    }
+
+    /** Native loading and initialization can wrap a fatal JVM error in another exception. */
+    @SuppressWarnings("removal")
+    private static void rethrowFatalCause(Throwable failed) {
+        java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Throwable current = failed; current != null && seen.add(current); current = current.getCause()) {
+            if (current instanceof VirtualMachineError fatal) {
+                throw fatal;
+            }
+            if (current instanceof ThreadDeath fatal) {
+                throw fatal;
+            }
+        }
     }
 
     /** tsx, jsx, mts, cts, dts or ts, from the lower-cased path. */

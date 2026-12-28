@@ -142,7 +142,7 @@ accuracy.
 
 With `adjudicate: true`, `JevAdjudicator` asks the decision model to rate existing advisory findings, one request per finding and at most 20 per run. This is off by default. Each request contains the rule ID, AIV's message and the surrounding code lines; it does not contain the pull request title, body or comments.
 
-Answers are mapped to `LIKELY_REAL`, `LIKELY_NOISE` or `UNSURE`. `hide_rules` is empty by default. Only findings from explicitly allowlisted rules can be moved from the review ticket to the hidden count. Blocking findings are never sent and cannot be hidden. Requests use `max_parallel` concurrent calls (default 4, maximum 8) under `total_timeout_seconds` (default 60). Any failure counts as `UNSURE`.
+Answers are mapped to `LIKELY_REAL`, `LIKELY_NOISE` or `UNSURE`. `hide_rules` is empty by default. Only findings from explicitly allowlisted rules can be moved from the review ticket to the hidden count. Blocking findings are never sent and cannot be hidden. Requests use `max_parallel` concurrent calls (default 4, maximum 8) under `total_timeout_seconds` (default 60) and the time remaining in the shared `max_seconds` run budget. If that budget ends, unrated findings remain visible. Any failure counts as `UNSURE`.
 
 ## Tests and build
 

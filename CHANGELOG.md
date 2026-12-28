@@ -6,10 +6,14 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ### User-facing
 
+- **PR facts on pull requests:** the GitHub Action passes the pull request's head commit in `AIV_PR_FACTS_HEAD_SHA`, so facts bound to `github.event.pull_request.head.sha` are accepted. Facts bound to the current run's `GITHUB_SHA` remain accepted for compatibility. An explicit `AIV_GITHUB_HEAD_SHA` still takes precedence, and GitHub checks and comments continue to use the same commit as before.
+- **Run budget includes adjudication:** optional adjudication receives the time remaining in `max_seconds`. If the budget is exhausted, adjudication is skipped or stopped and the advisory findings remain visible. `max_seconds: 0` continues to disable the shared budget. Diff capture and report publication remain outside this budget.
+- **Fatal SWC errors:** `SwcSyntaxValidator` lets fatal JVM errors and `ThreadDeath` stop the run, including when they are wrapped during native loading or parsing. Missing native libraries and ordinary parser failures are still reported as unverified.
 - **Interrupted JEV adjudication:** `JevAdjudicator` now stops before sending requests when the calling thread is already interrupted and reports that nothing was rated.
 
 ### Maintainer-facing
 
+- **Real Go batching tests:** `GoSyntaxIntegrationTest` runs the installed `gofmt` and checks that valid files and syntax errors are handled in directory batches without falling back to individual files.
 - **Docs pins for 3.0.6:** documentation now pins CLI 3.0.6, the published SHA-256 `6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175`, and Action commit `a07985245c860b00cab2f5458e02d35b34c8564c`.
 - **Development version 3.0.7-SNAPSHOT:** every module is `3.0.7-SNAPSHOT`. The Action default, the triage preset and the `Dockerfile` stay on the published 3.0.6 release.
 

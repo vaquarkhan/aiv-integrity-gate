@@ -90,6 +90,46 @@ class SwcSyntaxValidatorTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
+    void fatalJvmErrorsPropagateDuringLoadingAndParsing() {
+        for (Error fatal : List.of(new OutOfMemoryError("memory"), new StackOverflowError("stack"),
+                new InternalError("vm"), new ThreadDeath())) {
+            SwcSyntaxValidator loading = new SwcSyntaxValidator(() -> { throw fatal; });
+            org.junit.jupiter.api.Assertions.assertSame(fatal,
+                    org.junit.jupiter.api.Assertions.assertThrows(Error.class, () -> loading.validate("a.ts", VALID_TS)));
+
+            SwcSyntaxValidator parsing = new SwcSyntaxValidator(() -> (source, kind) -> { throw fatal; });
+            org.junit.jupiter.api.Assertions.assertSame(fatal,
+                    org.junit.jupiter.api.Assertions.assertThrows(Error.class, () -> parsing.validate("a.ts", VALID_TS)));
+
+            SwcSyntaxValidator wrappedLoading = new SwcSyntaxValidator(() -> {
+                throw new ExceptionInInitializerError(fatal);
+            });
+            org.junit.jupiter.api.Assertions.assertSame(fatal,
+                    org.junit.jupiter.api.Assertions.assertThrows(Error.class,
+                            () -> wrappedLoading.validate("a.ts", VALID_TS)));
+
+            SwcSyntaxValidator wrappedParsing = new SwcSyntaxValidator(() -> (source, kind) -> {
+                throw new IllegalStateException("wrapped", fatal);
+            });
+            org.junit.jupiter.api.Assertions.assertSame(fatal,
+                    org.junit.jupiter.api.Assertions.assertThrows(Error.class,
+                            () -> wrappedParsing.validate("a.ts", VALID_TS)));
+        }
+
+        SwcSyntaxValidator linkage = new SwcSyntaxValidator(() -> (source, kind) -> {
+            throw new UnsatisfiedLinkError("native symbol missing");
+        });
+        assertTrue(linkage.validate("a.ts", VALID_TS).skipped());
+
+        IllegalStateException cyclic = new IllegalStateException("cycle");
+        IllegalStateException second = new IllegalStateException("second", cyclic);
+        cyclic.initCause(second);
+        SwcSyntaxValidator cycle = new SwcSyntaxValidator(() -> { throw cyclic; });
+        assertTrue(cycle.validate("a.ts", VALID_TS).skipped());
+    }
+
+    @Test
     void mapsPathsToMediaTypesAndReadsTheErrorLine() {
         assertEquals("tsx", SwcSyntaxValidator.kind("a.tsx"));
         assertEquals("jsx", SwcSyntaxValidator.kind("a.jsx"));

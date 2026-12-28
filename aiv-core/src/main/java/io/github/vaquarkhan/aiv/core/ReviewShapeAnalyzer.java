@@ -81,8 +81,9 @@ final class ReviewShapeAnalyzer {
      * Keys of visible advisory findings that an enabled adjudicator rated likely noise. Blocking findings are
      * never passed to an adjudicator, and an adjudicator that fails or answers out of shape changes nothing.
      */
-    static List<String> adjudicatedNoise(AIVContext context, List<GateResult> results, ReviewDisposition provisional,
-                                         List<FindingAdjudicator> adjudicators, List<String> notices) {
+    private static List<String> adjudicatedNoise(AIVContext context, List<GateResult> results,
+                                                 ReviewDisposition provisional, List<FindingAdjudicator> adjudicators,
+                                                 List<String> notices, RunBudget budget) {
         List<Finding> visible = new ArrayList<>();
         for (GateResult gate : results) {
             if (gate.isPassed() || gate.blocksCi()) continue;
@@ -98,7 +99,12 @@ final class ReviewShapeAnalyzer {
             if (!adjudicator.enabled(context)) continue;
             FindingAdjudicator.Verdicts verdicts;
             try {
-                verdicts = adjudicator.adjudicate(context, List.copyOf(visible));
+                verdicts = budget == null
+                        ? adjudicator.adjudicate(context, List.copyOf(visible))
+                        : budget.adjudicate(adjudicator, context, List.copyOf(visible));
+            } catch (RunBudget.AdjudicationStopped stopped) {
+                notices.add("[ADJUDICATION] skipped: " + stopped.getMessage());
+                continue;
             } catch (RuntimeException failed) {
                 notices.add("[ADJUDICATION] ignored: adjudicator failed (" + failed.getClass().getSimpleName() + ")");
                 continue;
@@ -123,6 +129,12 @@ final class ReviewShapeAnalyzer {
 
     static ReviewDisposition analyze(AIVContext context, List<GateResult> results, Function<String, String> env,
                                      PrFacts facts, List<FindingAdjudicator> adjudicators, List<String> notices) {
+        return analyze(context, results, env, facts, adjudicators, notices, null);
+    }
+
+    static ReviewDisposition analyze(AIVContext context, List<GateResult> results, Function<String, String> env,
+                                     PrFacts facts, List<FindingAdjudicator> adjudicators, List<String> notices,
+                                     RunBudget budget) {
         Function<String, String> lookup = env == null ? key -> null : env;
         String title = text(lookup.apply("AIV_PR_TITLE"));
         String body = text(lookup.apply("AIV_PR_BODY"));
@@ -206,7 +218,7 @@ final class ReviewShapeAnalyzer {
         }
 
         List<String> noise = adjudicatedNoise(context, results,
-                new ReviewDisposition(shape, disposition, reasons, next, 0), adjudicators, notices);
+                new ReviewDisposition(shape, disposition, reasons, next, 0), adjudicators, notices, budget);
         ReviewDisposition provisional = new ReviewDisposition(shape, disposition, reasons, next, 0, noise);
         int hidden = 0;
         for (GateResult gate : results) {

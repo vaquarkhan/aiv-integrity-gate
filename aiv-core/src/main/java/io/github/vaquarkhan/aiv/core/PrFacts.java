@@ -199,6 +199,10 @@ final class PrFacts {
                 repository, pullRequest, headSha, generatedAt) : this;
     }
 
+    boolean matchesHead(String expected) {
+        return headSha != null && sameObject(headSha, expected);
+    }
+
     private static boolean sameObject(String left, String right) {
         String a = left.trim().toLowerCase(java.util.Locale.ROOT);
         String b = right.trim().toLowerCase(java.util.Locale.ROOT);

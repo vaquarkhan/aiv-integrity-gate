@@ -19,6 +19,9 @@ public final class AIVContext {
      */
     public static final String EXCLUDED_CHANGED_FILES = "aiv.excluded_changed_files";
 
+    /** Metadata key holding the remaining run budget as a {@link java.time.Duration} for adjudication. */
+    public static final String ADJUDICATION_REMAINING = "aiv.adjudication_remaining";
+
     private final Path workspace;
     private final Path policyWorkspace;
     private final Diff diff;
