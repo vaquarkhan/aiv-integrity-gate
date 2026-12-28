@@ -73,9 +73,9 @@ A conflict marker is whole-file scoped because any unresolved conflict makes the
 
 Prefer `extra_artifact_patterns` for team-local patterns. Add a built-in rule only when it is objective across projects, has a stable rule id, and can be tested against legitimate counterexamples. Keep regexes bounded and added-line scoped.
 
-## Additional behavior in the current source
+## Additional behavior since 3.0.6
 
-`CodeMasker` blanks string literals before matching merge-conflict, placeholder, pasted-edit-artifact and AI-provenance markers, while preserving real comments. For pasted edit artifacts, string literals are ignored only in test files; production files are checked in full. New `TODO`, `FIXME`, `TBD` and `XXX` markers under `vendor/`, `third_party/`, `third-party/` or `deps/` produce the advisory rule `invariant.placeholder-vendored`. Other hard invariants remain blocking in those folders.
+`CodeMasker` blanks string literals before matching merge-conflict, placeholder and AI-provenance markers, while preserving real comments. For pasted edit artifacts, string literals are ignored only in test files; production files are checked in full. New `TODO`, `FIXME`, `TBD` and `XXX` markers under `vendor/`, `third_party/`, `third-party/` or `deps/` produce the advisory rule `invariant.placeholder-vendored`. Other hard invariants remain blocking in those folders.
 
 ## Tests and build
 

@@ -72,7 +72,7 @@ Registry URLs come from trusted configuration. HTTP clients use bounded timeouts
 
 Add an ecosystem by extending declaration parsing plus the registry client contract. Preserve the three-state model and never convert transport errors into confirmed existence. Test scoped/new declarations and registry status classes.
 
-## Additional behavior in the current source
+## Additional behavior since 3.0.6
 
 In a Git checkout, `ImportChecks` also examines imports newly added to Python, JavaScript, TypeScript, Java and Go source. It skips relative imports, runtime built-ins, local names, names mentioned by manifests or build configuration, and imports already present at the base commit. Python and JavaScript names are checked in PyPI or npm, Java classes in Maven Central's class index, and Go imports against the modules in `go.mod`.
 

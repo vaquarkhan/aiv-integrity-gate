@@ -97,7 +97,7 @@ This makes every output surface consistent. JSON, SARIF, GitHub annotations, PR 
 
 ### Change integrity
 
-The syntax gate proves strict parse validity where a parser is available and returns visible `syntax.unverified` otherwise. JSON is parsed with an RFC 8259 lexer rather than a YAML-compatible parser. Python, JavaScript, TypeScript, and Go validators use bounded subprocesses with timeout, process-tree termination, and capped diagnostics.
+The syntax gate proves strict parse validity where a parser is available and returns visible `syntax.unverified` otherwise. JSON is parsed with an RFC 8259 lexer rather than a YAML-compatible parser. TypeScript, TSX and JSX use the embedded SWC parser. Python, JavaScript, and Go validators use bounded subprocesses with timeout, process-tree termination, and capped diagnostics.
 
 The invariant gate catches unresolved conflict blocks, placeholders, agent edit artifacts, assistant chatter, provenance text pasted into source, and explicit tautology tests. Most rules use added-line scope when raw diff is present.
 

@@ -63,7 +63,7 @@ This gate is intentionally small. Use `external` to run gitleaks, TruffleHog, Se
 
 Add built-in patterns only when format confidence is high and legitimate counterexamples are covered. Organization-specific patterns belong in config. Entropy must stay keyword-bound to avoid flagging hashes/IDs broadly.
 
-## Additional behavior in the current source
+## Additional behavior since 3.0.6
 
 Private-key detection requires key data after the PEM header. It recognizes key data on the same line, on following lines, and in quoted or concatenated strings. A header constant without key data is not reported as a leaked key.
 

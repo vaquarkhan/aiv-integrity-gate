@@ -12,7 +12,7 @@ if ($env:AIV_WORKSPACE) {
     Set-Location (Get-Location)
 }
 
-$Version = if ($env:AIV_VERSION) { $env:AIV_VERSION } else { "3.0.5" }
+$Version = if ($env:AIV_VERSION) { $env:AIV_VERSION } else { "3.0.6" }
 $Jar = $env:AIV_CLI_JAR
 $ExpectedSha256 = if ($env:AIV_CLI_JAR_SHA256) { $env:AIV_CLI_JAR_SHA256.Trim().ToLowerInvariant() } else { "" }
 

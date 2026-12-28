@@ -13,10 +13,10 @@
 <li>pre-commit (for the hook-repository option).</li>
 <li>curl/PowerShell only when a script downloads a released jar, plus <code>sha256sum</code> or <code>shasum</code> for the bash script to check it.</li>
 </ul>
-<h2 id="release-305-hook">Release 3.0.5 hook</h2>
+<h2 id="release-306-hook">Release 3.0.6 hook</h2>
 <pre><code class="language-yaml">repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.5
+    rev: v3.0.6
     hooks:
       - id: aiv-gate
       # - id: aiv-gate-windows
@@ -25,7 +25,7 @@
 </code></pre>
 <pre><code class="language-bash">pre-commit install --hook-type pre-push
 </code></pre>
-<p><code>aiv-gate-push</code> gates every commit being pushed (<code>PRE_COMMIT_FROM_REF</code> to <code>PRE_COMMIT_TO_REF</code>). A new branch is compared with the merge base against <code>origin/HEAD</code>. An empty range prints <code>AIV: nothing to compare</code> and passes. Release 3.0.5 includes <code>aiv-gate</code>, <code>aiv-gate-windows</code>, <code>aiv-gate-push</code> and <code>aiv-gate-push-windows</code>.</p>
+<p><code>aiv-gate-push</code> gates every commit being pushed (<code>PRE_COMMIT_FROM_REF</code> to <code>PRE_COMMIT_TO_REF</code>). A new branch is compared with the merge base against <code>origin/HEAD</code>. An empty range prints <code>AIV: nothing to compare</code> and passes. Release 3.0.6 includes <code>aiv-gate</code>, <code>aiv-gate-windows</code>, <code>aiv-gate-push</code> and <code>aiv-gate-push-windows</code>.</p>
 <pre><code class="language-bash">pre-commit install
 git add &lt;files&gt;
 pre-commit run aiv-gate
@@ -35,13 +35,13 @@ pre-commit run aiv-gate
 <pre><code class="language-bash">AIV_DIFF_BASE=origin/main AIV_DIFF_HEAD=HEAD pre-commit run aiv-gate
 </code></pre>
 <h2 id="local-jar">Local jar</h2>
-<p>To run a jar built from tag <code>v3.0.5</code>, point the wrapper at it:</p>
+<p>To run a jar built from tag <code>v3.0.6</code>, point the wrapper at it:</p>
 <pre><code class="language-bash">mvn -pl aiv-cli -am clean package
-export AIV_CLI_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar&quot;
+export AIV_CLI_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar&quot;
 ./scripts/aiv-pre-commit.sh
 </code></pre>
 <p>Windows PowerShell:</p>
-<pre><code class="language-powershell">$env:AIV_CLI_JAR = (Resolve-Path &quot;aiv-cli\target\aiv-cli-3.0.5.jar&quot;).Path
+<pre><code class="language-powershell">$env:AIV_CLI_JAR = (Resolve-Path &quot;aiv-cli\target\aiv-cli-3.0.6.jar&quot;).Path
 .\scripts\aiv-pre-commit.ps1
 </code></pre>
 <h2 id="wrapper-environment">Wrapper environment</h2>

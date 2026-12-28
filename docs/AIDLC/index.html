@@ -77,9 +77,9 @@
 </table>
 <p>Both packaged sensors use <code>--file</code>, so their results are file-local evidence. The packaged tool <code>plugin/tools/aiv-aidlc-sensor.py</code> is a byte-identical copy of <code>integrations/aidlc/aiv_aidlc_sensor.py</code>, and the adapter test fails if they differ. Full request mode is required when evidence depends on relationships between files or exact added lines, including production-plus-test context, manifest/declaration changes, duplication, or multi-area cohesion.</p>
 <h2 id="build-prerequisite">Build prerequisite</h2>
-<p>The AI-DLC adapter calls <code>aiv verify</code>, available since release 2.0; use the current release (3.0.5) or build it:</p>
+<p>The AI-DLC adapter calls <code>aiv verify</code>, available since release 2.0; use the current release (3.0.6) or build it:</p>
 <pre><code class="language-bash">mvn -pl aiv-cli -am clean package
-export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar&quot;
+export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar&quot;
 </code></pre>
 <p>Confirm the jar reports the verify capabilities:</p>
 <pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; verify --capabilities

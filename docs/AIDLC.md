@@ -56,11 +56,11 @@ Both packaged sensors use `--file`, so their results are file-local evidence. Th
 
 ## Build prerequisite
 
-The AI-DLC adapter calls `aiv verify`, available since release 2.0; use the current release (3.0.5) or build it:
+The AI-DLC adapter calls `aiv verify`, available since release 2.0; use the current release (3.0.6) or build it:
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar"
 ```
 
 Confirm the jar reports the verify capabilities:

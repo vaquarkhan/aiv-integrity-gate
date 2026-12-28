@@ -84,7 +84,7 @@ git branch -M main
 <h3 id="step-2-install-the-aiv-cli">Step 2: install the AIV CLI</h3>
 <p>Build the current source jar so this walkthrough includes schema-v2 verify, immutable policy, audit/report/proposal, and AI-DLC behavior:</p>
 <pre><code class="language-bash">mvn -pl aiv-cli -am clean package
-export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar&quot;
+export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar&quot;
 java -jar &quot;$AIV_JAR&quot; verify --capabilities
 </code></pre>
 <h3 id="step-3-bootstrap-the-configuration">Step 3: bootstrap the configuration</h3>
@@ -231,7 +231,7 @@ jobs:
 <pre><code class="language-yaml"># .pre-commit-config.yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.5
+    rev: v3.0.6
     hooks:
       - id: aiv-gate
 </code></pre>

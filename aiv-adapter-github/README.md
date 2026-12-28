@@ -97,7 +97,7 @@ Implement `ReportPublisher` for a whole-result surface or add a focused static p
 5. Make repeated calls idempotent where possible.
 6. Test with a local HTTP server, not live GitHub.
 
-## Additional behavior in the current source
+## Additional behavior since 3.0.6
 
 `--label-review-disposition` (Action input `label-review-disposition`) sets exactly one `aiv:disposition-<value>` label. `GithubStepSummary` writes the review ticket to the GitHub job summary when `GITHUB_STEP_SUMMARY` is set, including for fork pull requests. A run that passed but was cut short by the run budget publishes a `neutral` Check.
 

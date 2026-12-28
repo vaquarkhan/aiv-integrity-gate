@@ -100,7 +100,7 @@ deterministic_findings_label_rules:
 
 ### Coverage policy: fail when part of the change was not checked
 
-A run can pass while `fully_checked` is `false`: a TypeScript file `node` could not parse, an unreachable registry, a missing external tool, or `jev` without a key. Every report lists these under `not_checked`, but by default they do not fail the run. For a required production check, where a green check should mean the whole change was verified, set `coverage_policy`:
+A run can pass while `fully_checked` is `false`: a TypeScript file that could not be verified because the embedded parser and its fallback were unavailable, an unreachable registry, a missing external tool, or `jev` without a key. Every report lists these under `not_checked`, but by default they do not fail the run. For a required production check, where a green check should mean the whole change was verified, set `coverage_policy`:
 
 ```yaml
 coverage_policy:

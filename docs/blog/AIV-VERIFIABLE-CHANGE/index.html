@@ -71,7 +71,7 @@
 <p><img alt="AIV gate catalog" src="../images/aiv-gate-catalog.svg" /></p>
 <p><strong>Figure 3: Gates are grouped by evidence job.</strong> The figure shows all 23 gate ids. <code>review-routing</code>, <code>change-policy</code>, and the five later advisory gates are off by default. The architecture separates objective defects from review-focus signals and optional governance or model surfaces.</p>
 <h3 id="change-integrity">Change integrity</h3>
-<p>The syntax gate proves strict parse validity where a parser is available and returns visible <code>syntax.unverified</code> otherwise. JSON is parsed with an RFC 8259 lexer rather than a YAML-compatible parser. Python, JavaScript, TypeScript, and Go validators use bounded subprocesses with timeout, process-tree termination, and capped diagnostics.</p>
+<p>The syntax gate proves strict parse validity where a parser is available and returns visible <code>syntax.unverified</code> otherwise. JSON is parsed with an RFC 8259 lexer rather than a YAML-compatible parser. TypeScript, TSX and JSX use the embedded SWC parser. Python, JavaScript, and Go validators use bounded subprocesses with timeout, process-tree termination, and capped diagnostics.</p>
 <p>The invariant gate catches unresolved conflict blocks, placeholders, agent edit artifacts, assistant chatter, provenance text pasted into source, and explicit tautology tests. Most rules use added-line scope when raw diff is present.</p>
 <p>The dependency gate compares Java/Python imports with local manifest, standard-library, and first-party evidence. The package-existence gate separately classifies a newly declared package as found, absent, or unverified against a registry/mirror.</p>
 <h3 id="behavioral-evidence">Behavioral evidence</h3>

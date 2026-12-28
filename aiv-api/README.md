@@ -101,7 +101,7 @@ Register the implementation through `META-INF/services/io.github.vaquarkhan.aiv.
 
 The module intentionally has no dependency on GitHub, Maven execution, registry clients, or plugin implementations. Every gate depends on `aiv-api`; `aiv-core` orchestrates these contracts; adapters create/consume them; `aiv-cli` composes the runtime.
 
-## Additional behavior in the current source
+## Additional behavior since 3.0.6
 
 `ReviewDisposition` records one review route: `RETURN_TO_AUTHOR`, `WAITING_ON_CI`, `TRIAGE_POLICY`, `DEEP_REVIEW` or `NORMAL_REVIEW`. It routes work and does not decide whether a change should merge. `FindingAdjudicator` is the optional port for rating existing advisory findings.
 
