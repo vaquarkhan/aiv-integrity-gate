@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Download the shaded AIV CLI from Maven Central (no clone/build).
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/vaquarkhan/aiv-integrity-gate/main/scripts/install-aiv.sh | bash -s -- 3.0.6
-#   AIV_VERSION=3.0.6 ./scripts/install-aiv.sh
+#   curl -fsSL https://raw.githubusercontent.com/vaquarkhan/aiv-integrity-gate/main/scripts/install-aiv.sh | bash -s -- 3.0.7
+#   AIV_VERSION=3.0.7 ./scripts/install-aiv.sh
 set -euo pipefail
-VERSION="${1:-${AIV_VERSION:-3.0.6}}"
+VERSION="${1:-${AIV_VERSION:-3.0.7}}"
 BASE="${MAVEN_CENTRAL_BASE:-https://repo1.maven.org/maven2}"
 URL="$BASE/io/github/vaquarkhan/aiv-cli/$VERSION/aiv-cli-$VERSION.jar"
 OUT="${AIV_INSTALL_DIR:-.}/aiv-cli.jar"

@@ -80,7 +80,7 @@ Add record kinds with versioned fields and backward-compatible readers. Add expo
 
 The report is local static HTML. Treat record text as untrusted and escape it. JSONL may contain paths/messages/metadata; classify and retain it like the audit log. External anchoring is handled by `aiv-audit`/CLI.
 
-## Additional behavior since 3.0.6
+## Additional behavior since 3.0.7
 
 Audit records include an optional `review` object containing the review disposition when the run produced one.
 

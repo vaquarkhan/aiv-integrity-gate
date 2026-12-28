@@ -1,6 +1,6 @@
 # CI snippets beyond GitHub Actions
 
-Any CI runner with JDK 17+ and complete Git base history can run AIV 3.0.6. Point `AIV_CLI_URL` at `aiv-cli-3.0.6.jar` from tag `v3.0.6` or from Maven Central, and set `AIV_CLI_SHA256` to the digest in the `.sha256` file published next to that JAR. From 3.0.5 the GitHub release JAR and the Maven Central JAR are the same bytes. Up to 3.0.4 the two channels held different bytes, so use the digest from the same place as the URL. Each snippet stops before running AIV if the download does not match.
+Any CI runner with JDK 17+ and complete Git base history can run AIV 3.0.7. Point `AIV_CLI_URL` at `aiv-cli-3.0.7.jar` from tag `v3.0.7` or from Maven Central, and set `AIV_CLI_SHA256` to the digest in the `.sha256` file published next to that JAR. From 3.0.5 the GitHub release JAR and the Maven Central JAR are the same bytes. Up to 3.0.4 the two channels held different bytes, so use the digest from the same place as the URL. Each snippet stops before running AIV if the download does not match.
 
 ## Generic strict CI
 
@@ -83,7 +83,7 @@ Use an image built from the same reviewed source/release as the policy contract.
 ```yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.6
+    rev: v3.0.7
     hooks:
       - id: aiv-gate-push
       # - id: aiv-gate-push-windows
@@ -93,7 +93,7 @@ repos:
 pre-commit install --hook-type pre-push
 ```
 
-The hook reads `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF`. A new branch is compared with the merge base against `origin/HEAD`. An empty range is skipped. These hook ids ship in 3.0.6. On an earlier release, run the same range by hand:
+The hook reads `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF`. A new branch is compared with the merge base against `origin/HEAD`. An empty range is skipped. These hook ids ship in 3.0.7. On an earlier release, run the same range by hand:
 
 ```bash
 java -jar aiv-cli.jar --workspace . --diff "$FROM" --head "$TO"

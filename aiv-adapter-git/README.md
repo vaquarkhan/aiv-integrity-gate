@@ -81,7 +81,7 @@ Invalid refs or Git failures throw `IllegalStateException` and map to CLI exit 3
 
 Implement `DiffProvider` for another change source (IDE buffer, patch service, review API). Preserve repository-relative paths, full content, raw diff where available, warnings, and metadata. Do not silently discard unavailable evidence.
 
-## Additional behavior since 3.0.6
+## Additional behavior since 3.0.7
 
 The capture limit defaults to 64 MiB and can be raised to at most 1 GiB with `AIV_GIT_CAPTURE_MAX_BYTES` or the Action input `git-capture-max-mb`. The JVM property `aiv.git.capture.max.bytes` takes precedence. When a unified diff exceeds the limit, `GitDiffProvider` rebuilds it in path batches. Files whose patch still does not fit are reported as not checked.
 

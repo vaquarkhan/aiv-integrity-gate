@@ -4,6 +4,8 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+## 3.0.7
+
 ### User-facing
 
 - **PR facts on pull requests:** the GitHub Action passes the pull request's head commit in `AIV_PR_FACTS_HEAD_SHA`, so facts bound to `github.event.pull_request.head.sha` are accepted. Facts bound to the current run's `GITHUB_SHA` remain accepted for compatibility. An explicit `AIV_GITHUB_HEAD_SHA` still takes precedence, and GitHub checks and comments continue to use the same commit as before.
@@ -15,7 +17,7 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 - **Real Go batching tests:** `GoSyntaxIntegrationTest` runs the installed `gofmt` and checks that valid files and syntax errors are handled in directory batches without falling back to individual files.
 - **Docs pins for 3.0.6:** documentation now pins CLI 3.0.6, the published SHA-256 `6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175`, and Action commit `a07985245c860b00cab2f5458e02d35b34c8564c`.
-- **Development version 3.0.7-SNAPSHOT:** every module is `3.0.7-SNAPSHOT`. The Action default, the triage preset and the `Dockerfile` stay on the published 3.0.6 release.
+- **Release 3.0.7:** every module is `3.0.7`. The Action default, the triage preset and the `Dockerfile` use the same release. Production checksum and Action commit pins are updated after the published artifacts are verified.
 
 ## 3.0.6
 

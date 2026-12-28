@@ -14,13 +14,13 @@
 <li>Python 3 for Python syntax and the AI-DLC wrapper.</li>
 <li>Node and Go only if you want to exercise those external syntax validators.</li>
 </ul>
-<p>This tutorial builds AIV from source (3.0.6 at the time of writing) so the lab uses <code>aiv verify</code>, the policy snapshot, and the hardened Action. <code>aiv verify</code> has been available since release 2.0.</p>
+<p>This tutorial builds AIV from source (3.0.7 at the time of writing) so the lab uses <code>aiv verify</code>, the policy snapshot, and the hardened Action. <code>aiv verify</code> has been available since release 2.0.</p>
 <h2 id="2-build-the-current-aiv-jar">2. Build the current AIV jar</h2>
 <pre><code class="language-bash">git clone https://github.com/vaquarkhan/aiv-integrity-gate.git aiv-source
 cd aiv-source
 mvn clean verify
 export AIV_SOURCE=&quot;$(pwd)&quot;
-export AIV_JAR=&quot;$AIV_SOURCE/aiv-cli/target/aiv-cli-3.0.6.jar&quot;
+export AIV_JAR=&quot;$AIV_SOURCE/aiv-cli/target/aiv-cli-3.0.7.jar&quot;
 java -jar &quot;$AIV_JAR&quot; --version
 cd ..
 </code></pre>
@@ -28,10 +28,10 @@ cd ..
 <pre><code class="language-powershell">git clone https://github.com/vaquarkhan/aiv-integrity-gate.git aiv-source
 &amp; &quot;C:\tools\apache-maven-3.9.11\bin\mvn.cmd&quot; -f aiv-source\pom.xml clean verify
 $env:AIV_SOURCE = (Resolve-Path aiv-source).Path
-$env:AIV_JAR = Join-Path $env:AIV_SOURCE &quot;aiv-cli\target\aiv-cli-3.0.6.jar&quot;
+$env:AIV_JAR = Join-Path $env:AIV_SOURCE &quot;aiv-cli\target\aiv-cli-3.0.7.jar&quot;
 java -jar $env:AIV_JAR --version
 </code></pre>
-<p>Expected: <code>aiv-cli 3.0.6</code>.</p>
+<p>Expected: <code>aiv-cli 3.0.7</code>.</p>
 <h2 id="3-create-the-lab-repository">3. Create the lab repository</h2>
 <pre><code class="language-bash">mkdir hello-aiv
 cd hello-aiv
@@ -427,7 +427,7 @@ jobs:
       - uses: ./
         with:
           base-ref: origin/${{ github.base_ref }}
-          cli-jar-path: aiv-cli/target/aiv-cli-3.0.6.jar
+          cli-jar-path: aiv-cli/target/aiv-cli-3.0.7.jar
           publish-github-checks: &quot;true&quot;
 </code></pre>
 <p>For a consumer repository, use a pinned compatible release jar URL/path rather than cloning mutable source in every run.</p>

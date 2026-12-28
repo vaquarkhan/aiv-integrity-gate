@@ -85,7 +85,7 @@ The gate can return a blocking assertion-free result and advisory missing-test e
 
 Extend `AssertionScanner` and test discovery with precise language/framework forms. Every new token needs positive and negative tests to avoid matching comments/helpers. Extend naming conventions carefully or expose configuration rather than broad guesses.
 
-## Additional behavior since 3.0.6
+## Additional behavior since 3.0.7
 
 `AssertionScanner` ignores braces and assertion words inside strings, comments and template literals when locating test bodies and assertions. A changed test file that contains assertions can also cover a production file by referring to that file's basename, even when the test file has a broader name. A test file without assertions does not provide this coverage.
 

@@ -85,7 +85,7 @@ Build the current source jar so this walkthrough includes schema-v2 verify, immu
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.7.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
@@ -245,7 +245,7 @@ When selected findings exist, the PR receives the `aiv:findings` label and one c
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.6
+    rev: v3.0.7
     hooks:
       - id: aiv-gate
 ```
