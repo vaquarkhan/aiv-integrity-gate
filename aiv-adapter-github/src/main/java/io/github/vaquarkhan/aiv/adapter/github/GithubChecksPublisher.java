@@ -61,7 +61,7 @@ public final class GithubChecksPublisher {
         String owner = repo.substring(0, slash);
         String name = repo.substring(slash + 1);
 
-        String conclusion = skipNotice(result) != null ? "neutral" : result.isPassed() ? "success" : "failure";
+        String conclusion = conclusion(result);
         String summary = buildSummary(result, cliVersion);
         String annotationsJson = buildAnnotationsJson(result);
 
@@ -93,6 +93,20 @@ public final class GithubChecksPublisher {
         if (code < 200 || code >= 300) {
             throw new IOException("GitHub Checks API returned HTTP " + code + ": " + response.body());
         }
+    }
+
+    /**
+     * {@code failure} only for a blocking finding. A skipped run, and a run that passed but ran out of its time
+     * budget before every gate finished, are {@code neutral}: not a failure, and not a clean bill either.
+     */
+    static String conclusion(AIVResult result) {
+        if (skipNotice(result) != null) {
+            return "neutral";
+        }
+        if (!result.isPassed()) {
+            return "failure";
+        }
+        return result.getNotices().stream().anyMatch(n -> n.startsWith("[RUN-BUDGET]")) ? "neutral" : "success";
     }
 
     static URI resolveChecksUri(String owner, String name, Function<String, String> env) {

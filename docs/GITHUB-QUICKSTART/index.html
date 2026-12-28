@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Five-minute GitHub setup | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="five-minute-github-setup">Five-minute GitHub setup</h1>
+<p>This guide resolves the current AIV CLI release from Maven Central metadata, then shows how to record and pin what production runs. It does not hardcode a patch version that becomes stale.</p>
+<h2 id="before-you-begin">Before you begin</h2>
+<ul>
+<li>Your repository uses GitHub Actions.</li>
+<li>You can create <code>.aiv/config.yaml</code> and a workflow file.</li>
+<li>The workflow can check out full Git history.</li>
+<li>During evaluation, the workflow may resolve the current Maven release automatically.</li>
+<li>For production, record the resolved CLI version and checksum and pin the Action to the tested immutable commit SHA.</li>
+</ul>
+<p>The latest published release is 3.0.6, which includes the embedded parser, review dispositions, and run budget described here. The immutable Action and checksum pins below are updated after the published artifacts are verified.</p>
+<h2 id="1-create-an-explicit-policy">1. Create an explicit policy</h2>
+<p>Run the released CLI once locally or add this starter policy directly:</p>
+<pre><code class="language-yaml"># .aiv/config.yaml
+schema_version: 1
+fail_fast: false
+
+gates:
+  - { id: syntax, enabled: true }
+  - { id: invariant, enabled: true }
+  - { id: dependency, enabled: true }
+  - { id: package-existence, enabled: false }
+  - { id: test-adequacy, enabled: true }
+  - { id: security, enabled: false }
+  - { id: design, enabled: false }
+  - { id: density, enabled: true, severity: warn }
+  - { id: cohesion, enabled: true, severity: warn }
+  - { id: duplication, enabled: true, severity: warn }
+  - { id: doc-integrity, enabled: false }
+  - { id: pr-metadata, enabled: false }
+  - { id: license-header, enabled: false }
+  - { id: external, enabled: false }
+  - { id: rules, enabled: false }
+  - { id: jev, enabled: false }
+  - { id: review-routing, enabled: false }
+  - { id: change-policy, enabled: false }
+  - { id: deadcode, enabled: false }
+  - { id: build-smell, enabled: false }
+  - { id: tangled-change, enabled: false }
+  - { id: review-effort, enabled: false }
+  - { id: change-category, enabled: false }
+</code></pre>
+<p>Commit the policy to the base branch. Strict AIV runs read policy from that protected base commit, not from a proposed pull request. For a high-volume queue, <code>aiv init --preset oss-maintainer</code> writes an advisory review-readiness profile. Replay a pull-request policy with <a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a> before enabling any live label apply.</p>
+<h2 id="2-add-the-workflow">2. Add the workflow</h2>
+<p>The workflow below resolves the latest Maven Central <code>&lt;release&gt;</code> at setup time. The Action is pinned to the full commit SHA of <code>v3.0.5</code>. The Action verifies the downloaded CLI against the checksum published with that release.</p>
+<pre><code class="language-yaml">name: AIV
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  checks: write
+  security-events: write
+
+jobs:
+  aiv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - id: aiv-release
+        shell: bash
+        run: |
+          metadata=&quot;https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml&quot;
+          version=$(curl -fsSL &quot;$metadata&quot; | sed -n 's:.*&lt;release&gt;\(.*\)&lt;/release&gt;.*:\1:p')
+          test -n &quot;$version&quot;
+          echo &quot;version=$version&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+
+      - name: Run AIV
+        id: aiv
+        continue-on-error: true
+        uses: vaquarkhan/aiv-integrity-gate@a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75 # v3.0.5
+        with:
+          base-ref: origin/${{ github.base_ref }}
+          aiv-version: ${{ steps.aiv-release.outputs.version }}
+          output-json: aiv-report.json
+          output-sarif: aiv-results.sarif
+          publish-github-checks: &quot;true&quot;
+
+      - name: Upload SARIF
+        if: always() &amp;&amp; steps.aiv.outcome != 'skipped'
+        uses: github/codeql-action/upload-sarif@5895b2c9be147bc7f1c75ce72c5cb577febb1907
+        with:
+          sarif_file: aiv-results.sarif
+
+      - name: Preserve the AIV result
+        if: always()
+        run: test &quot;${{ steps.aiv.outcome }}&quot; = success
+</code></pre>
+<h3 id="pin-a-production-release">Pin a production release</h3>
+<p>For production, replace the dynamic <code>aiv-version</code> line in the workflow with the recorded version and checksum:</p>
+<pre><code class="language-yaml">          aiv-version: &quot;3.0.5&quot;
+          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c
+</code></pre>
+<p>See <a href="MAVEN-VERSION/">Maven version selection</a>.</p>
+<h2 id="3-open-a-pull-request">3. Open a pull request</h2>
+<p>AIV reads the complete base-to-head diff, freezes the <code>.aiv</code> policy from the protected base ref, and emits:</p>
+<ul>
+<li>a required-check result for blocking findings;</li>
+<li>JSON evidence;</li>
+<li>SARIF 2.1.0 for code-scanning upload;</li>
+<li>optional GitHub Check annotations;</li>
+<li>optional advisory, deterministic-findings, review-tier, or shape-first disposition labels;</li>
+<li>the same review ticket in the GitHub job summary, including on fork PRs whose token cannot comment.</li>
+</ul>
+<p>Make the AIV check required in branch protection or a repository ruleset. A pull request can edit or delete workflow files, and GitHub runs the workflow from the pull request. AIV can only block a merge when its check is required. To see workflow and test-suite edits in the report, enable <code>build-smell</code> (<code>build-smell.ci-weakened</code>); <code>test-adequacy.weakened-test</code> is on by default.</p>
+<p>Start with blocking syntax and invariant rules only. Keep design, change policy, external tools, JEV, and review routing advisory or disabled until you have repository-specific calibration evidence.</p>
+<h2 id="optional-labels-and-comments">Optional labels and comments</h2>
+<p>Add <code>pull-requests: write</code> only if needed. Then add these Action inputs:</p>
+<pre><code class="language-yaml">          label-pr-on-advisory: &quot;true&quot;
+          label-deterministic-findings: &quot;true&quot;
+          deterministic-findings-label: &quot;aiv:findings&quot;
+          comment-deterministic-findings: &quot;true&quot;
+          label-review-tier: &quot;true&quot;
+          label-review-disposition: &quot;true&quot;
+          max-seconds: &quot;600&quot;
+          git-capture-max-mb: &quot;64&quot;
+</code></pre>
+<p>The findings comment opens with a summary: whether the change is blocked and by which gates, the advisory count, anything AIV did not check, and the next step. The full findings table is collapsed below it. A passing Check also names what was not checked in its title, so a green check never implies full coverage.</p>
+<h2 id="try-it-first-in-shadow-mode">Try it first in shadow mode</h2>
+<p>To see what AIV would report before anyone depends on it, add <code>pull-requests: write</code> and set one input (Action 3.0.2 and later):</p>
+<pre><code class="language-yaml">          mode: shadow
+</code></pre>
+<p>Shadow mode posts one findings comment, labels advisory PRs, and keeps the step green even when a gate would block. Exit code 2 (bad config or arguments) still fails, so a broken setup is visible. Switch to <code>mode: gate</code> (the default) and make the check required once the findings match what your reviewers would ask for.</p>
+<h2 id="skip-label-off-by-default">Skip label (off by default)</h2>
+<p>A maintainer can let one pull request merge without AIV evaluating it by applying a label you name. The feature is disabled unless you set the input:</p>
+<pre><code class="language-yaml">on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+...
+          skip-label: &quot;aiv:skip&quot;
+          publish-github-checks: &quot;true&quot;
+</code></pre>
+<p>The <code>labeled</code> and <code>unlabeled</code> types make AIV run again when the label is added or removed. Without them, adding the label has no effect until the next push, and removing it does not bring the evaluation back.</p>
+<p>AIV skips only when all of these hold; otherwise it runs every gate as usual and adds a <code>[SKIP-LABEL-REFUSED]</code> notice that says why:</p>
+<ul>
+<li>the event is <code>pull_request</code> or <code>pull_request_target</code> and the event payload names the pull request and its head commit;</li>
+<li>the pull request carries a label whose name equals <code>skip-label</code> exactly (case-sensitive; <code>aiv:Skip</code> does not match <code>aiv:skip</code>);</li>
+<li>the account that applied the label (from the <code>labeled</code> event, or from the issue events API on later pushes) has the <code>triage</code>, <code>write</code>, <code>maintain</code> or <code>admin</code> role on the repository, read through the GitHub API with <code>GITHUB_TOKEN</code>.</li>
+</ul>
+<p>A pull request author without one of those roles cannot skip AIV by labelling their own change. A malformed event file, an API error or an unknown role refuses the skip.</p>
+<p>A skip leaves a receipt instead of a silent pass:</p>
+<ul>
+<li>the JSON report has <code>"skipped": true</code>, <code>passed: false</code>, <code>fully_checked: false</code> and a <code>skip</code> object with <code>verdict</code> (<code>skipped</code>), <code>reason</code> (<code>maintainer-label</code>), <code>label</code>, <code>pull_request</code>, <code>head_sha</code>, <code>actor</code>, <code>actor_role</code>, <code>event</code>, <code>event_action</code> and <code>timestamp</code>. SARIF carries the same object under <code>runs[].properties.skip</code>;</li>
+<li>when you run the CLI with <code>--audit-log &lt;file&gt;</code> (<code>java -jar aiv-cli.jar --workspace . --skip-label aiv:skip --audit-log .aiv/audit.log</code>), the receipt is appended to the hash chain;</li>
+<li>with <code>publish-github-checks: "true"</code> the AIV check run concludes <code>neutral</code> with the title "AIV skipped by a maintainer label; this change was not evaluated";</li>
+<li>AIV removes the findings labels and comment that your enabled label and comment inputs manage, so earlier findings do not stay on a change that was not evaluated;</li>
+<li>the Action output <code>skipped</code> is <code>true</code> and the job summary names the label, the account and its role.</li>
+</ul>
+<p>The step exits 0 on a skip, so a required AIV job check passes, and GitHub also counts a <code>neutral</code> check run as passing. Treat the label as a merge override: limit the <code>triage</code> and higher roles to people you trust with it, and review receipts in the JSON report or audit log.</p>
+<p>The legacy <code>label-ai-slop</code>, <code>ai-slop-label</code>, and <code>comment-ai-slop</code> inputs remain supported for v1 compatibility. New policies should use deterministic-findings names and labels.</p>
+<h2 id="enable-jev-separately">Enable JEV separately</h2>
+<p>JEV is optional, advisory only, and requires a protected base policy plus a trusted AWS OIDC workflow. Follow <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/integrations/jev-bedrock-adapter/README.md">JEV on Amazon Bedrock</a>. Do not put AWS credentials in the ordinary pull-request AIV workflow.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>Capability handshake failed</strong>: use the version published with <code>trusted-policy</code> support.</li>
+<li><strong>Base policy unavailable</strong>: use <code>fetch-depth: 0</code>, pass the correct base ref, and commit <code>.aiv/</code> before enabling strict mode.</li>
+<li><strong>SARIF upload failed</strong>: grant <code>security-events: write</code> and ensure the AIV step produced the file.</li>
+<li><strong>Label/comment publication failed on a fork</strong>: fork pull requests often receive a read-only GitHub token. The AIV verdict remains valid.</li>
+</ul>
+<p>For the full configuration surface, see <a href="DEVELOPER-CONFIGURATION/">DEVELOPER-CONFIGURATION.md</a> and <a href="DEPLOYMENT/">DEPLOYMENT.md</a>.</p></main><footer class="site"><p>Rendered from <code>GITHUB-QUICKSTART.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

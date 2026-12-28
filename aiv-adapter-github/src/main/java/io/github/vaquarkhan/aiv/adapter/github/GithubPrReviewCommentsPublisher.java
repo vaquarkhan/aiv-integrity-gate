@@ -8,6 +8,7 @@ package io.github.vaquarkhan.aiv.adapter.github;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.ReviewDisposition;
 
 import java.io.IOException;
 import java.net.URI;
@@ -67,7 +68,42 @@ public final class GithubPrReviewCommentsPublisher {
             Map.entry("security.assigned-secret", "Remove the hard-coded secret assignment; inject at runtime.")
     );
 
+    /** Inline comments per rule before other rules get a turn; leftover budget is filled afterwards. */
+    static final int MAX_PER_RULE = 5;
+
     private GithubPrReviewCommentsPublisher() {
+    }
+
+    /**
+     * Findings of failed gates in the order they should be posted: blocking gates first, then advisory ones,
+     * each in gate order; the first {@link #MAX_PER_RULE} of each rule come before any further ones. Before this, comments were posted in plain
+     * gate order, so 30 advisory comments from an early gate could leave a later hard finding without one.
+     */
+    static List<Finding> rank(AIVResult result) {
+        List<Finding> hard = new ArrayList<>();
+        List<Finding> soft = new ArrayList<>();
+        ReviewDisposition review = ReviewDisposition.fromNotices(result.getNotices()).orElse(null);
+        for (GateResult g : result.getGateResults()) {
+            if (!g.isPassed()) {
+                for (Finding finding : g.getFindings()) {
+                    if (review == null || review.showFinding(g.blocksCi(), finding)) {
+                        (g.blocksCi() ? hard : soft).add(finding);
+                    }
+                }
+            }
+        }
+        List<Finding> first = new ArrayList<>();
+        List<Finding> rest = new ArrayList<>();
+        Map<String, Integer> perRule = new java.util.HashMap<>();
+        for (List<Finding> tier : List.of(hard, soft)) {
+            for (Finding f : tier) {
+                boolean fits = perRule.merge(String.valueOf(f.getRuleId()), 1, Integer::sum) <= MAX_PER_RULE;
+                (fits ? first : rest).add(f);
+            }
+        }
+        // Leftover budget goes back to the capped rules, still in rank order.
+        first.addAll(rest);
+        return first;
     }
 
     public static void publish(AIVResult result, Function<String, String> env)
@@ -96,16 +132,7 @@ public final class GithubPrReviewCommentsPublisher {
         String owner = repo.substring(0, slash);
         String name = repo.substring(slash + 1);
 
-        List<Ranked> ranked = new ArrayList<>();
-        for (GateResult g : result.getGateResults()) {
-            if (g.isPassed()) {
-                continue;
-            }
-            for (Finding finding : g.getFindings()) {
-                ranked.add(new Ranked(finding, g.blocksCi()));
-            }
-        }
-        List<Finding> findings = rank(ranked);
+        List<Finding> findings = rank(result);
         if (findings.isEmpty()) {
             return;
         }

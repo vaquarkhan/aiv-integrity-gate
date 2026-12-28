@@ -2,13 +2,16 @@
 
 ## Learn the product
 
-1. **[Quick start](TUTORIAL.md):** build current source, choose a profile, run locally and in strict CI.
-2. **[Hello World](HELLO-WORLD.md):** a complete lab exercising every gate one by one.
-3. **[Gate map](GATES.md):** open one gate without walking the whole lab.
-4. **[Module adoption guide](MODULE-ADOPTION-GUIDE.md):** which modules/gates are mandatory, optional, advisory, or standalone.
-5. **[Architecture](ARCHITECTURE.md):** all 32 projects, 23 gates, and the runtime, trust, evidence, and integration flows.
-6. **[Article](blog/AIV-VERIFIABLE-CHANGE.md):** long-form problem, design, lessons, and adoption narrative.
-7. **[Roadmap](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/README.md#roadmap):** future work only. Shipped gates and contracts are not repeated there.
+1. **[Local product site](index.html):** current authority model, measured funnel, install commands, GitHub surfaces, and evidence limits.
+2. **[Frozen 100-PR benchmark](benchmark/):** selection, routing, compression, exact review evidence, JEV calibration, and limits.
+3. **[93-slide evidence deck](slides/):** end-to-end product, implementation, operations, and 30-day adoption plan.
+4. **[Quick start](TUTORIAL.md):** build current source, choose a profile, run locally and in strict CI.
+5. **[Hello World](HELLO-WORLD.md):** a complete lab exercising every gate one by one.
+6. **[Gate map](GATES.md):** open one gate without walking the whole lab.
+7. **[Module adoption guide](MODULE-ADOPTION-GUIDE.md):** which modules/gates are mandatory, optional, advisory, or standalone.
+8. **[Architecture](ARCHITECTURE.md):** all 32 projects, 23 gates, and the runtime, trust, evidence, routing, and integration flows.
+9. **[Article](blog/AIV-VERIFIABLE-CHANGE.md):** long-form problem, design, lessons, and adoption narrative.
+10. **[Roadmap](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/README.md#roadmap):** future work only. Shipped gates and contracts are not repeated there.
 
 ## Operate AIV
 

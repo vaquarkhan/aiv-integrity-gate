@@ -124,6 +124,38 @@ class GithubReviewTierLabelPublisherTest {
         }
     }
 
+    private static AIVResult withDisposition(String disposition) {
+        return new AIVResult(true, List.of(GateResult.pass("syntax")), List.of(
+                new io.github.vaquarkhan.aiv.model.ReviewDisposition("normal-change", disposition, List.of(), "", 0)
+                        .toNotice()));
+    }
+
+    @Test
+    void dispositionBecomesExactlyOneLabel() throws Exception {
+        try (FakeGithub gh = new FakeGithub(List.of("bug", "aiv:disposition-normal-review", "aiv:review-lite"))) {
+            String label = GithubReviewTierLabelPublisher.publishDisposition(withDisposition("RETURN_TO_AUTHOR"), null, env(ENV));
+            assertEquals("aiv:disposition-return-to-author", label);
+            assertTrue(gh.calls.contains("DELETE /repos/o/r/issues/7/labels/aiv:disposition-normal-review"), gh.calls.toString());
+            assertTrue(gh.calls.contains("POST /repos/o/r/issues/7/labels"));
+            assertTrue(gh.calls.stream().noneMatch(c -> c.contains("aiv:review-lite")), "the tier label is a different family");
+        }
+        try (FakeGithub gh = new FakeGithub(List.of())) {
+            gh.labelExists = true;
+            assertEquals("triage/deep-review",
+                    GithubReviewTierLabelPublisher.publishDisposition(withDisposition("DEEP_REVIEW"), " triage/ ", env(ENV)));
+        }
+    }
+
+    @Test
+    void dispositionLabelNeedsADisposition() {
+        assertThrows(IllegalStateException.class,
+                () -> GithubReviewTierLabelPublisher.publishDisposition(null, null, env(ENV)));
+        assertThrows(IllegalStateException.class, () -> GithubReviewTierLabelPublisher.publishDisposition(
+                new AIVResult(true, List.of(GateResult.pass("syntax"))), null, env(ENV)));
+        assertThrows(IllegalStateException.class,
+                () -> GithubReviewTierLabelPublisher.publishDisposition(withDisposition("Not A Label!"), null, env(ENV)));
+    }
+
     @Test
     void noWritesWhenTheLabelIsAlreadyCorrect() throws Exception {
         try (FakeGithub gh = new FakeGithub(List.of("aiv:review-none"))) {

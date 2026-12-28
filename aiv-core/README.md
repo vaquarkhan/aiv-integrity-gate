@@ -104,6 +104,12 @@ Add a gate by implementing `QualityGate` in a separate module and registering it
 
 Custom embedders can supply their own diff/config/publisher implementations without depending on the CLI.
 
+## Additional behavior since 3.0.6
+
+`RunBudget` enforces both the overall run budget and each gate's `gate_timeout_seconds`. The overall budget defaults to 600 seconds (`max_seconds`). Gates that do not finish or do not start within it are reported as `SKIPPED` and listed in `not_checked`. Cheap blocking gates (`invariant`, `security`, `syntax`) run first, and the slowest advisory gates (`duplication`, `deadcode`, `tangled-change`) run last.
+
+`ReviewShapeAnalyzer` derives one review disposition from deterministic facts. `PrFacts` reads optional queue facts supplied through `--pr-facts`; AIV does not call the network for these facts. Trusted global `review_router` configuration can change the routing thresholds.
+
 ## Tests and build
 
 - `OrchestratorTest`: ordering, filtering, policy-integrity, skip, fail-fast, doctor, defaults.

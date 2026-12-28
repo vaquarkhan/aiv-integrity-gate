@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>AIV Hello World: learn every gate end to end | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="aiv-hello-world-learn-every-gate-end-to-end">AIV Hello World: learn every gate end to end</h1>
+<p>This tutorial builds the current source version of AIV, creates a small multi-language lab repository, produces a clean verdict, and then exercises every gate one by one. It finishes with strict policy, JSON/SARIF, <code>aiv verify</code>, the audit chain, evidence reporting, GitHub Actions, and AI-DLC.</p>
+<p><img alt="AIV deployment and integration topology" src="images/aiv-deployment-map.svg" /></p>
+<p><strong>Figure 1: The lab follows the same deployment path as a real repository.</strong> You run a small local profile while learning, then move the same jar and policy into strict CI. Agent and lifecycle integrations use the same <code>aiv verify</code> engine rather than a separate implementation.</p>
+<h2 id="1-prerequisites">1. Prerequisites</h2>
+<ul>
+<li>JDK 17 or newer.</li>
+<li>Maven 3.9 or newer.</li>
+<li>Git.</li>
+<li>Python 3 for Python syntax and the AI-DLC wrapper.</li>
+<li>Node and Go only if you want to exercise those external syntax validators.</li>
+</ul>
+<p>This tutorial builds AIV from source (3.0.6 at the time of writing) so the lab uses <code>aiv verify</code>, the policy snapshot, and the hardened Action. <code>aiv verify</code> has been available since release 2.0.</p>
+<h2 id="2-build-the-current-aiv-jar">2. Build the current AIV jar</h2>
+<pre><code class="language-bash">git clone https://github.com/vaquarkhan/aiv-integrity-gate.git aiv-source
+cd aiv-source
+mvn clean verify
+export AIV_SOURCE=&quot;$(pwd)&quot;
+export AIV_JAR=&quot;$AIV_SOURCE/aiv-cli/target/aiv-cli-3.0.6.jar&quot;
+java -jar &quot;$AIV_JAR&quot; --version
+cd ..
+</code></pre>
+<p>On Windows PowerShell:</p>
+<pre><code class="language-powershell">git clone https://github.com/vaquarkhan/aiv-integrity-gate.git aiv-source
+&amp; &quot;C:\tools\apache-maven-3.9.11\bin\mvn.cmd&quot; -f aiv-source\pom.xml clean verify
+$env:AIV_SOURCE = (Resolve-Path aiv-source).Path
+$env:AIV_JAR = Join-Path $env:AIV_SOURCE &quot;aiv-cli\target\aiv-cli-3.0.6.jar&quot;
+java -jar $env:AIV_JAR --version
+</code></pre>
+<p>Expected: <code>aiv-cli 3.0.6</code>.</p>
+<h2 id="3-create-the-lab-repository">3. Create the lab repository</h2>
+<pre><code class="language-bash">mkdir hello-aiv
+cd hello-aiv
+git init -q
+git config user.name &quot;AIV Learner&quot;
+git config user.email &quot;learner@example.com&quot;
+mkdir -p src/main/java/app src/test/java/app docs .aiv/rules
+</code></pre>
+<p>Create <code>pom.xml</code>:</p>
+<pre><code class="language-xml">&lt;project xmlns=&quot;http://maven.apache.org/POM/4.0.0&quot;&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;groupId&gt;example&lt;/groupId&gt;
+  &lt;artifactId&gt;hello-aiv&lt;/artifactId&gt;
+  &lt;version&gt;1.0.0&lt;/version&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.junit.jupiter&lt;/groupId&gt;
+      &lt;artifactId&gt;junit-jupiter&lt;/artifactId&gt;
+      &lt;version&gt;5.10.2&lt;/version&gt;
+      &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+&lt;/project&gt;
+</code></pre>
+<p>Create <code>src/main/java/app/Greeter.java</code>:</p>
+<pre><code class="language-java">package app;
+
+public class Greeter {
+    public String greet(String name) {
+        return &quot;Hello, &quot; + name;
+    }
+}
+</code></pre>
+<p>Create <code>src/test/java/app/GreeterTest.java</code>:</p>
+<pre><code class="language-java">package app;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class GreeterTest {
+    @Test
+    void greets() {
+        assertEquals(&quot;Hello, Ada&quot;, new Greeter().greet(&quot;Ada&quot;));
+    }
+}
+</code></pre>
+<p>Create <code>README.md</code>:</p>
+<pre><code class="language-markdown"># Hello AIV
+
+Build with `mvn verify`.
+
+See [developer notes](docs/developer.md).
+</code></pre>
+<p>Create <code>docs/developer.md</code>:</p>
+<pre><code class="language-markdown"># Developer notes
+
+The greeting implementation lives in `src/main/java/app/Greeter.java`.
+</code></pre>
+<h2 id="4-install-an-explicit-balanced-policy">4. Install an explicit balanced policy</h2>
+<p>Create <code>.aiv/config.yaml</code>. Every gate is named explicitly so no omitted gate inherits an unexpected default:</p>
+<pre><code class="language-yaml">schema_version: 1
+fail_fast: false
+exclude_paths: [target/**, build/**]
+gates:
+  - { id: syntax, enabled: true }
+  - { id: invariant, enabled: true }
+  - { id: dependency, enabled: true }
+  - { id: package-existence, enabled: false }
+  - { id: test-adequacy, enabled: true }
+  - { id: security, enabled: true }
+  - id: design
+    enabled: true
+    config: { rules_path: .aiv/design-rules.yaml }
+  - { id: density, enabled: true, severity: warn }
+  - { id: cohesion, enabled: true, severity: warn }
+  - { id: duplication, enabled: true, severity: warn }
+  - { id: doc-integrity, enabled: false }
+  - { id: pr-metadata, enabled: false }
+  - { id: license-header, enabled: false }
+  - { id: external, enabled: false }
+  - { id: rules, enabled: false }
+  - { id: jev, enabled: false }
+  - { id: review-routing, enabled: false }
+  - { id: change-policy, enabled: false }
+  - { id: deadcode, enabled: false }
+  - { id: build-smell, enabled: false }
+  - { id: tangled-change, enabled: false }
+  - { id: review-effort, enabled: false }
+  - { id: change-category, enabled: false }
+</code></pre>
+<p>Create <code>.aiv/design-rules.yaml</code>:</p>
+<pre><code class="language-yaml">constraints:
+  - id: no-process-exit
+    keywords: [java]
+    forbidden_calls: [System.exit]
+</code></pre>
+<p>Commit the trusted baseline:</p>
+<pre><code class="language-bash">git add .
+git commit -m &quot;Create clean AIV lab&quot;
+git branch -M main
+</code></pre>
+<h2 id="5-run-the-clean-baseline">5. Run the clean baseline</h2>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; --workspace . --diff HEAD --head HEAD
+</code></pre>
+<p>Expected: <code>Overall: PASS</code>. Density/cohesion/duplication may report advisory information depending on the changed set, but they do not make the overall result fail in this policy.</p>
+<h2 id="6-the-repeatable-gate-lab-pattern">6. The repeatable gate-lab pattern</h2>
+<p>For each gate:</p>
+<pre><code class="language-bash">git checkout -B gate-lab main
+# make the described change
+git add .
+git commit -m &quot;Exercise &lt;gate&gt;&quot;
+java -jar &quot;$AIV_JAR&quot; --workspace . --diff main --head HEAD \
+  --output-json aiv-report.json --output-sarif aiv-results.sarif
+git checkout main
+</code></pre>
+<p>Use <code>java -jar "$AIV_JAR" explain &lt;gate-id&gt;</code> for offline rule help. The following sections show the smallest meaningful change for every gate.</p>
+<h2 id="7-gate-1-syntax">7. Gate 1: <code>syntax</code></h2>
+<p>Problem solved: a file that cannot be parsed should not consume a full CI cycle.</p>
+<pre><code class="language-bash">cat &gt; broken.json &lt;&lt;'EOF'
+{foo: bar}
+EOF
+</code></pre>
+<p>Expected: hard <code>syntax.parse</code>. AIV uses strict RFC 8259 JSON, so YAML-style unquoted keys do not pass as JSON.</p>
+<p>Tool-backed files can return <code>syntax.unverified</code> when the parser is unavailable. Set <code>strict_toolchains: true</code> under the syntax gate to make unverified syntax blocking.</p>
+<h2 id="8-gate-2-invariant">8. Gate 2: <code>invariant</code></h2>
+<p>Problem solved: conflict markers, placeholders, and agent edit instructions should not become source.</p>
+<pre><code class="language-java">// ... existing code unchanged ...
+public String greet(String name) {
+    return &quot;Hello, &quot; + name;
+}
+</code></pre>
+<p>Expected: hard <code>invariant.ai-edit-artifact</code>. Other examples include merge markers, configured TBD/FIXME placeholders, assistant chatter, provenance text pasted into source, and explicit tautology tests.</p>
+<h2 id="9-gate-3-dependency">9. Gate 3: <code>dependency</code></h2>
+<p>Problem solved: an import is present but no local project evidence declares it.</p>
+<pre><code class="language-java">import com.fasterxml.jackson.databind.ObjectMapper;
+</code></pre>
+<p>The lab POM has no Jackson dependency. Expected: hard <code>dependency.unresolved-import</code>. Add the real dependency to fix it, or add the reviewed internal package to the dependency gate's <code>whitelist</code> for private/generated code.</p>
+<h2 id="10-gate-4-package-existence">10. Gate 4: <code>package-existence</code></h2>
+<p>Problem solved: a newly declared package name may be hallucinated or misspelled.</p>
+<p>Enable it in <code>.aiv/config.yaml</code> on the trusted branch, then add:</p>
+<pre><code class="language-text"># requirements.txt
+ghost-tensor-utils==1.0
+</code></pre>
+<p>Expected with registry access: hard unknown-package finding after a definitive not-found response. Timeout, 5xx, or offline is reported as unverified; <code>strict: true</code> makes unverified blocking.</p>
+<p>This gate uses an external registry. <code>aiv verify</code> reports <code>package-registry</code> in <code>external_inputs</code>.</p>
+<h2 id="11-gate-5-test-adequacy">11. Gate 5: <code>test-adequacy</code></h2>
+<p>Problem solved: a generated test can execute code without checking a result.</p>
+<pre><code class="language-java">@Test
+void greets() {
+    new Greeter().greet(&quot;Ada&quot;);
+}
+</code></pre>
+<p>Expected: hard <code>test-adequacy.assertion-free-test</code>. Restore <code>assertEquals</code> to fix it.</p>
+<p>A production change without a changed or conventionally named test produces advisory <code>test-adequacy.missing-tests</code>. If tests did change but none of them mention a changed production symbol, AIV emits advisory <code>test-adequacy.unreferenced-change</code>. When <code>coverage_report</code> names a readable JaCoCo XML or LCOV file, an added production line with zero hits is advisory <code>test-adequacy.uncovered-change</code>. A missing report is skipped. Deleting or disabling a test, or removing its assertions, is advisory <code>test-adequacy.weakened-test</code>. A production file whose diff only changes comments or blank lines needs no test (<code>ignore_comment_only_changes</code>, default <code>true</code>). Assertion presence, symbol mention, and coverage hits are lexical or coverage evidence, not proof that the assertion is meaningful or that the test would fail without the change; execute tests/mutation analysis separately.</p>
+<h2 id="12-gate-6-security">12. Gate 6: <code>security</code></h2>
+<p>Problem solved: recognizable credential material appears on an added line.</p>
+<pre><code class="language-java">String accessKey = &quot;AKIAABCDEFGHIJKLMNOP&quot;;
+</code></pre>
+<p>Expected: hard <code>security.aws-key</code>. Other rules cover several provider token formats, private-key headers, assigned secrets, and keyword-bound high-entropy values. Use narrow <code>allow_patterns</code> for known fixtures and a full secret scanner through <code>external</code> for repository/history coverage.</p>
+<h2 id="13-gate-7-design">13. Gate 7: <code>design</code></h2>
+<p>Problem solved: a change violates a repository-owned architecture constraint.</p>
+<pre><code class="language-java">public void shutdown() {
+    System.exit(0);
+}
+</code></pre>
+<p>Expected: hard design finding for <code>no-process-exit</code>. The rule comes from the immutable <code>.aiv/design-rules.yaml</code> snapshot, not the branch copy.</p>
+<h2 id="14-gate-8-rules">14. Gate 8: <code>rules</code></h2>
+<p>Problem solved: teams need project/framework checks without creating one Java module per framework.</p>
+<p>Create <code>.aiv/rules/team.yaml</code> on the trusted branch:</p>
+<pre><code class="language-yaml">rules:
+  - id: no-empty-handler
+    kind: hollow-function
+    paths: [&quot;**/*.java&quot;]
+    function: &quot;handle\\w*&quot;
+    message: &quot;{value} is an empty handler&quot;
+</code></pre>
+<p>Enable the gate:</p>
+<pre><code class="language-yaml">- id: rules
+  enabled: true
+  config:
+    rules_files: [&quot;.aiv/rules/*.yaml&quot;]
+</code></pre>
+<p>Then add an empty <code>handleRequest()</code> method. Expected: <code>rules.no-empty-handler</code>. Rule kinds include <code>pattern</code>, <code>call</code>, and <code>hollow-function</code>. Classpath packs such as <code>airflow</code> are optional examples.</p>
+<h2 id="15-gate-9-density">15. Gate 9: <code>density</code></h2>
+<p>Problem solved: unusually thin or repetitive structure deserves focused review.</p>
+<pre><code class="language-java">public class EmptyService {
+    private String a;
+    private String b;
+    private String c;
+}
+</code></pre>
+<p>Expected: advisory <code>density.ldr</code> or entropy signal under configured thresholds. Keep density advisory because low density can be legitimate in models/configuration classes.</p>
+<h2 id="16-gate-10-cohesion">16. Gate 10: <code>cohesion</code></h2>
+<p>Problem solved: one change touches many unrelated repository areas.</p>
+<p>Add changed files under four top-level/depth-two areas, such as:</p>
+<pre><code class="language-text">api/orders/A.java
+ui/profile/B.java
+storage/cache/C.java
+ops/deploy/D.java
+</code></pre>
+<p>Expected: advisory cohesion finding when the configured area/file threshold is exceeded. Use it as a reviewer-routing signal, not a semantic correctness claim.</p>
+<h2 id="17-gate-11-duplication">17. Gate 11: <code>duplication</code></h2>
+<p>Problem solved: an added code block copies existing repository logic.</p>
+<p>Create an existing helper with six or more significant lines, commit it to <code>main</code>, then paste the same normalized block into a new changed file. Expected: advisory duplication finding naming the existing file and line.</p>
+<p>This is an exact normalized-window signal, not a fuzzy clone detector. It is intentionally advisory.</p>
+<h2 id="18-gate-12-external">18. Gate 12: <code>external</code></h2>
+<p>Problem solved: teams already trust tools such as ruff, Semgrep, gitleaks, Checkstyle, or another SARIF producer and need one evidence receipt.</p>
+<p>Example Python/ruff configuration:</p>
+<pre><code class="language-yaml">- id: external
+  enabled: true
+  severity: warn
+  config:
+    tools:
+      - id: ruff
+        command: [&quot;ruff&quot;, &quot;check&quot;, &quot;--output-format&quot;, &quot;sarif&quot;, &quot;--exit-zero&quot;, &quot;{files}&quot;]
+        sarif: stdout
+        file_extensions: [.py]
+        min_level: warning
+        on_missing: skip
+</code></pre>
+<p>A ruff finding becomes <code>external.ruff.&lt;rule&gt;</code>. Set <code>on_missing: fail</code> for a required CI tool. Processes are bounded and killed on timeout.</p>
+<h2 id="19-gate-13-doc-integrity">19. Gate 13: <code>doc-integrity</code></h2>
+<p>Problem solved: documentation links to missing files, fabricated paths, incomplete commands, or violates project doc rules.</p>
+<p>Enable the gate and create <code>.aiv/doc-rules.yaml</code>:</p>
+<pre><code class="language-yaml">doc_constraints:
+  - id: build-command
+    trigger_keywords: [&quot;build&quot;]
+    required_mentions: [&quot;mvn verify&quot;]
+    scope: [README.md]
+</code></pre>
+<p>Change README to link to <code>docs/missing.md</code>. Expected: <code>doc-integrity.markdown-link</code> or file-existence finding. Documentation targets are checked in the source workspace; doc policy is read from the frozen policy workspace.</p>
+<h2 id="20-gate-14-pr-metadata">20. Gate 14: <code>pr-metadata</code></h2>
+<p>Problem solved: a pull request arrives without enough context for review.</p>
+<p>Enable it:</p>
+<pre><code class="language-yaml">- id: pr-metadata
+  enabled: true
+  config:
+    min_title_words: 3
+    require_disclosure: false
+</code></pre>
+<p>Run locally with simulated PR metadata:</p>
+<pre><code class="language-bash">AIV_PR_TITLE=&quot;Fix&quot; AIV_PR_BODY=&quot;Fix&quot; \
+java -jar &quot;$AIV_JAR&quot; --workspace . --diff main --head HEAD
+</code></pre>
+<p>Expected: title/body findings. The GitHub Action supplies the real event values. The optional disclosure check tests presence only and never infers authorship.</p>
+<h2 id="21-gate-15-license-header">21. Gate 15: <code>license-header</code></h2>
+<p>Problem solved: a newly added source file lacks an approved project header.</p>
+<pre><code class="language-yaml">- id: license-header
+  enabled: true
+  config:
+    header_markers:
+      - &quot;SPDX-License-Identifier: Apache-2.0&quot;
+</code></pre>
+<p>Add a source file without the marker. Expected: hard missing-header finding. The gate checks newly added files; whole-tree license analysis remains a separate tool.</p>
+<h2 id="22-gate-16-jev">22. Gate 16: <code>jev</code></h2>
+<p>Problem solved: some calibrated review questions require judgement rather than deterministic parsing.</p>
+<pre><code class="language-yaml">- id: jev
+  enabled: true
+  severity: warn
+  config:
+    base_url: http://localhost:11434
+    report_at: 0.75
+    checks:
+      - id: scope-match
+        question: &quot;Does the change exceed the stated scope?&quot;
+</code></pre>
+<p>Jev is always advisory and is declared as <code>decision-model</code> in <code>external_inputs</code>. Missing credentials, service errors, or missing answers become visible skip/no-answer states. It never changes a passing deterministic verdict into a block.</p>
+<h2 id="23-gate-17-review-routing">23. Gate 17: <code>review-routing</code></h2>
+<p>Problem solved: a maintainer wants a review-cost label before deciding how much review a change needs.</p>
+<pre><code class="language-yaml">- id: review-routing
+  enabled: true
+  severity: warn
+  config:
+    default_tier: lite
+    tiers:
+      - tier: balanced
+        min_lines_changed: 40
+</code></pre>
+<p>On a branch, change 40 or more lines in one source file and run AIV. Expected: one finding <code>review-routing.tier</code> with <code>tier=balanced</code>. The gate never fails CI. <code>--label-review-tier</code> can publish that tier as <code>aiv:review-&lt;tier&gt;</code> after GitHub credentials are present.</p>
+<h2 id="24-gate-18-change-policy">24. Gate 18: <code>change-policy</code></h2>
+<p>Problem solved: pull-request shape can be checked from deterministic facts. The <code>oss-maintainer</code> pack stays advisory except <code>mega-diff</code>.</p>
+<pre><code class="language-yaml">- id: change-policy
+  enabled: true
+  severity: warn
+  config:
+    pack: oss-maintainer
+    template:
+      required_sections: [&quot;Why&quot;, &quot;How was this tested&quot;]
+</code></pre>
+<p>Set <code>AIV_PR_TITLE</code> and <code>AIV_PR_BODY</code> for the local run. On a branch, add 50 or more source lines and leave the description without verification language. Expected: advisory <code>policy.missing-verification-note</code>. A verification note is not a mutation check. Policies that need author or issue facts are skipped when that metadata is absent, and the skip is named in the message.</p>
+<p>After the report, map the findings with <code>aiv triage readiness --input aiv-report.json --output-json readiness.json</code>. That command is local. Full queue replay is in <a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a>.</p>
+<h2 id="25-gate-19-deadcode">25. Gate 19: <code>deadcode</code></h2>
+<p>Problem solved: a change adds a run of commented-out code. Prose, TODO notes, and ellipsis comments are ignored.</p>
+<pre><code class="language-yaml">- id: deadcode
+  enabled: true
+  severity: warn
+  config:
+    min_lines: 3
+</code></pre>
+<p>On a branch, add a new source file whose added lines include three consecutive commented-out statements. Expected: advisory <code>deadcode.commented-out-block</code>. The gate does not block.</p>
+<h2 id="26-gate-20-build-smell">26. Gate 20: <code>build-smell</code></h2>
+<p>Problem solved: an added build-file line pins a container to <code>latest</code>, uses no tag, contains a developer machine path or a non-allowlisted URL, or a CI change hides failing tests (<code>|| true</code>, <code>continue-on-error: true</code>, <code>-DskipTests</code>, a removed test step, a deleted workflow).</p>
+<pre><code class="language-yaml">- id: build-smell
+  enabled: true
+  severity: warn
+</code></pre>
+<p>On a branch, add <code>FROM alpine:latest</code> to a Dockerfile. Expected: advisory <code>build-smell.unpinned-base-image</code>. A digest pin passes. Appending <code>|| true</code> to a test command in a workflow gives advisory <code>build-smell.ci-weakened</code>.</p>
+<h2 id="27-gate-21-tangled-change">27. Gate 21: <code>tangled-change</code></h2>
+<p>Problem solved: one change touches more file categories than the repository wants in a single review.</p>
+<pre><code class="language-yaml">- id: tangled-change
+  enabled: true
+  severity: warn
+  config:
+    max_categories: 3
+</code></pre>
+<p>On a branch, change a source file, a test, a README, and <code>pom.xml</code>. Expected: advisory <code>tangled-change.many-categories</code>. A source file plus its test stays under the default limit.</p>
+<h2 id="28-gate-22-review-effort">28. Gate 22: <code>review-effort</code></h2>
+<p>Problem solved: the queue needs a size band. The band is not a quality verdict.</p>
+<pre><code class="language-yaml">- id: review-effort
+  enabled: true
+  severity: warn
+  config:
+    high_lines: 400
+    high_files: 20
+    small_lines: 20
+    small_files: 3
+</code></pre>
+<p>On a branch, change one small file. Expected: advisory <code>review-effort.fast-track</code> when the change is within the small thresholds. The gate never fails CI.</p>
+<h2 id="29-gate-23-change-category">29. Gate 23: <code>change-category</code></h2>
+<p>Problem solved: each change gets one category so a maintainer can review chosen categories first.</p>
+<pre><code class="language-yaml">- id: change-category
+  enabled: true
+  severity: warn
+  config:
+    review_categories: [feature, fix, perf]
+</code></pre>
+<p>Set <code>AIV_PR_TITLE</code> to <code>fix: restore parser</code> for a local run. Expected: advisory <code>change-category.fix</code> and a worth-review mark when <code>fix</code> is in <code>review_categories</code>. The gate never closes a pull request.</p>
+<h2 id="30-inspect-json-and-sarif">30. Inspect JSON and SARIF</h2>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; --workspace . --diff main --head HEAD \
+  --output-json aiv-report.json \
+  --output-sarif aiv-results.sarif
+</code></pre>
+<p>JSON preserves every gate, <code>blocks_ci</code>, notices, and structured findings. SARIF uses <code>error</code> for blockers, <code>warning</code> for advisory failures, and <code>note</code> for pass-with-unverified evidence.</p>
+<h2 id="31-prove-the-policy-cannot-change-itself">31. Prove the policy cannot change itself</h2>
+<p>On <code>main</code>, keep a blocking security/design policy. On a feature branch, disable it and add a matching defect:</p>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; --workspace . --diff main --head HEAD --require-trusted-config
+</code></pre>
+<p>Expected: strict policy-tree drift refusal. AIV pins <code>main</code> once to a commit OID, compares the complete <code>.aiv</code> tree including ignored files, rejects symlinks, materializes policy from Git blobs, and makes all policy-bearing gates consume that frozen snapshot.</p>
+<p><img alt="AIV immutable policy and evidence flow" src="images/aiv-trust-evidence.svg" /></p>
+<p><strong>Figure 2: The artifact and the yardstick remain separate.</strong> The change is untrusted. The policy comes from one pinned commit and is frozen before gate execution. The verdict and audit name the same policy commit.</p>
+<h2 id="32-call-aiv-verify">32. Call <code>aiv verify</code></h2>
+<p>Create <code>change.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;artifact&quot;: {
+    &quot;baseRef&quot;: &quot;memory&quot;,
+    &quot;headRef&quot;: &quot;proposed&quot;,
+    &quot;rawDiff&quot;: &quot;&quot;,
+    &quot;files&quot;: [
+      {&quot;path&quot;:&quot;src/main/java/app/Greeter.java&quot;,&quot;changeType&quot;:&quot;MODIFIED&quot;,&quot;content&quot;:&quot;package app; public class Greeter {}&quot;}
+    ]
+  },
+  &quot;policyRef&quot;: &quot;main&quot;,
+  &quot;context&quot;: {&quot;workspace&quot;:&quot;.&quot;}
+}
+</code></pre>
+<p>Run:</p>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; verify --request change.json --workspace . \
+  --policy-ref main --require-trusted-policy --audit-log .aiv/audit.log
+</code></pre>
+<p>The schema-v2 response includes verdict, findings, exact policy commit, policy digest, evidence digest, declared external inputs, and audit head. Full contract: <a href="MCP/">MCP.md</a>.</p>
+<h2 id="33-verify-and-report-the-audit-chain">33. Verify and report the audit chain</h2>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; audit verify .aiv/audit.log
+java -jar &quot;$AIV_JAR&quot; report --audit-log .aiv/audit.log --out aiv-evidence.html
+</code></pre>
+<p>For independent tamper evidence, store the returned chain head outside the log and later pass <code>--expect-head &lt;hash&gt;</code>.</p>
+<h2 id="34-github-action-with-the-source-built-jar">34. GitHub Action with the source-built jar</h2>
+<p>The hardened Action requires a compatible jar. To test the current source, build the jar in the workflow and pass <code>cli-jar-path</code>:</p>
+<pre><code class="language-yaml">name: AIV
+on: [pull_request]
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+jobs:
+  aiv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with: { distribution: temurin, java-version: 17 }
+      - run: mvn -B -ntp -DskipTests -Djacoco.skip=true -pl aiv-cli -am package
+      - uses: ./
+        with:
+          base-ref: origin/${{ github.base_ref }}
+          cli-jar-path: aiv-cli/target/aiv-cli-3.0.6.jar
+          publish-github-checks: &quot;true&quot;
+</code></pre>
+<p>For a consumer repository, use a pinned compatible release jar URL/path rather than cloning mutable source in every run.</p>
+<h2 id="35-ai-dlc-sensor">35. AI-DLC sensor</h2>
+<p>Advisory file-local feedback:</p>
+<pre><code class="language-bash">python &quot;$AIV_SOURCE/integrations/aidlc/aiv_aidlc_sensor.py&quot; \
+  --aiv-jar &quot;$AIV_JAR&quot; --file src/main/java/app/Greeter.java
+</code></pre>
+<p>Authoritative phase evidence uses a full request:</p>
+<pre><code class="language-bash">python &quot;$AIV_SOURCE/integrations/aidlc/aiv_aidlc_sensor.py&quot; \
+  --aiv-jar &quot;$AIV_JAR&quot; --request change.json --workspace . \
+  --policy-ref main --blocking
+</code></pre>
+<p>The complete plugin lives under <code>integrations/aidlc/plugin/</code>. See <a href="AIDLC/">AIDLC.md</a>.</p>
+<h2 id="36-choose-what-to-enable">36. Choose what to enable</h2>
+<p>Do not enable everything just because it exists. Start with the problem you need to solve:</p>
+<ul>
+<li>smallest local filter: <code>minimal</code>,</li>
+<li>balanced Java repository: <code>java-ci</code>,</li>
+<li>broad generated-change integrity: <code>agent-paste-strict</code>,</li>
+<li>framework pack example: <code>airflow</code>,</li>
+<li>community/advisory example: <code>asf</code>,</li>
+<li>high-volume review-readiness: <code>oss-maintainer</code>,</li>
+<li>custom explicit profile: recommended for production.</li>
+</ul>
+<p>See <a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a> for mandatory modules, optional gates, external prerequisites, and exact profile matrices.</p>
+<h2 id="37-clean-up-the-lab">37. Clean up the lab</h2>
+<pre><code class="language-bash">cd ..
+rm -rf hello-aiv
+</code></pre>
+<p>Keep the source checkout if you are developing AIV. Run <code>mvn clean</code> inside it to remove build artifacts.</p>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>HELLO-WORLD.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

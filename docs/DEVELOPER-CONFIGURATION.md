@@ -79,6 +79,10 @@ Shared keys accepted by the gates that scan source files (`density`, `design`, `
 | `deterministic_findings_label_gates` | list | empty (all failed gates) | Gate ids whose findings qualify for the label and comment. Legacy alias: `ai_slop_label_gates`. |
 | `deterministic_findings_label_rules` | list | empty (all rules) | Rule ids or families (`security.*`) that qualify. Combined with the gate list using AND. Legacy alias: `ai_slop_label_rules`. |
 | `coverage_policy` | mapping | off | Fail the run when a gap in `not_checked` is not explicitly approved. See [Coverage policy](#coverage-policy-fail-when-part-of-the-change-was-not-checked). |
+| `max_seconds` | number | `600` | Wall-clock budget for deterministic gates. A gate still running at the deadline and every later gate become visible skipped checks. `0` disables the budget. `AIV_MAX_SECONDS` overrides it. |
+| `review_router` | mapping | built-in thresholds | Shape-first disposition thresholds: `deep_review_files: 50`, `deep_review_lines: 150`, `focused_contaminated_files: 100`, `contaminated_files: 300`, `min_routing_signals: 2`, and `size_routing: true`. Set `size_routing: false` to compare/use a signal-only router. Read from the protected base ref. The line threshold is explicit because measured review effort follows changed lines more closely than the AIV advisory signals. |
+| `pr_facts` | string | none | Path to Jinx/triage queue facts. Relative paths resolve under the workspace. Facts only route to `TRIAGE_POLICY`; they never block. CLI `--pr-facts` and `AIV_PR_FACTS` supply the same input. |
+| `pr_facts_max_age_minutes` | integer | `1440` | Reject a fact file with an older `generated_at`. Repository, PR and head bindings are also checked when present. |
 | `audit_log` | string | none | Append every run to this hash-chained, tamper-evident audit log (relative to the workspace). Read from the base ref like every other key, so a PR cannot redirect or disable its own record. `--audit-log` and `AIV_AUDIT_LOG` override it. See [EVIDENCE-AND-PROPOSALS.md](EVIDENCE-AND-PROPOSALS.md). |
 
 Example of a focused publication policy:
@@ -96,7 +100,7 @@ deterministic_findings_label_rules:
 
 ### Coverage policy: fail when part of the change was not checked
 
-A run can pass while `fully_checked` is `false`: a TypeScript file `node` could not parse, an unreachable registry, a missing external tool, or `jev` without a key. Every report lists these under `not_checked`, but by default they do not fail the run. For a required production check, where a green check should mean the whole change was verified, set `coverage_policy`:
+A run can pass while `fully_checked` is `false`: a TypeScript file that could not be verified because the embedded parser and its fallback were unavailable, an unreachable registry, a missing external tool, or `jev` without a key. Every report lists these under `not_checked`, but by default they do not fail the run. For a required production check, where a green check should mean the whole change was verified, set `coverage_policy`:
 
 ```yaml
 coverage_policy:
@@ -124,10 +128,7 @@ With the policy on, each approved gap becomes a `[COVERAGE-ALLOWED]` notice that
 
 ### `syntax` (hard)
 
-Parses changed files. Java is parsed at the Java 21 level. YAML and JSON are parsed in process. Python, JavaScript,
-TypeScript and Go use bounded local toolchains. Missing tools, unsupported transforms, templated
-YAML, `tsconfig*.json`, JSX/TSX without a transform, JavaScript that Node cannot parse, fixture
-or vendored trees, and a parse failure that already existed on the base are reported as `syntax.unverified`.
+Parses changed files. Java, YAML, JSON, TypeScript, TSX and JSX are parsed in process. Python, JavaScript and Go use bounded local toolchains; Python and Go process up to 200 files per tool invocation. Missing native libraries or tools, templated YAML, and `tsconfig*.json` are reported as `syntax.unverified`. A TypeScript-family result blocks only when SWC labels it `SyntaxError`; unsupported platforms remain unverified. Pre-existing parse failures and fixture/vendored source are not blamed on the change.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -151,14 +152,14 @@ Markers that should never reach mainline. All checks except merge conflicts run 
 | `extra_artifact_patterns` | empty | Case-insensitive regexes checked on added lines of code files. Findings use rule `invariant.custom-artifact`. |
 | `file_extensions` / `languages` | built-in code list | Which files count as code for artifact checks. |
 
-Rules: `invariant.merge-conflict`, `invariant.placeholder`, `invariant.ai-edit-artifact`, `invariant.custom-artifact`, `invariant.ai-provenance`, `invariant.placeholder-test`.
+Rules: `invariant.merge-conflict`, `invariant.placeholder`, `invariant.placeholder-vendored` (advisory), `invariant.ai-edit-artifact`, `invariant.custom-artifact`, `invariant.ai-provenance`, `invariant.placeholder-test`. A new placeholder marker under `vendor/`, `third_party/`, `third-party/` or `deps/` is advisory because it belongs to upstream source; other invariant rules in those folders remain hard.
 
 ### `test-adequacy` (hard for assertion-free tests, advisory for missing tests)
 
 | Key | Default | Meaning |
 |---|---|---|
 | `check_assertions` | `true` | Flag test functions added by the change whose body contains no assertion, expectation, verification or exception check. A call to `assumeThat`, a helper named `runTest` or `test*`, or a `try`/`finally` smoke test counts. Sample tests stored in a Java text block are ignored. Java, Kotlin, Scala, Python, JavaScript, TypeScript, Go. |
-| `require_tests` | `true` | Flag production source files changed with no test file in the diff and no conventionally named test in the workspace (`FooTest`, `test_foo`, `foo.spec`, `foo_test`, and similar). Always advisory. |
+| `require_tests` | `true` | Flag production source files changed with no test file in the diff and no conventionally named test in the workspace. A changed, asserting test with a lexical reference to the production basename also qualifies, even when its file name is broader. Always advisory. |
 | `ignore_comment_only_changes` | `true` | Skip `missing-tests` for a production file whose diff only changes comments or blank lines (Javadoc, license headers, comment typos). |
 | `check_test_references` | `true` | When production and test files both change, flag tests that never mention a changed production symbol. Always advisory; lexical only. |
 | `coverage_report` | unset | Optional JaCoCo XML or LCOV path, relative to the workspace. Added production lines with zero hits are advisory. A missing or unreadable report is skipped. Coverage is not a mutation check. |
@@ -169,18 +170,22 @@ Rules: `test-adequacy.assertion-free-test`, `test-adequacy.missing-tests`, `test
 
 ### `package-existence` (hard)
 
-Every dependency newly declared in `requirements*.txt`, `pyproject.toml` (dependency arrays only), `package.json` (`dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`) and `pom.xml` must exist in its registry.
+Every dependency newly declared in `requirements*.txt`, `pyproject.toml` (dependency arrays only), `package.json` (`dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`) and `pom.xml` must exist in its registry. This is the hard rule. The gate also examines newly added Python, JavaScript / TypeScript, Java and Go imports after excluding runtime libraries, local code, manifests and imports already present at the base commit. A source import unknown to PyPI, npm, Maven Central's class index or `go.mod` is advisory because an index can be incomplete.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `strict` | `false` | Treat an unreachable registry (`UNVERIFIED`) as a failure. |
-| `allow` | empty | Package names never checked (internal or private packages). |
+| `allow` | empty | Package, import or class names never checked (internal or private packages). |
+| `check_imports` | `true` | Check newly introduced source imports in addition to manifest declarations. Set false for private-only ecosystems. |
 | `pypi_url` | `https://pypi.org/simple/` | PyPI simple index base. Point at a mirror in air-gapped CI. |
 | `npm_url` | `https://registry.npmjs.org/` | npm registry base. |
-| `maven_url` | `https://repo1.maven.org/maven2/` | Maven repository base. |
-| `timeout_seconds` | `5` | Per-request timeout. |
+| `maven_url` | `https://repo1.maven.org/maven2/` | Maven repository base for declared coordinates. |
+| `maven_search_url` | `https://search.maven.org/solrsearch/select` | Maven class-search endpoint for new Java imports. A non-200 or malformed result is unverified. |
+| `maven_search_timeout_seconds` | `20` | Per-request Java class-search timeout, separate because Maven's class index can be slower than registry metadata. |
+| `timeout_seconds` | `5` | Per-request timeout for package metadata registries. |
+| `max_parallel` | `8` | Maximum concurrent unique registry reads, from 1 to 16. |
 
-Rules: `package-existence.unknown-package` (hard), `package-existence.unverified` (reported, passing unless `strict`).
+Rules: `package-existence.unknown-package` (hard), `package-existence.unknown-import` (advisory), `package-existence.unverified` (reported, passing unless `strict`).
 
 ### `dependency` (hard)
 
@@ -415,6 +420,20 @@ The one gate that calls a model, and the only gate that can never block: whateve
 
 Rules: `jev.<check-id>`. Failure modes (missing key, HTTP error, non-JSON response, timeout) are reported as `SKIPPED jev: <reason>` and never hidden.
 
+The same adapter has a second, narrower mode for filtering AIV's own visible advisory findings. Set `adjudicate: true` in the `jev` config; the gate itself may remain disabled. The model receives one finding per request: rule id, AIV message and nearby source lines. It never receives the PR title, body or comments in this mode. A probability maps to the closed labels `LIKELY_REAL`, `LIKELY_NOISE` or `UNSURE`. Likely noise is omitted from the short ticket but remains in JSON/SARIF; no model answer can change CI status or hide a hard finding.
+
+| Adjudication key | Default | Meaning |
+|---|---|---|
+| `adjudicate` | `false` | Enable advisory-finding adjudication. |
+| `hide_rules` | empty | Rule ids or families (`security.assigned-secret`, `test-adequacy.*`) for which P(real) below `noise_at` may become `LIKELY_NOISE`. Empty means the model can advise but cannot hide anything. |
+| `noise_at` | `0.20` | P(real) at or below this is likely noise only when the rule is in `hide_rules`; otherwise `UNSURE`. |
+| `real_at` | `0.70` | P(real) at or above this is likely real. |
+| `context_lines` | `10` | Source lines before and after the finding. |
+| `max_parallel` | `4` | Bounded concurrent requests, from 1 to 8. |
+| `total_timeout_seconds` | `60` | One deadline for all findings, from 1 to 300 seconds. Per-call timeout is capped by this value. |
+
+At most 20 advisory findings are sent per run. Missing keys, malformed answers, request failures and total-deadline cancellations become `UNSURE` and leave deterministic visibility unchanged.
+
 ### `review-routing` (opt-in, advisory)
 
 Deterministic review tier from paths, lines, and files. The gate never fails CI. Enable it when a maintainer wants a review-cost label. `--label-review-tier` publishes that tier. Keys and defaults are in [`aiv-plugin-review-routing/README.md`](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/aiv-plugin-review-routing/README.md).
@@ -527,10 +546,13 @@ Every run also reports, as notices, what a reviewer would otherwise not see: `[C
 | `AIV_LABEL_REVIEW_TIER=true` | Review-tier label. |
 | `AIV_LABEL_PR_ON_ADVISORY=true`, `AIV_PR_ADVISORY_LABEL` | Advisory label. |
 | `AIV_AUDIT_LOG` | Audit log path. Wins over the `audit_log` key; `--audit-log` wins over both. |
+| `AIV_MAX_SECONDS` | Wall-clock gate budget in seconds; overrides global `max_seconds`. `0` disables the budget. |
+| `AIV_PR_FACTS` | Queue-facts JSON path; CLI `--pr-facts` or global `pr_facts` can supply it instead. |
+| `AIV_GIT_CAPTURE_MAX_BYTES` | Git unified-diff capture cap, default 64 MiB and maximum 1 GiB. The JVM property `aiv.git.capture.max.bytes` wins. |
 | `TYPESAFE_API_KEY` (or the name in `jev.api_key_env`) | `jev` gate only. |
 | `AIV_GITHUB_API_BASE`, `AIV_GITHUB_PR_COMMENTS_API_BASE`, `AIV_GITHUB_FINDINGS_API_BASE` | API base overrides for GitHub Enterprise or proxies. |
 
-GitHub permissions: labels and comments need `pull-requests: write`; checks need `checks: write`. On pull requests from forks the default token is read-only, so publication fails with a clear error and the gate result is unaffected.
+GitHub permissions: labels and comments need `pull-requests: write`; checks need `checks: write`. The ticket is also written to `GITHUB_STEP_SUMMARY`, which needs no token. On a fork pull request, GitHub's exact HTTP 403 `Resource not accessible by integration` response skips publication and leaves the gate verdict unchanged; any other 403 remains a configuration error.
 
 ---
 

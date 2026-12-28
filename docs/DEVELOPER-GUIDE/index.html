@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Developer guide | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="developer-guide">Developer guide</h1>
+<p>How to build, run, test, and extend AIV Integrity Gate. For the complete consumer lab that exercises all 23 gates, use <a href="HELLO-WORLD/">HELLO-WORLD.md</a>. For profile/module selection, use <a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a>. For every configuration key, see <a href="DEVELOPER-CONFIGURATION/">DEVELOPER-CONFIGURATION.md</a>.</p>
+<p><strong>Author:</strong> Viquar Khan</p>
+<hr />
+<h2 id="1-prerequisites">1. Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JDK 17 or newer</td>
+<td>Temurin or Corretto</td>
+</tr>
+<tr>
+<td>Maven 3.9 or newer</td>
+<td>On <code>PATH</code>, or call <code>mvn.cmd</code> by full path on Windows</td>
+</tr>
+<tr>
+<td>Git</td>
+<td>Required for real diffs</td>
+</tr>
+<tr>
+<td>Python 3 (optional)</td>
+<td>Enables live Python syntax checks; absent means Python files are skipped by the syntax gate and the report says so</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-build">2. Build</h2>
+<pre><code class="language-bash">git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
+cd aiv-integrity-gate
+mvn clean verify
+</code></pre>
+<p><code>verify</code> runs every unit test and enforces 100 percent line coverage per module with JaCoCo. If the check fails, open <code>MODULE/target/site/jacoco/index.html</code> and cover the red lines. The shaded CLI is written to <code>aiv-cli/target/aiv-cli-&lt;version&gt;.jar</code>.</p>
+<p>Faster loops while working on one module:</p>
+<pre><code class="language-bash">mvn -pl aiv-plugin-security -am verify          # one gate with coverage
+mvn -pl aiv-cli -am -DskipTests package         # rebuild the CLI jar only
+</code></pre>
+<p>On Windows PowerShell, redirect Maven output to a file and read the tail; the console truncates long builds:</p>
+<pre><code class="language-powershell">mvn -B clean verify *&gt; build.log; Get-Content build.log -Tail 30
+</code></pre>
+<hr />
+<h2 id="3-hello-world-your-first-gated-repository-step-by-step">3. Hello world: your first gated repository, step by step</h2>
+<p>This walkthrough creates a small Git repository, installs AIV, makes a change that a coding agent typically produces, and shows what each gate reports. Every step is a real command; no step depends on a GitHub account.</p>
+<h3 id="step-1-create-the-repository">Step 1: create the repository</h3>
+<pre><code class="language-bash">mkdir hello-aiv &amp;&amp; cd hello-aiv
+git init -q
+git config user.email dev@example.com
+git config user.name dev
+mkdir -p src/main/java/app src/test/java/app
+cat &gt; src/main/java/app/Greeter.java &lt;&lt;'EOF'
+package app;
+
+public class Greeter {
+    public String greet(String name) {
+        return &quot;Hello, &quot; + name;
+    }
+}
+EOF
+cat &gt; src/test/java/app/GreeterTest.java &lt;&lt;'EOF'
+package app;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class GreeterTest {
+    @Test
+    void greets() {
+        assertEquals(&quot;Hello, Ada&quot;, new Greeter().greet(&quot;Ada&quot;));
+    }
+}
+EOF
+printf 'requests==2.32.3\n' &gt; requirements.txt
+git add . &amp;&amp; git commit -qm &quot;Initial commit&quot;
+git branch -M main
+</code></pre>
+<h3 id="step-2-install-the-aiv-cli">Step 2: install the AIV CLI</h3>
+<p>Build the current source jar so this walkthrough includes schema-v2 verify, immutable policy, audit/report/proposal, and AI-DLC behavior:</p>
+<pre><code class="language-bash">mvn -pl aiv-cli -am clean package
+export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar&quot;
+java -jar &quot;$AIV_JAR&quot; verify --capabilities
+</code></pre>
+<h3 id="step-3-bootstrap-the-configuration">Step 3: bootstrap the configuration</h3>
+<pre><code class="language-bash">java -jar aiv-cli.jar init --workspace .
+cat .aiv/config.yaml
+</code></pre>
+<p><code>init</code> sniffs the languages present and writes <code>.aiv/config.yaml</code> plus <code>.aiv/design-rules.yaml</code>. Blocking gates (syntax, invariant, dependency, package-existence, security) are on. Test-adequacy, design, density, cohesion and duplication are on with <code>severity: warn</code>, the same posture as running with no config. Unknown options, a missing value, a repeated <code>--workspace</code> or <code>--preset</code>, or an unknown preset exit with code 2 and write nothing. Commit the config so it lives on the protected branch:</p>
+<pre><code class="language-bash">git add .aiv &amp;&amp; git commit -qm &quot;Add AIV configuration&quot;
+</code></pre>
+<h3 id="step-4-a-clean-change-passes">Step 4: a clean change passes</h3>
+<pre><code class="language-bash">git checkout -qb feature/polite
+sed -i 's/&quot;Hello, &quot;/&quot;Hello there, &quot;/' src/main/java/app/Greeter.java
+sed -i 's/Hello, Ada/Hello there, Ada/' src/test/java/app/GreeterTest.java
+git commit -qam &quot;Make greeting more polite&quot;
+java -jar aiv-cli.jar --workspace . --diff main
+</code></pre>
+<p>Expected: <code>Overall: PASS</code>, exit code 0. The production file changed together with its test, so <code>test-adequacy</code> is satisfied.</p>
+<h3 id="step-5-a-typical-agent-paste-fails-with-the-reason">Step 5: a typical agent paste fails, with the reason</h3>
+<p>Create a second branch with the kinds of defects AIV is built for:</p>
+<pre><code class="language-bash">git checkout -q main &amp;&amp; git checkout -qb feature/agent-paste
+cat &gt; src/main/java/app/Formatter.java &lt;&lt;'EOF'
+package app;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+public class Formatter {
+    // ... existing code unchanged ...
+    public String format(String s) {
+        String apiKey = &quot;AKIAABCDEFGHIJKLMNOP&quot;;
+        return s.trim();
+    }
+}
+EOF
+cat &gt; src/test/java/app/FormatterTest.java &lt;&lt;'EOF'
+package app;
+
+import org.junit.jupiter.api.Test;
+
+class FormatterTest {
+    @Test
+    void formats() {
+        new Formatter().format(&quot; x &quot;);
+    }
+}
+EOF
+printf 'requests==2.32.3\nghost-tensor-utils==1.0\n' &gt; requirements.txt
+git add . &amp;&amp; git commit -qm &quot;Add formatter&quot;
+java -jar aiv-cli.jar --workspace . --diff main --output-json aiv-report.json
+echo &quot;exit=$?&quot;
+</code></pre>
+<p>Expected findings (exit code 1):</p>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Rule</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>invariant</td>
+<td><code>invariant.ai-edit-artifact</code></td>
+<td><code>// ... existing code unchanged ...</code> is an elision marker left by an editing agent</td>
+</tr>
+<tr>
+<td>security</td>
+<td><code>security.aws-key</code></td>
+<td>A credential literal on an added line</td>
+</tr>
+<tr>
+<td>test-adequacy</td>
+<td><code>test-adequacy.assertion-free-test</code></td>
+<td><code>formats()</code> calls code but asserts nothing</td>
+</tr>
+<tr>
+<td>package-existence</td>
+<td><code>package-existence.unknown-package</code></td>
+<td><code>ghost-tensor-utils</code> does not exist on PyPI (requires network; offline runs report <code>UNVERIFIED</code> instead)</td>
+</tr>
+</tbody>
+</table>
+<p>Open <code>aiv-report.json</code> to see the same findings with file and line numbers. If a gate skipped anything (for example an offline <code>package-existence</code> run), <code>fully_checked</code> is <code>false</code> and <code>not_checked</code> lists the gate, file, and reason. Run <code>java -jar aiv-cli.jar explain invariant</code> for the offline help of any gate.</p>
+<h3 id="step-6-fix-re-run-and-see-the-gate-clear">Step 6: fix, re-run, and see the gate clear</h3>
+<p>Remove the elision comment, replace the literal key with a configuration lookup, add <code>assertEquals("x", ...)</code> to the test, remove the phantom package, and run again. The report returns to <code>PASS</code>.</p>
+<h3 id="step-7-tune-the-configuration-for-your-repository">Step 7: tune the configuration for your repository</h3>
+<p>Every gate reads its own <code>config</code> map. Examples of common adjustments:</p>
+<pre><code class="language-yaml">gates:
+  - id: invariant
+    enabled: true
+    config:
+      placeholder_words: [TBD, FIXME, XXX, HACK]
+      extra_artifact_patterns: [&quot;TODO: implement actual logic&quot;]
+  - id: security
+    enabled: true
+    config:
+      allow_patterns: [&quot;src/test/resources/fixtures/&quot;]
+      extra_patterns:
+        internal-token: &quot;\\bINT-[A-Z0-9]{24}\\b&quot;
+  - id: package-existence
+    enabled: true
+    config:
+      allow: [internal-sdk]
+      pypi_url: https://mirror.example.com/simple/
+  - id: duplication
+    enabled: true
+    severity: warn
+    config:
+      min_lines: 8
+</code></pre>
+<p>The full key list is in <a href="DEVELOPER-CONFIGURATION/">DEVELOPER-CONFIGURATION.md</a>.</p>
+<h3 id="step-8-try-the-bypasses-and-watch-them-fail">Step 8: try the bypasses and watch them fail</h3>
+<pre><code class="language-bash">git commit --allow-empty -qm &quot;aiv skip&quot;
+java -jar aiv-cli.jar --workspace . --diff main
+</code></pre>
+<p>The report prints <code>[SKIP-IGNORED]</code> because <code>/aiv skip</code> is never honored. Now weaken the config on the branch:</p>
+<pre><code class="language-bash">printf 'schema_version: 1\ngates:\n  - id: security\n    enabled: false\n' &gt; .aiv/config.yaml
+git commit -qam &quot;Disable security gate&quot;
+java -jar aiv-cli.jar --workspace . --diff main
+</code></pre>
+<p>AIV still reports the secret, because it reads the configuration from <code>main</code>, and prints <code>[CONFIG-CHANGE] .aiv/config.yaml</code> so the reviewer sees the attempt.</p>
+<h3 id="step-9-run-it-in-github-actions-with-the-findings-label-and-comment">Step 9: run it in GitHub Actions with the findings label and comment</h3>
+<pre><code class="language-yaml">name: AIV
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  aiv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { fetch-depth: 0 }
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.5
+        with:
+          base-ref: origin/${{ github.base_ref }}
+          aiv-version: 3.0.5
+          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
+          label-deterministic-findings: 'true'
+          comment-deterministic-findings: 'true'
+</code></pre>
+<p>When selected findings exist, the PR receives the <code>aiv:findings</code> label and one comment that lists each finding with its rule, location, severity and a fixed remediation hint. The comment opens with a short summary (blocked or not, the advisory count, what was not checked, and the next step) and keeps the full table in a collapsed section. When the next push clears the findings, the label and the comment are removed. The comment text states that AIV reports deterministic evidence and does not determine authorship. Configure which findings qualify with <code>deterministic_findings_label_gates</code> and <code>deterministic_findings_label_rules</code>. To try AIV without blocking anyone first, add <code>mode: shadow</code> (see <a href="GITHUB-QUICKSTART/">GITHUB-QUICKSTART.md</a>).</p>
+<h3 id="step-10-run-it-before-every-commit">Step 10: run it before every commit</h3>
+<pre><code class="language-yaml"># .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/vaquarkhan/aiv-integrity-gate
+    rev: v3.0.6
+    hooks:
+      - id: aiv-gate
+</code></pre>
+<h3 id="step-11-fold-a-tool-you-already-trust-into-the-same-receipt">Step 11: fold a tool you already trust into the same receipt</h3>
+<p>AIV does not re-implement ruff, semgrep or gitleaks. The <code>external</code> gate runs any command that writes SARIF and reports its results as <code>external.&lt;tool&gt;.&lt;rule&gt;</code> next to the built-in findings, under the same base-ref configuration. Add this to <code>.aiv/config.yaml</code> on <code>main</code> (requires <code>pip install ruff</code>):</p>
+<pre><code class="language-yaml">  - id: external
+    enabled: true
+    severity: warn
+    config:
+      tools:
+        - id: ruff
+          command: [&quot;ruff&quot;, &quot;check&quot;, &quot;--output-format&quot;, &quot;sarif&quot;, &quot;--exit-zero&quot;, &quot;{files}&quot;]
+          sarif: stdout
+          file_extensions: [.py]
+          on_missing: skip
+</code></pre>
+<p>Add a Python file with an unused import on a branch and run the gate again. The report shows <code>external.ruff.F401 &lt;file&gt;:&lt;line&gt;</code> with ruff's own message. A machine without ruff prints <code>SKIPPED ruff: tool not available</code> in the summary instead of failing; set <code>on_missing: fail</code> when the tool is mandatory in CI. For Apache Airflow repositories, <code>aiv init --preset airflow</code> ships this wiring for ruff's <code>AIR</code> rules together with the <code>airflow</code> rule pack; see <a href="AIRFLOW-TUTORIAL/">AIRFLOW-TUTORIAL.md</a>.</p>
+<h3 id="step-12-write-your-own-rule-instead-of-waiting-for-a-gate">Step 12: write your own rule instead of waiting for a gate</h3>
+<p>The <code>rules</code> gate is a generic engine; a framework check is a few lines of YAML, not a Java module. Put this in <code>.aiv/rules/team.yaml</code> on <code>main</code> and enable the gate with <code>rules_files: [".aiv/rules/*.yaml"]</code>:</p>
+<pre><code class="language-yaml">rules:
+  - id: operator-needs-retries
+    kind: call
+    paths: [&quot;dags/**/*.py&quot;]
+    call: &quot;(?&lt;![\\w.])\\w+Operator&quot;
+    require_arg: retries
+    message: &quot;{value} has no retries=; transient failures will fail the run&quot;
+  - id: hollow-handler
+    kind: hollow-function
+    paths: [&quot;**/*.java&quot;]
+    function: &quot;handle\\w*&quot;
+    message: &quot;{value} is a stub&quot;
+</code></pre>
+<p>Run AIV on a branch that adds <code>BashOperator(task_id="x", bash_command="...")</code> and the report shows <code>rules.operator-needs-retries dags/&lt;file&gt;:&lt;line&gt;</code>. The same three rule kinds (<code>pattern</code>, <code>call</code>, <code>hollow-function</code>) are what the shipped <code>airflow</code> pack is made of; read it at <code>aiv-plugin-rules/src/main/resources/rulepacks/airflow.yaml</code> and <code>aiv explain rules</code> for the schema summary.</p>
+<h3 id="step-13-call-aiv-from-an-agent-an-mcp-server-or-ai-dlc">Step 13: call AIV from an agent, an MCP server, or AI-DLC</h3>
+<p><code>aiv verify</code> is the language-neutral entry point: it reads one JSON request and writes one JSON verdict to stdout (diagnostics go to stderr), so any tool can call it the same way.</p>
+<pre><code class="language-bash">echo '{&quot;artifact&quot;:{&quot;files&quot;:[{&quot;path&quot;:&quot;src/main/java/app/Formatter.java&quot;,&quot;changeType&quot;:&quot;MODIFIED&quot;,&quot;content&quot;:&quot;class Formatter {}&quot;}]}}' \
+  | java -jar aiv-cli.jar verify --workspace . --audit-log verify-audit.log
+</code></pre>
+<p>The response carries <code>verdict</code>, per-gate <code>findings</code>, an <code>evidence_digest</code> (SHA-256 over the request and the canonical policy: resolved config, policy sidecar files and the policy commit, so the verdict is tied to both its inputs and the policy that judged them), and an <code>audit.record_hash</code>. Verify the chain later with <code>aiv audit verify verify-audit.log --expect-head &lt;record_hash&gt;</code>. Use <code>--policy-ref origin/main</code> to read the gate policy from a trusted ref. Full contract: <a href="MCP/">MCP.md</a>. Contributor agents should follow <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/AGENTS.md">AGENTS.md</a>: stop on a low-readiness result and hand the change to a human. <code>aiv attest</code> can then record that review against the same digest. For queue policy, capture with <code>aiv triage snapshot</code>, replay offline, map the gate report with <code>aiv triage readiness</code>, and apply labels only after <code>aiv triage apply --approve-labels</code>. See <a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a>.</p>
+<p>To wire AIV into an <a href="https://awslabs.github.io/aidlc-workflows/">AI-DLC</a> workflow as a deterministic verification sensor, point the shipped sensor wrapper at the jar:</p>
+<pre><code class="language-bash">export AIV_JAR=/path/to/aiv-cli.jar
+python3 integrations/aidlc/aiv_aidlc_sensor.py --file src/main/java/app/Formatter.java
+</code></pre>
+<p>Install routes (plugin or manual sensor): <a href="https://github.com/vaquarkhan/aiv-integrity-gate/tree/main/integrations/aidlc">integrations/aidlc/</a> and <a href="AIDLC/">AIDLC.md</a>.</p>
+<hr />
+<h2 id="4-extending-aiv-with-a-new-gate">4. Extending AIV with a new gate</h2>
+<ol>
+<li>Create a module <code>aiv-plugin-&lt;name&gt;</code> with a <code>pom.xml</code> that depends on <code>aiv-api</code>.</li>
+<li>Implement <code>QualityGate</code>: <code>getId()</code> and <code>evaluate(AIVContext)</code>. Read settings from <code>context.getConfig().findGate(getId())</code>. Return <code>GateResult.pass</code>, <code>GateResult.fail</code> (blocks CI) or <code>GateResult.advisory</code>. Attach a <code>Finding</code> with a stable rule id, file and line for every problem.</li>
+<li>Register the class in <code>src/main/resources/META-INF/services/io.github.vaquarkhan.aiv.port.QualityGate</code>.</li>
+<li>Add the module to the root <code>pom.xml</code> (<code>&lt;modules&gt;</code> and <code>&lt;dependencyManagement&gt;</code>) and as a dependency of <code>aiv-cli</code>.</li>
+<li>Decide the default: a gate that should run only when configured belongs in <code>Orchestrator.DEFAULT_OFF_GATES</code>.</li>
+<li>Add <code>aiv-cli/src/main/resources/explain/&lt;id&gt;.md</code> so <code>aiv explain &lt;id&gt;</code> works offline.</li>
+<li>Write tests until the module reaches 100 percent line coverage. Use package-private seams (for example a <code>Walker</code> or <code>StatusFetcher</code> interface) instead of mocking frameworks; the repository does not use mocks in gate code.</li>
+<li>Document the gate and its keys in <a href="DEVELOPER-CONFIGURATION/">DEVELOPER-CONFIGURATION.md</a>.</li>
+</ol>
+<p>Design rules for gates:</p>
+<ul>
+<li>Scope to added lines whenever a unified diff is available, so pre-existing code is never re-flagged.</li>
+<li>When a check cannot run (missing toolchain, unreachable service), say so in the message. Never pass silently.</li>
+<li>Hard-block only on defects that are objective and reproducible. Everything else is advisory.</li>
+<li>Do not infer authorship. AIV reports evidence about the change, not about who wrote it.</li>
+</ul>
+<hr />
+<h2 id="5-repository-conventions">5. Repository conventions</h2>
+<ul>
+<li><code>mvn clean verify</code> must be green before a pull request.</li>
+<li>Prefer package-private test hooks over reflection.</li>
+<li>Rule ids are <code>&lt;gate&gt;.&lt;rule&gt;</code> and must stay stable; downstream baselines and suppressions depend on them.</li>
+<li>Jev is the only gate allowed to call a decision model, and it is advisory-only by construction. No model output can block CI. Deterministic gates and publishers remain model-free.</li>
+<li>The dogfood configuration is <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.aiv/config.yaml"><code>.aiv/config.yaml</code></a>; CI runs the shaded jar on every pull request.</li>
+<li>Run <code>python scripts/e2e-cli-regression.py</code> after packaging <code>aiv-cli</code> (<code>mvn -B -ntp package -pl aiv-cli -am -DskipTests</code>) to execute the end-to-end CLI regression fixtures (YAML application tags, <code>Snapshot</code> type name, multi-line <code>@ParameterizedTest</code>, <code>validate*</code> helper assertions, and a hard-block merge-conflict control). CI runs this in the <code>CLI e2e regression</code> job of <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/.github/workflows/checks.yml"><code>checks.yml</code></a>, which branch CI and both release workflows call.</li>
+</ul>
+<h2 id="6-troubleshooting">6. Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jacoco:check</code> failed</td>
+<td>Missed lines in new code; open the HTML report</td>
+</tr>
+<tr>
+<td>Maven Central <code>429 Too Many Requests</code></td>
+<td>A release version bump changes every <code>pom.xml</code>, so the Actions Maven cache misses. <code>.mvn/maven.config</code> retries those downloads; wait and rerun if Central stays rate-limited</td>
+</tr>
+<tr>
+<td>Gate missing from the report</td>
+<td>Module not on the CLI classpath, or <code>enabled: false</code></td>
+</tr>
+<tr>
+<td><code>package-existence</code> reports <code>UNVERIFIED</code></td>
+<td>No network or registry unreachable; set <code>pypi_url</code>/<code>npm_url</code>/<code>maven_url</code> to a mirror or <code>strict: true</code> to fail</td>
+</tr>
+<tr>
+<td>Python files never fail the syntax gate</td>
+<td>No Python interpreter on <code>PATH</code>; set <code>-Daiv.python.command</code></td>
+</tr>
+<tr>
+<td>Label or comment not published</td>
+<td>Missing <code>GITHUB_TOKEN</code> or <code>pull-requests: write</code>; fork PRs have a read-only token</td>
+</tr>
+<tr>
+<td><code>[CONFIG-CHANGE]</code> notice on every run</td>
+<td>The PR edits <code>.aiv/</code>; expected, review the change deliberately</td>
+</tr>
+</tbody>
+</table></main><footer class="site"><p>Rendered from <code>DEVELOPER-GUIDE.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

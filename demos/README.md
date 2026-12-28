@@ -79,16 +79,16 @@ the site's Gates pages (`docs/gates/`).
 
 ## See it run
 
-Download the published `3.0.5` jar from Maven Central, then run a demo:
+Download the published `3.0.6` jar from Maven Central, then run a demo:
 
 ```bash
-curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.5/aiv-cli-3.0.5.jar"
+curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.6/aiv-cli-3.0.6.jar"
 java -jar aiv-cli.jar --version
 AIV_JAR="$PWD/aiv-cli.jar" bash demos/airflow/run-demo.sh
 AIV_JAR="$PWD/aiv-cli.jar" bash demos/iceberg/run-demo.sh
 ```
 
-Expected: `aiv-cli 3.0.5`.
+Expected: `aiv-cli 3.0.6`.
 
 To build the same jar from this source tree instead:
 

@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hello World | AIV Integrity Gate</title><meta name="description" content="Create a tiny repository, trigger an objective AIV finding, fix it, and inspect JSON and SARIF evidence."><link rel="stylesheet" href="../assets/site.css?v=11"><style>.code{background:#071525;color:#d7f9ec;border-radius:12px;padding:16px;overflow:auto}.code pre{margin:0}.ok{border-left:7px solid var(--green);background:#ecfdf5;padding:14px 18px;border-radius:10px}.warn{border-left:7px solid var(--orange);background:#fff7ed;padding:14px 18px;border-radius:10px}.toc{display:flex;gap:8px;flex-wrap:wrap}.toc a{border:1px solid var(--line);border-radius:999px;padding:6px 10px}</style></head><body><script src="../assets/site-nav.js?v=6" data-depth="1" data-page="tutorials"></script><main class="aiv-shell"><p class="aiv-eyebrow">Tutorial 2 · first objective failure and fix</p><h1>Hello World: run AIV end to end</h1><p class="aiv-lede">This lab creates a three-commit repository, triggers a real conflict-marker failure, fixes it, and shows the terminal, JSON, and SARIF outputs. Both runs compare against the same saved baseline. It does not require GitHub or a model.</p><nav class="toc" aria-label="Tutorial sections"><a href="#prereq">Prerequisites</a><a href="#install">Install</a><a href="#repo">Create repo</a><a href="#fail">Trigger</a><a href="#fix">Fix</a><a href="#read">Read evidence</a></nav>
+<section class="aiv-panel" id="prereq"><h2>Prerequisites</h2><ul><li>JDK 17 or newer: <code>java -version</code></li><li>Git: <code>git --version</code></li><li><code>curl</code> on Linux/macOS or <code>Invoke-RestMethod</code> on PowerShell</li></ul><div class="warn"><strong>Use a disposable folder.</strong> The tutorial creates commits so AIV has a real base and head to compare.</div></section>
+<section class="aiv-panel" id="install"><h2>1. Resolve the latest Maven release</h2><div class="code"><pre><code>AIV_METADATA="https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml"
+AIV_VERSION="$(curl -fsSL "$AIV_METADATA" | sed -n 's:.*&lt;release&gt;\(.*\)&lt;/release&gt;.*:\1:p')"
+test -n "$AIV_VERSION"
+curl -fsSL -o aiv-cli.jar \
+  "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/${AIV_VERSION}/aiv-cli-${AIV_VERSION}.jar"
+printf 'Using AIV %s\n' "$AIV_VERSION"</code></pre></div><p>The remaining lab commands require a POSIX shell. On Windows, run them in Git Bash or WSL. For a native PowerShell first run, use <a href="local-run.html">Install and run locally</a> instead of continuing this lab.</p></section>
+<section class="aiv-panel" id="repo"><h2>2. Create the baseline commit</h2><div class="code"><pre><code>mkdir aiv-hello-world &amp;&amp; cd aiv-hello-world
+git init
+printf 'def add(a, b):\n    return a + b\n' &gt; app.py
+git add app.py
+git -c user.name="AIV Tutorial" -c user.email="tutorial@example.invalid" \
+  commit -m "baseline"
+git rev-parse HEAD &gt; .aiv-tutorial-base
+cp ../aiv-cli.jar .</code></pre></div><p>The inline Git identity applies only to this commit. It does not change global Git configuration.</p></section>
+<section class="aiv-panel" id="fail"><h2>3. Add an objectively broken change</h2><div class="code"><pre><code>cat &gt; app.py &lt;&lt;'PY'
+def add(a, b):
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+    return a + b
+=======
+    return sum((a, b))
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature
+PY
+
+git add app.py
+git -c user.name="AIV Tutorial" -c user.email="tutorial@example.invalid" \
+  commit -m "introduce conflict marker"
+
+java -jar aiv-cli.jar --workspace . --diff "$(cat .aiv-tutorial-base)" --head HEAD \
+  --output-json aiv-report.json --output-sarif aiv-results.sarif</code></pre></div><p>Expected exit code: <strong>1</strong>. The terminal should name an objective invariant or syntax finding. The exact rule list can grow between releases, but a merge marker remains blocking evidence.</p></section>
+<section class="aiv-panel" id="fix"><h2>4. Fix the change and rerun</h2><div class="code"><pre><code>printf 'def add(a, b):\n    return a + b\n' &gt; app.py
+git add app.py
+git -c user.name="AIV Tutorial" -c user.email="tutorial@example.invalid" \
+  commit -m "resolve conflict marker"
+
+java -jar aiv-cli.jar --workspace . --diff "$(cat .aiv-tutorial-base)" --head HEAD \
+  --output-json aiv-report.json --output-sarif aiv-results.sarif</code></pre></div><p>Expected exit code: <strong>0</strong>, unless your environment exposes another configured objective finding. A passing result can still list <code>not_checked</code> evidence.</p></section>
+<section class="aiv-panel" id="read"><h2>5. Read the evidence</h2><div class="aiv-grid"><article class="aiv-card"><h3>Terminal</h3><p>Fast human result with overall status, findings, review disposition, and not-checked summary.</p></article><article class="aiv-card"><h3>JSON</h3><p><code>aiv-report.json</code> is the complete machine contract for automation, dashboards, and audits.</p></article><article class="aiv-card"><h3>SARIF</h3><p><code>aiv-results.sarif</code> uploads to code-scanning systems and preserves rule and location data.</p></article></div><div class="ok"><strong>You completed the full loop:</strong> create change, evaluate deterministic evidence, fix the defect, rerun, and preserve the receipt.</div><p>Next: <a href="github-ci.html">add AIV to GitHub CI</a> or <a href="configure-project.html">configure a real project</a>.</p></section></main><footer class="site"><p>AIV Hello World tutorial · local and model-free.</p></footer></body></html>

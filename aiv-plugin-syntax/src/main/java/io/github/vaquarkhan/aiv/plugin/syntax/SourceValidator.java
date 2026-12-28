@@ -12,4 +12,13 @@ package io.github.vaquarkhan.aiv.plugin.syntax;
 public interface SourceValidator {
 
     ValidationResult validate(String source);
+
+    /** Validates many sources; results are in input order. Toolchain validators override this to use one process. */
+    default java.util.List<ValidationResult> validateAll(java.util.List<String> sources) {
+        java.util.List<ValidationResult> out = new java.util.ArrayList<>(sources.size());
+        for (String source : sources) {
+            out.add(validate(source));
+        }
+        return out;
+    }
 }

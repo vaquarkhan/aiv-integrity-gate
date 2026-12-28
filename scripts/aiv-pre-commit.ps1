@@ -12,7 +12,7 @@ if ($env:AIV_WORKSPACE) {
     Set-Location (Get-Location)
 }
 
-$Version = if ($env:AIV_VERSION) { $env:AIV_VERSION } else { "3.0.5" }
+$Version = if ($env:AIV_VERSION) { $env:AIV_VERSION } else { "3.0.6" }
 $Jar = $env:AIV_CLI_JAR
 $ExpectedSha256 = if ($env:AIV_CLI_JAR_SHA256) { $env:AIV_CLI_JAR_SHA256.Trim().ToLowerInvariant() } else { "" }
 
@@ -74,6 +74,22 @@ if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
 
 $Base = $env:AIV_DIFF_BASE
 $Head = $env:AIV_DIFF_HEAD
+# pre-push stage: pre-commit passes the pushed range. Gate every commit being pushed, not the index.
+if (-not $Base -and -not $Head -and $env:PRE_COMMIT_TO_REF) {
+    $Head = $env:PRE_COMMIT_TO_REF
+    $Base = $env:PRE_COMMIT_FROM_REF
+    if (-not $Base -or $Base -match '^0+$') {
+        # New branch: compare with where it forked from the remote default branch.
+        $Upstream = (git rev-parse -q --verify origin/HEAD 2>$null)
+        if (-not $Upstream) { $Upstream = "HEAD~1" }
+        $Base = (git merge-base $Upstream $Head 2>$null)
+    }
+    if (-not $Base -or $Base.Trim() -eq (git rev-parse $Head).Trim()) {
+        Write-Host "AIV: nothing to compare for this push; skipping."
+        exit 0
+    }
+    $Base = $Base.Trim()
+}
 if (-not $Base -or -not $Head) {
     git rev-parse --is-inside-work-tree 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) {

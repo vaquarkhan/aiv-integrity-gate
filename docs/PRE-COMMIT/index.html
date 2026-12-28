@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Pre-commit: run AIV before a pull request exists | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="pre-commit-run-aiv-before-a-pull-request-exists">Pre-commit: run AIV before a pull request exists</h1>
+<p>Pre-commit gives developers and coding agents immediate feedback on staged change before CI/review.</p>
+<p><img alt="AIV shift-left path" src="images/aiv-shift-left.jpg" /></p>
+<p><strong>Figure 1: Pre-commit is the first layer, not the only layer.</strong> The earlier workflow picture shows the local hook, the pull-request Action, and the merge check. A hard finding fails the AIV check; it blocks merge only when branch protection or a ruleset requires that check. Local checks reduce avoidable CI and review work. Strict CI remains the trusted backstop because a local hook can be skipped and local policy is developer-controlled. A person still decides the merge.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>JDK 17 or newer.</li>
+<li>Git.</li>
+<li>pre-commit (for the hook-repository option).</li>
+<li>curl/PowerShell only when a script downloads a released jar, plus <code>sha256sum</code> or <code>shasum</code> for the bash script to check it.</li>
+</ul>
+<h2 id="release-306-hook">Release 3.0.6 hook</h2>
+<pre><code class="language-yaml">repos:
+  - repo: https://github.com/vaquarkhan/aiv-integrity-gate
+    rev: v3.0.6
+    hooks:
+      - id: aiv-gate
+      # - id: aiv-gate-windows
+      # - id: aiv-gate-push
+      # - id: aiv-gate-push-windows
+</code></pre>
+<pre><code class="language-bash">pre-commit install --hook-type pre-push
+</code></pre>
+<p><code>aiv-gate-push</code> gates every commit being pushed (<code>PRE_COMMIT_FROM_REF</code> to <code>PRE_COMMIT_TO_REF</code>). A new branch is compared with the merge base against <code>origin/HEAD</code>. An empty range prints <code>AIV: nothing to compare</code> and passes. Release 3.0.6 includes <code>aiv-gate</code>, <code>aiv-gate-windows</code>, <code>aiv-gate-push</code> and <code>aiv-gate-push-windows</code>.</p>
+<pre><code class="language-bash">pre-commit install
+git add &lt;files&gt;
+pre-commit run aiv-gate
+</code></pre>
+<p>The hook evaluates the staged index against <code>HEAD</code> (against an empty tree for the first commit of a new repository). With nothing staged it prints <code>AIV: no staged changes; skipping.</code> and passes. <code>pre-commit run aiv-gate --all-files</code> does not check the whole tree: the hook does not take file names, so it still looks only at the staged index.</p>
+<p>To check a whole branch instead of the index, set both refs:</p>
+<pre><code class="language-bash">AIV_DIFF_BASE=origin/main AIV_DIFF_HEAD=HEAD pre-commit run aiv-gate
+</code></pre>
+<h2 id="local-jar">Local jar</h2>
+<p>To run a jar built from tag <code>v3.0.6</code>, point the wrapper at it:</p>
+<pre><code class="language-bash">mvn -pl aiv-cli -am clean package
+export AIV_CLI_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar&quot;
+./scripts/aiv-pre-commit.sh
+</code></pre>
+<p>Windows PowerShell:</p>
+<pre><code class="language-powershell">$env:AIV_CLI_JAR = (Resolve-Path &quot;aiv-cli\target\aiv-cli-3.0.6.jar&quot;).Path
+.\scripts\aiv-pre-commit.ps1
+</code></pre>
+<h2 id="wrapper-environment">Wrapper environment</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AIV_CLI_JAR</code></td>
+<td>compatible source/release jar path</td>
+</tr>
+<tr>
+<td><code>AIV_VERSION</code></td>
+<td>stable Maven Central version for download fallback</td>
+</tr>
+<tr>
+<td><code>AIV_CLI_JAR_SHA256</code></td>
+<td>expected SHA-256 of the downloaded jar; when set, a cached jar is checked on every run too</td>
+</tr>
+<tr>
+<td><code>AIV_WORKSPACE</code></td>
+<td>repository root</td>
+</tr>
+<tr>
+<td><code>AIV_DIFF_BASE</code>, <code>AIV_DIFF_HEAD</code></td>
+<td>override staged mode with explicit refs</td>
+</tr>
+</tbody>
+</table>
+<p>When neither <code>AIV_CLI_JAR</code>, <code>./aiv-cli.jar</code> nor a local build exists, the wrapper downloads the jar from Maven Central into a cache (<code>~/.cache/aiv</code> or <code>%LOCALAPPDATA%\aiv</code>). It checks the download against <code>AIV_CLI_JAR_SHA256</code>, or against the <code>.sha256</code> that Maven Central publishes next to the jar when the variable is unset, and keeps the jar only if they match. The <code>.sha256</code> from the same server catches a corrupted or truncated download; setting <code>AIV_CLI_JAR_SHA256</code> yourself also pins the bytes against a changed upstream file. For the published JAR, copy the digest from the <code>.sha256</code> file next to that JAR.</p>
+<h2 id="recommended-local-profile">Recommended local profile</h2>
+<p>Use <code>minimal</code> initially:</p>
+<pre><code class="language-bash">java -jar &quot;$AIV_CLI_JAR&quot; init --preset minimal --workspace .
+</code></pre>
+<p>It enables only syntax and invariant. Add local deterministic gates as the team becomes comfortable. Avoid requiring registries/models/tools on every developer machine unless those dependencies are standard and reliable.</p>
+<h2 id="suppression-and-failure-workflow">Suppression and failure workflow</h2>
+<p>When AIV reports a finding:</p>
+<ol>
+<li>Fix the objective defect where possible.</li>
+<li>If the finding is valid but intentionally accepted, use the narrowest rule-scoped suppression.</li>
+<li>Never use a broad file-level disable without a rule id.</li>
+<li>Commit policy/suppression changes for review.</li>
+<li>Let strict CI apply the trusted base policy.</li>
+</ol>
+<p>Every accepted baseline/inline suppression is surfaced as <code>[SUPPRESSED]</code> in the result/evidence.</p>
+<h2 id="why-ci-remains-mandatory">Why CI remains mandatory</h2>
+<p>A local hook can be skipped, run with different tools, or use workspace fallback. CI should fetch the base ref and run:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar --workspace . --diff origin/main --head HEAD \
+  --require-trusted-config --output-json aiv-report.json --output-sarif aiv-results.sarif
+</code></pre>
+<p>See <a href="DEPLOYMENT/">DEPLOYMENT.md</a> and <a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a>.</p>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>PRE-COMMIT.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

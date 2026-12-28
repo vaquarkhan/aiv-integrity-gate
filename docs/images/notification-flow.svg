@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>AIV notification and email boundary</title>
+  <desc>AIV publishes evidence to GitHub, GitHub applies each user's notification preferences, and an optional organization-approved notifier can consume the report without giving AIV email credentials.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#0f2742" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <style>.title{font-size:28px;font-weight:700;fill:#0f2742}.sub{font-size:16px;fill:#526277}.node{fill:#fff;stroke:#167d70;stroke-width:2}.optional{fill:#fff;stroke:#7d8998;stroke-width:2;stroke-dasharray:6 4}.name{font-size:18px;font-weight:700;fill:#0f2742;text-anchor:middle}.detail{font-size:13px;fill:#526277;text-anchor:middle}.edge{fill:none;stroke:#0f2742;stroke-width:1.5;marker-end:url(#arrow)}.async{stroke-dasharray:5 4}.edgeLabel{font-size:13px;fill:#526277;text-anchor:middle}.legend{font-size:13px;fill:#526277}.boundary{fill:none;stroke:#e16a2d;stroke-width:2}.boundaryText{font-size:14px;font-weight:700;fill:#b94714}</style>
+  </defs>
+  <rect width="1280" height="720" fill="#fff"/>
+  <text class="title" x="64" y="68">Notification flow keeps email outside AIV</text>
+  <text class="sub" x="64" y="100">Native GitHub evidence drives normal web, inbox, and email notifications. AIV stores no SMTP credentials.</text>
+  <path class="edge" d="M300 280 H396"/><path class="edge" d="M660 280 H756"/>
+  <path class="edge async" d="M182 344 V436 Q182 448 194 448 H752"/>
+  <path class="edge async" d="M888 384 V344"/>
+  <rect class="node" x="64" y="220" width="236" height="120" rx="12"/><text class="name" x="182" y="264">AIV</text><text class="detail" x="182" y="292">Check, label, comment</text><text class="detail" x="182" y="312">job summary and JSON</text>
+  <rect class="node" x="396" y="220" width="264" height="120" rx="12"/><text class="name" x="528" y="264">GitHub</text><text class="detail" x="528" y="292">repository subscriptions</text><text class="detail" x="528" y="312">notification preferences</text>
+  <rect class="node" x="756" y="220" width="264" height="120" rx="12"/><text class="name" x="888" y="264">Reviewer channels</text><text class="detail" x="888" y="292">web, inbox, email</text><text class="detail" x="888" y="312">as configured by user</text>
+  <rect class="optional" x="756" y="388" width="264" height="120" rx="12"/><text class="name" x="888" y="432">Approved notifier</text><text class="detail" x="888" y="460">reads aiv-report.json</text><text class="detail" x="888" y="480">sends approved message</text>
+  <rect class="boundary" x="44" y="176" width="280" height="208"/>
+  <text class="boundaryText" x="64" y="204">AIV secret boundary: no mail credentials</text>
+  <text class="edgeLabel" x="348" y="264">publish</text><text class="edgeLabel" x="708" y="264">notify</text><text class="edgeLabel" x="472" y="432">optional report</text><text class="edgeLabel" x="944" y="368">optional delivery</text>
+  <path class="edge" d="M72 612 H112"/><text class="legend" x="124" y="616">native notification path</text>
+  <path class="edge async" d="M340 612 H380"/><text class="legend" x="392" y="616">organization-controlled optional path</text>
+  <text class="sub" x="64" y="668">AIV makes no direct email call. The optional notifier owns its own credentials, recipients, and delivery policy.</text>
+</svg>

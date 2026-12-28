@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Maven version and Maven Central (CLI) | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="maven-version-and-maven-central-cli">Maven version and Maven Central (CLI)</h1>
+<h2 id="single-source-of-truth">Single source of truth</h2>
+<p>The release <strong>version</strong> is the <code>&lt;version&gt;</code> element in the reactor root <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/pom.xml"><code>pom.xml</code></a> (parent artifact <code>aiv-gate</code>, currently under the <code>&lt;project&gt;</code> element).</p>
+<p>Every consumer-facing example that pins a numeric release (download URL, composite action <code>aiv-version</code>, <code>scripts/install-aiv.sh</code>, CI snippets) should use <strong>that same string</strong>.</p>
+<h2 id="shaded-cli-on-maven-central">Shaded CLI on Maven Central</h2>
+<p>Download URL pattern (HTTPS, no trailing slash on the version segment):</p>
+<pre><code class="language-text">https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/&lt;version&gt;/aiv-cli-&lt;version&gt;.jar
+</code></pre>
+<p><strong>Maven coordinates</strong> (for tooling and documentation):</p>
+<pre><code class="language-text">io.github.vaquarkhan:aiv-cli:&lt;version&gt;
+</code></pre>
+<p>Replace <code>&lt;version&gt;</code> with the reactor root <code>&lt;version&gt;</code> (for example <code>3.0.6</code>).</p>
+<h2 id="resolve-version-from-a-git-clone">Resolve <code>&lt;version&gt;</code> from a Git clone</h2>
+<p>Using Maven (from the repository root):</p>
+<pre><code class="language-bash">mvn -q -DforceStdout help:evaluate -Dexpression=project.version -f pom.xml
+</code></pre>
+<p>Or use <a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/scripts/print-maven-version.sh"><code>scripts/print-maven-version.sh</code></a>, which runs the same command against the root POM next to the script.</p>
+<p>Example: download the CLI JAR using the resolved version on Linux or macOS:</p>
+<pre><code class="language-bash">VERSION=&quot;$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version -f pom.xml)&quot;
+curl -fsSL -o aiv-cli.jar \
+  &quot;https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/${VERSION}/aiv-cli-${VERSION}.jar&quot;
+</code></pre>
+<h2 id="composite-github-action">Composite GitHub Action</h2>
+<p><a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/action.yml"><code>action.yml</code></a> input <strong><code>aiv-version</code></strong> defaults to the current release line. When you publish a new Maven release, update that default (and any hardcoded URLs in your own workflows) so it matches the root POM <code>&lt;version&gt;</code>.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="DEPLOYMENT/">DEPLOYMENT.md</a> - Central publishing and CI</li>
+<li><a href="TUTORIAL/">TUTORIAL.md</a> - End-to-end usage</li>
+</ul></main><footer class="site"><p>Rendered from <code>MAVEN-VERSION.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

@@ -53,7 +53,7 @@ Creates or updates one marker comment containing selected findings, stable order
 | `AIV_PR_ADVISORY_LABEL` | advisory label override |
 | `AIV_DETERMINISTIC_FINDINGS_LABEL` | selected deterministic-findings label override; `AIV_AI_SLOP_LABEL` remains a v1 alias |
 
-The composite Action maps GitHub context into these values. Fork PR tokens may be read-only; explicit publication reports permission errors instead of affecting the verdict silently.
+The composite Action maps GitHub context into these values. Fork PR tokens may be read-only. A GitHub publication that fails with HTTP 403 is logged as a warning, the review ticket remains in the job summary, and the verdict is unchanged.
 
 ## Trust boundary
 
@@ -82,7 +82,7 @@ permissions:
 
 ## Output and error semantics
 
-Network calls use bounded Java HTTP clients and parse GitHub responses. Explicitly requested publication failures map to CLI integration exit 2; they do not rewrite gate findings. Config-requested publication is skipped on local runs without a GitHub context and logged clearly.
+Network calls use bounded Java HTTP clients and parse GitHub responses. Explicitly requested publication failures map to CLI integration exit 2, except HTTP 403, which is logged as a warning. Publication failures do not rewrite gate findings. Config-requested publication is skipped on local runs without a GitHub context and logged clearly.
 
 Severity is preserved: `blocksCi()` determines Check conclusion and presentation. Advisory findings remain review signals.
 
@@ -96,6 +96,10 @@ Implement `ReportPublisher` for a whole-result surface or add a focused static p
 4. Keep credentials in environment, never config/report text.
 5. Make repeated calls idempotent where possible.
 6. Test with a local HTTP server, not live GitHub.
+
+## Additional behavior since 3.0.6
+
+`--label-review-disposition` (Action input `label-review-disposition`) sets exactly one `aiv:disposition-<value>` label. `GithubStepSummary` writes the review ticket to the GitHub job summary when `GITHUB_STEP_SUMMARY` is set, including for fork pull requests. A run that passed but was cut short by the run budget publishes a `neutral` Check.
 
 ## Tests and build
 

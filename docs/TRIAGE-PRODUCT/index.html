@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>AIV Triage: product contract | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="aiv-triage-product-contract">AIV Triage: product contract</h1>
+<p>Status: implemented. <code>aiv triage snapshot</code> captures a read-only GitHub snapshot, <code>aiv triage replay</code> evaluates a policy offline, <code>aiv triage readiness</code> maps a gate report, and <code>aiv triage apply --approve-labels</code> applies labels live only with explicit approval. Author: Viquar Khan.</p>
+<h2 id="product-statement">Product statement</h2>
+<p>AIV Triage turns a maintainer's pull-request operating policy into deterministic, replayable action
+proposals. Before a project enables a live automation rule, it replays that rule against saved PR history
+and reports the action count, evidence, and later outcomes.</p>
+<p>AIV Triage is not an AI-authorship detector, an AI-slop classifier, or an autonomous maintainer. It
+covers the mechanical part of PR operations: readiness, contributor limits, stale drafts, accepted-issue
+requirements, CI safety, and queue routing.</p>
+<h2 id="unique-value">Unique value</h2>
+<p>A generic linter checks code. An AI reviewer gives an opinion. AIV Triage answers a different question:</p>
+<blockquote>
+<p>If this project policy had run on our previous pull requests, what exactly would it have proposed, and
+how often would that have disagreed with the outcomes maintainers later chose?</p>
+</blockquote>
+<p>This makes policy automation testable before it touches a live PR.</p>
+<h2 id="relationship-to-the-review-funnel">Relationship to the review funnel</h2>
+<p>AIV's per-PR review disposition uses code evidence, change shape, and supplied queue facts. Queue state cannot be inferred reliably from a diff. In the frozen 100-PR study, code and shape routed 10 of 15 known duplicate/replacement examples outside normal review. Supplying the known duplicate fact routed all 15 to <code>TRIAGE_POLICY</code>.</p>
+<p>Triage is the source of that repository context. It can replay queue policy offline, explain why a duplicate, burst, stale draft, or CI state changes workflow, and supply bounded facts to the per-PR funnel. The fact routes attention; it does not block CI, infer agent authorship, or decide merge value.</p>
+<h2 id="mvp-safety-contract">MVP safety contract</h2>
+<p><code>aiv triage replay</code> is offline and side-effect free.</p>
+<ul>
+<li>It reads only a caller-supplied saved snapshot and a caller-supplied policy YAML file.</li>
+<li>It does not invoke GitHub APIs, create a <code>HttpClient</code>, publish a check, comment, label, draft, close,
+  assign, rerun CI, edit a local repository, read environment variables, or consult the current clock.</li>
+<li>It returns <code>mode: dry-run</code> and <code>side_effects: []</code> in every JSON result.</li>
+<li>Every proposal has stable action IDs, source rule IDs and the literal facts that caused it.</li>
+<li>Missing input is not guessed. A rule requiring a missing field is listed as skipped with its unavailable
+  fact names.</li>
+<li>The replay <code>as_of</code> timestamp comes from the snapshot or explicit command option, so results are
+  reproducible.</li>
+</ul>
+<p>A later live product may execute only a subset of proposed actions. That requires a separate design,
+explicit GitHub permissions, human approval and replay precision evidence.</p>
+<h2 id="cli">CLI</h2>
+<pre><code class="language-text">aiv triage snapshot --repo &lt;owner/name&gt; --output &lt;snapshot.json&gt;
+aiv triage replay --input &lt;snapshot.json&gt; --policy &lt;policy.yaml&gt; \
+  --output-json &lt;result.json&gt; --output-markdown &lt;result.md&gt; [--as-of &lt;RFC-3339&gt;]
+aiv triage readiness --input &lt;aiv-report.json&gt; --output-json &lt;readiness.json&gt;
+aiv triage apply --input &lt;aiv-triage-result.json&gt; --repo &lt;owner/name&gt; --approve-labels
+</code></pre>
+<p>To run this on a schedule, copy <code>presets/triage/aiv-triage-schedule.yml</code> into <code>.github/workflows/</code>. It proposes only, unless the repository variable <code>AIV_TRIAGE_APPLY_LABELS</code> is <code>true</code>.</p>
+<p>Replay accepts no gate-run or publication option. Snapshot is read-only GitHub capture and never applies
+an action. Readiness writes a local label set from a gate report. Apply requires <code>--approve-labels</code> and
+applies only label proposals. Close and draft proposals are skipped. Any unknown option, missing required argument, duplicate
+argument, unsupported subcommand or invalid input returns exit code 2. A successful replay returns 0 even
+when it proposes a draft or close action, because it never changes a PR.</p>
+<h2 id="input-schema-aiv-triage-snapshot1">Input schema: <code>aiv-triage-snapshot/1</code></h2>
+<pre><code class="language-json">{
+  &quot;schema_version&quot;: &quot;aiv-triage-snapshot/1&quot;,
+  &quot;repository&quot;: &quot;example/project&quot;,
+  &quot;captured_at&quot;: &quot;2026-10-24T00:00:00Z&quot;,
+  &quot;pull_requests&quot;: [
+    {
+      &quot;number&quot;: 123,
+      &quot;title&quot;: &quot;Fix scheduler retry&quot;,
+      &quot;body&quot;: &quot;Fixes #120. Tests: ...&quot;,
+      &quot;created_at&quot;: &quot;2026-10-23T12:00:00Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-10-23T13:00:00Z&quot;,
+      &quot;draft&quot;: false,
+      &quot;labels&quot;: [&quot;area:scheduler&quot;],
+      &quot;author&quot;: {
+        &quot;login&quot;: &quot;contributor&quot;,
+        &quot;association&quot;: &quot;CONTRIBUTOR&quot;,
+        &quot;prior_merged_prs&quot;: 0,
+        &quot;open_prs&quot;: 1,
+        &quot;failing_open_prs&quot;: 0
+      },
+      &quot;checks&quot;: {&quot;required_failed&quot;: 0, &quot;required_missing&quot;: 0, &quot;conflicts&quot;: false},
+      &quot;review&quot;: {&quot;unresolved_threads&quot;: 0, &quot;maintainer_engaged&quot;: false},
+      &quot;branch&quot;: {&quot;commits_behind_base&quot;: 0},
+      &quot;issue&quot;: {&quot;linked&quot;: true, &quot;accepted&quot;: true},
+      &quot;ci&quot;: {&quot;definition_touched&quot;: false},
+      &quot;files&quot;: {&quot;changed&quot;: 3, &quot;lines_changed&quot;: 80}
+    }
+  ]
+}
+</code></pre>
+<p>Only these fields are supported in the MVP. <code>files</code> values are pre-captured metadata, not a fresh Git
+calculation.</p>
+<p><code>checks</code> takes one of two forms. <code>required_failed</code> / <code>required_missing</code> are for a source that knows the required
+status checks (branch protection or rulesets). <code>aiv triage snapshot</code> does not read branch protection, so it writes
+<code>observed_failed</code> / <code>observed_pending</code>: every check run seen on the head commit, including optional ones. The
+<code>draft-required-ci-failure</code> rule accepts either form, and its proposal says when the counts were observed rather than
+required. A snapshot may not mix the two forms in one PR. When the head commit has a full page of 100 or more check
+runs, the snapshot omits a zero count because more runs may exist.</p>
+<p><code>author.open_prs</code> and <code>author.failing_open_prs</code> must be repository-wide. <code>aiv triage snapshot</code> writes them only for
+<code>--state open</code> when the capture holds every open PR (fewer than <code>--limit</code>). A capture cut off at <code>--limit</code> omits them,
+so <code>hold-open-pr-limit</code> and <code>close-author-quality-violations</code> are skipped rather than evaluated on a subset. Snapshot generation is deliberately out of scope for the offline command.</p>
+<h2 id="policy-schema-aiv-triage-policy1">Policy schema: <code>aiv-triage-policy/1</code></h2>
+<p>A policy is a small, portable set of thresholds and action labels. It does not embed arbitrary code.</p>
+<pre><code class="language-yaml">schema_version: aiv-triage-policy/1
+name: oss-maintainer
+labels:
+  ready: ready-for-maintainer-review
+  needs_permission: maintainer-permission-needed
+  ci_safety: maintainer-ci-approval-needed
+thresholds:
+  external_associations: [CONTRIBUTOR, FIRST_TIME_CONTRIBUTOR, FIRST_TIMER, NONE]
+  newcomer_prior_merged_prs: 0
+  newcomer_large_change_lines: 500
+  max_open_prs: 5
+  max_failing_open_prs: 3
+  stale_draft_days: 7
+  behind_base_commits: 100
+rules:
+  - id: draft-required-ci-failure
+    enabled: true
+  - id: rebase-conflicted-or-stale-branch
+    enabled: true
+  - id: hold-unresolved-review
+    enabled: true
+  - id: hold-large-newcomer-without-accepted-issue
+    enabled: true
+  - id: hold-external-ci-definition-change
+    enabled: true
+  - id: close-author-quality-violations
+    enabled: true
+  - id: hold-open-pr-limit
+    enabled: true
+  - id: close-stale-draft
+    enabled: true
+  - id: ready-for-maintainer-review
+    enabled: true
+</code></pre>
+<p>The rule IDs are fixed in the MVP, which keeps a proposed action auditable. A later policy compiler can
+introduce generic conditions only after action precedence and missing-data behaviour are proven.</p>
+<h2 id="rule-catalogue-and-proposal-precedence">Rule catalogue and proposal precedence</h2>
+<p>The evaluator processes each PR in this order. A terminal proposal suppresses lower-priority proposals.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Priority</th>
+<th>Rule</th>
+<th>Required facts</th>
+<th>Proposal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>close-author-quality-violations</code></td>
+<td>external author, failing open PR count above limit</td>
+<td><code>close-pr</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>hold-open-pr-limit</code></td>
+<td>external author, open PR count above limit</td>
+<td><code>hold-open-pr-limit</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>close-stale-draft</code></td>
+<td>draft, author has not acted for configured days, no maintainer engagement</td>
+<td><code>close-pr</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td><code>draft-required-ci-failure</code></td>
+<td>external author, one or more required check failures or missing checks</td>
+<td><code>draft-pr</code>, remove ready label, update status</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><code>rebase-conflicted-or-stale-branch</code></td>
+<td>conflict, or commits behind base above limit</td>
+<td><code>request-rebase</code>, remove ready label</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td><code>hold-unresolved-review</code></td>
+<td>unresolved review thread</td>
+<td><code>hold-review</code>, remove ready label</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td><code>hold-external-ci-definition-change</code></td>
+<td>external author changed CI definition</td>
+<td><code>require-maintainer-ci-approval</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td><code>hold-large-newcomer-without-accepted-issue</code></td>
+<td>newcomer, large change, no accepted issue</td>
+<td><code>require-maintainer-permission</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td><code>ready-for-maintainer-review</code></td>
+<td>external author and every readiness fact is supplied and clear</td>
+<td><code>mark-ready</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>hold-author-burst</code></td>
+<td>external author, recent PR count above the burst window</td>
+<td><code>hold-author-burst</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>hold-author-burst</code> runs after the open-PR hold. The starter policy disables it until replay on that repository agrees with later maintainer outcomes. A burst hold is a queue fact. It is not an authorship verdict.</p>
+<p>An action is only a proposal. The Markdown output tells a maintainer what would happen but never sends it
+anywhere.</p>
+<h2 id="evidence-metrics">Evidence metrics</h2>
+<p>The result reports facts and proposals for each PR. A companion replay analysis can calculate:</p>
+<ul>
+<li>proposal count by rule and action</li>
+<li>action rate by contributor tier and area</li>
+<li>later outcome after an historical proposal, where a snapshot includes outcome fields</li>
+<li>proposed-action reversal rate, such as a PR that would have been drafted but later merged unchanged</li>
+<li>CI minutes avoided, where the snapshot includes captured CI-cost metadata</li>
+</ul>
+<p>A project should enable a live action only after it sets its own precision threshold. The suggested
+starting threshold is 95% precision for draft/close automation and 99% for any irreversible action.</p>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li>deciding whether a PR should merge</li>
+<li>classifying code or an author as AI-generated</li>
+<li>predicting subjective design quality</li>
+<li>replacing maintainer conversations</li>
+<li>live GitHub reads or writes in this command</li>
+<li>model calls, token budgets or JEV questions</li>
+</ul>
+<h2 id="relationship-to-existing-aiv-components">Relationship to existing AIV components</h2>
+<ul>
+<li>Integrity gates remain the pre-PR and CI evidence layer.</li>
+<li><code>change-policy</code> remains the per-PR review-cost policy layer.</li>
+<li>AIV Triage uses queue and history facts to decide which operational proposal a maintainer should see.</li>
+<li>JEV and external AI review remain optional advisory inputs after deterministic routing.</li>
+<li>Magpie can consume replay output or own human judgment workflows. AIV does not replace it.</li>
+</ul></main><footer class="site"><p>Rendered from <code>TRIAGE-PRODUCT.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

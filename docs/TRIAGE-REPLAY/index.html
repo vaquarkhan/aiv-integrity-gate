@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Triage replay | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="triage-replay">Triage replay</h1>
+<p>AIV Triage is an offline policy replay tool for pull-request operations. It answers a concrete question
+before a repository enables automation:</p>
+<blockquote>
+<p>What would this policy have proposed for our saved PR history, and why?</p>
+</blockquote>
+<p>Replay does not call GitHub, use a model, read environment variables, comment, label, draft, close, assign,
+or rerun CI. Every replay result says <code>mode: dry-run</code> and <code>side_effects: []</code>. Capture is a separate
+read-only command, <code>aiv triage snapshot</code>, that writes the snapshot file replay consumes.</p>
+<p>For the product model, evidence and non-goals, see <a href="TRIAGE-PRODUCT/">TRIAGE-PRODUCT.md</a>.</p>
+<h2 id="quick-start">Quick start</h2>
+<p>Build the current CLI jar:</p>
+<pre><code class="language-bash">mvn -q -pl aiv-cli -am package
+</code></pre>
+<p>Replay the included demonstration snapshot using the starter policy:</p>
+<pre><code class="language-bash">java -jar aiv-cli/target/aiv-cli-&lt;version&gt;.jar triage replay \
+  --input demos/triage/airflow-like-snapshot.json \
+  --policy presets/triage/oss-maintainer.yaml \
+  --output-json triage-result.json \
+  --output-markdown triage-result.md
+</code></pre>
+<p>The demonstration proposes three different outcomes:</p>
+<ul>
+<li>draft a PR with failed required CI</li>
+<li>hold a large newcomer change without an accepted issue</li>
+<li>mark a clean external PR ready for maintainer review</li>
+</ul>
+<h2 id="command-contract">Command contract</h2>
+<pre><code class="language-text">aiv triage snapshot --repo &lt;owner/name&gt; --output &lt;snapshot.json&gt; \
+  [--token-env GITHUB_TOKEN] [--api-base &lt;url&gt;] [--state open|closed|all] \
+  [--limit N] [--as-of &lt;RFC-3339&gt;] [--accepted-label &lt;name&gt;]
+
+aiv triage replay --input &lt;snapshot.json&gt; --policy &lt;policy.yaml&gt; \
+  --output-json &lt;result.json&gt; --output-markdown &lt;result.md&gt; [--as-of &lt;RFC-3339&gt;]
+
+aiv triage readiness --input &lt;aiv-report.json&gt; --output-json &lt;readiness.json&gt;
+
+aiv triage apply --input &lt;aiv-triage-result.json&gt; --repo &lt;owner/name&gt; \
+  --approve-labels [--token-env GITHUB_TOKEN] [--api-base &lt;url&gt;]
+</code></pre>
+<p><code>readiness</code> is local. It maps gate findings to <code>aiv:review-ready</code>, <code>aiv:needs-intent</code>, <code>aiv:needs-tests</code>, <code>aiv:needs-issue</code>, or <code>aiv:needs-fix</code>. A report with no findings that says <code>fully_checked: false</code> gets <code>aiv:review-ready-with-gaps</code> instead of <code>aiv:review-ready</code>: something AIV could not verify (an unverified file, a missing external tool, an unreachable registry) still needs a human. The readiness JSON copies <code>fully_checked</code> and the report's <code>not_checked</code> list.</p>
+<p><code>apply</code> requires <code>--approve-labels</code> and writes only label actions. It skips close, draft, rebase, and hold proposals.</p>
+<p>Replay requires <code>--input</code>, <code>--policy</code>, <code>--output-json</code>, and <code>--output-markdown</code>. <code>--as-of</code> replaces the snapshot capture time for deterministic stale
+draft evaluation. The command rejects every normal gate option, including GitHub publication options.</p>
+<p>Exit code 0 means replay completed. It does not mean a PR is ready or that an action was performed. Exit
+code 2 means the command, input schema or policy schema was invalid.</p>
+<h2 id="snapshot-requirements">Snapshot requirements</h2>
+<p>The root schema must be <code>aiv-triage-snapshot/1</code>. Snapshot data is supplied by a separate capture step
+(<code>aiv triage snapshot</code>), not fetched during replay. Capture fills identity, size, observed check-run
+counts, merge conflict, commits behind base, CI-definition paths, and whether the body links an issue.
+It omits review-thread and maintainer-engagement facts (those need GraphQL) and omits <code>issue.accepted</code>
+unless <code>--accepted-label</code> is set. An unreadable issue is left unset rather than recorded as unaccepted.
+<code>author.prior_merged_prs</code> is filled from GitHub search when that call succeeds; a failed search leaves
+the fact unset so newcomer rules skip instead of guessing.
+A missing optional field is skipped, never guessed. Capture of a repository with no matching pull
+requests writes an empty <code>pull_requests</code> list; replay accepts that snapshot and proposes no actions.
+The snapshot understands the following data:</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Fields</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR</td>
+<td>number, title, body, draft, labels, timestamps</td>
+<td>identify the proposal and replay point</td>
+</tr>
+<tr>
+<td>Author</td>
+<td>association, prior merged PRs, open PRs, failing open PRs, last activity</td>
+<td>route newcomers, caps, stale drafts</td>
+</tr>
+<tr>
+<td>Checks</td>
+<td>required failures, missing required checks, conflicts</td>
+<td>draft or request a rebase</td>
+</tr>
+<tr>
+<td>Review</td>
+<td>unresolved threads, maintainer engagement</td>
+<td>readiness and stale-close protection</td>
+</tr>
+<tr>
+<td>Branch</td>
+<td>commits behind base</td>
+<td>request rebase</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>linked and accepted</td>
+<td>require maintainer permission for a large newcomer change</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>CI definition touched</td>
+<td>require maintainer CI approval</td>
+</tr>
+<tr>
+<td>Files</td>
+<td>count and changed lines</td>
+<td>size threshold</td>
+</tr>
+</tbody>
+</table>
+<p>A missing optional field is never treated as false or zero. A rule needing it is skipped and the Markdown
+report names the unavailable fact.</p>
+<h2 id="starter-policy">Starter policy</h2>
+<p><code>presets/triage/oss-maintainer.yaml</code> implements portable rules found in the maintainer evidence:</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Proposed action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>More than three failing open PRs from an external author</td>
+<td>close proposal</td>
+</tr>
+<tr>
+<td>More than five open PRs from an external author</td>
+<td>hold proposal</td>
+</tr>
+<tr>
+<td>Draft inactive for seven days without maintainer engagement</td>
+<td>close proposal</td>
+</tr>
+<tr>
+<td>Required CI failed or missing</td>
+<td>draft proposal and remove ready label</td>
+</tr>
+<tr>
+<td>Conflict or more than 100 commits behind base</td>
+<td>request rebase and remove ready label</td>
+</tr>
+<tr>
+<td>Unresolved review thread</td>
+<td>hold review and remove ready label</td>
+</tr>
+<tr>
+<td>External PR changes CI definitions</td>
+<td>require maintainer CI approval</td>
+</tr>
+<tr>
+<td>Newcomer change of 500+ lines without accepted issue</td>
+<td>require maintainer permission</td>
+</tr>
+<tr>
+<td>All supplied readiness facts clear</td>
+<td>mark ready proposal</td>
+</tr>
+<tr>
+<td>Author opened more PRs than <code>max_recent_prs</code> inside <code>recent_prs_hours</code></td>
+<td>hold proposal; starter policy leaves this rule disabled</td>
+</tr>
+</tbody>
+</table>
+<p>Change thresholds and labels for the repository. Replay before a team enables any live workflow.</p>
+<h2 id="outputs">Outputs</h2>
+<p>The JSON result uses <code>aiv-triage-result/1</code> and contains:</p>
+<ul>
+<li>snapshot and policy SHA-256 digests</li>
+<li>the evaluation timestamp</li>
+<li>facts used for every PR</li>
+<li>skipped rules and unavailable facts</li>
+<li>ordered proposals, their action IDs and evidence</li>
+<li><code>mode: dry-run</code> and an empty <code>side_effects</code> array</li>
+</ul>
+<p>The Markdown output is derived from the same result. It is intended for maintainer review, not as a bot
+comment.</p>
+<h2 id="run-on-a-schedule">Run on a schedule</h2>
+<p><a href="https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/presets/triage/aiv-triage-schedule.yml"><code>presets/triage/aiv-triage-schedule.yml</code></a> runs capture and
+replay every Monday (and on manual dispatch) with the released CLI from Maven Central:</p>
+<ol>
+<li>Copy <code>presets/triage/oss-maintainer.yaml</code> to <code>.aiv/triage-policy.yaml</code> on the default branch.</li>
+<li>Copy the workflow to <code>.github/workflows/aiv-triage.yml</code>.</li>
+<li>Read the proposals in the run's job summary, or download the <code>aiv-triage</code> artifact.</li>
+<li>Only after reviewing several runs, set the repository variable <code>AIV_TRIAGE_APPLY_LABELS</code> to <code>true</code> to
+   apply the label subset. Close, draft, rebase, and hold proposals are still never applied.</li>
+</ol>
+<h2 id="what-comes-next">What comes next</h2>
+<p>Replay still does not execute actions. Capture is read-only. <code>aiv triage apply --approve-labels</code> can
+apply the label subset after a human approves that file. Close and draft stay unapplied. A later live
+integration for those actions must still be a separate opt-in capability with:</p>
+<ol>
+<li>historical replay and action-precision evidence</li>
+<li>a human approval queue for draft, close, label and status actions</li>
+<li>explicit GitHub write permissions only after a project enables them</li>
+</ol>
+<p>This separation lets a team prove policy behaviour before it grants automation the ability to affect
+contributors.</p></main><footer class="site"><p>Rendered from <code>TRIAGE-REPLAY.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

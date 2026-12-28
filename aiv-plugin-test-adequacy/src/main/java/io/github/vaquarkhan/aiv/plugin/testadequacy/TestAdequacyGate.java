@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Test-adequacy gate.
@@ -83,9 +84,14 @@ public final class TestAdequacyGate implements QualityGate {
         List<ChangedFile> files = context.getDiff().getChangedFiles();
 
         Set<String> changedTestStems = new HashSet<>();
+        List<String> changedTestContents = new ArrayList<>();
         for (ChangedFile f : files) {
             if (TestPaths.isCodeFile(f.getPath()) && TestPaths.isTestPath(f.getPath())) {
                 changedTestStems.add(TestPaths.stem(TestPaths.basename(f.getPath())).toLowerCase(Locale.ROOT));
+                if (f.getContent() != null && AssertionScanner.scan(f.getPath(), f.getContent(),
+                        f.getChangeType() == ChangedFile.ChangeType.ADDED, added).isEmpty()) {
+                    changedTestContents.add(f.getContent());
+                }
             }
         }
 
@@ -113,6 +119,9 @@ public final class TestAdequacyGate implements QualityGate {
                 continue;
             }
             Set<String> candidates = TestPaths.candidateTestStems(path);
+            if (changedTestReferences(path, changedTestContents)) {
+                continue;
+            }
             if (intersects(candidates, changedTestStems)) {
                 continue;
             }
@@ -152,6 +161,15 @@ public final class TestAdequacyGate implements QualityGate {
             return GateResult.advisory(ID, joinMessages(soft), soft);
         }
         return GateResult.pass(ID);
+    }
+
+    /** A changed test with a lexical reference to the production basename is evidence, regardless of file name. */
+    static boolean changedTestReferences(String productionPath, List<String> testContents) {
+        String base = TestPaths.stem(TestPaths.basename(productionPath));
+        if (base.isBlank()) return false;
+        Pattern symbol = Pattern.compile("(?<![A-Za-z0-9_$])" + Pattern.quote(base) + "(?![A-Za-z0-9_$])",
+                Pattern.CASE_INSENSITIVE);
+        return testContents.stream().anyMatch(content -> symbol.matcher(content).find());
     }
 
     static List<Finding> uncoveredChange(List<ChangedFile> files, AddedLines added, CoverageIndex coverage) {

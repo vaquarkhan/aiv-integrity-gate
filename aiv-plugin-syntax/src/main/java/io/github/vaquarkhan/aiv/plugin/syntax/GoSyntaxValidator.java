@@ -50,6 +50,16 @@ public final class GoSyntaxValidator implements SourceValidator {
         return ValidationResult.fail(parseLine(result.stderr()), lastLine(result.stderr()));
     }
 
+    /** {@code gofmt -l -e <folder>} prints {@code path:line:col: message} per error and exits 2. */
+    private static final Pattern BATCH_ERROR = Pattern.compile("(f\\d{5}\\.go):(\\d+):\\d+:\\s*(.*)$");
+
+    @Override
+    public List<ValidationResult> validateAll(List<String> sources) {
+        return BatchFiles.validateAll(sources, ".go",
+                folder -> executor.run(List.of(gofmtCommand, "-l", "-e", folder.toString()), ""),
+                BATCH_ERROR, code -> code == 0 || code == 2, "gofmt", this::validate);
+    }
+
     static Integer parseLine(String stderr) {
         if (stderr == null) {
             return null;

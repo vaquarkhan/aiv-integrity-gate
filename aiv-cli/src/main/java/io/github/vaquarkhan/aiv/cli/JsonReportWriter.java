@@ -9,6 +9,7 @@ import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
 import io.github.vaquarkhan.aiv.model.NotChecked;
+import io.github.vaquarkhan.aiv.model.ReviewDisposition;
 import io.github.vaquarkhan.aiv.util.JsonLite;
 
 import java.io.IOException;
@@ -79,6 +80,8 @@ public final class JsonReportWriter {
         json.append("  \"not_checked\": ");
         appendNotChecked(json, notChecked);
         json.append(",\n");
+        json.append("  \"review\": ").append(ReviewDisposition.fromNotices(result.getNotices())
+                .map(d -> JsonLite.write(d.toMap())).orElse("null")).append(",\n");
         json.append("  \"notices\": ");
         appendStringArray(json, result.getNotices());
         json.append(",\n");

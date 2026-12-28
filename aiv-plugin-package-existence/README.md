@@ -51,6 +51,7 @@ Point URLs at approved internal mirrors for governed or disconnected environment
 | Rule | Meaning | Default result |
 |------|---------|----------------|
 | `package-existence.unknown-package` | registry definitively reports absent | block |
+| `package-existence.unknown-import` | newly added import names an unknown package | advisory |
 | `package-existence.unverified` | lookup could not establish existence | visible pass unless `strict: true` |
 
 Unverified never means confirmed. Reports include the package, ecosystem, manifest, and line.
@@ -70,6 +71,12 @@ Registry URLs come from trusted configuration. HTTP clients use bounded timeouts
 ## Extension points
 
 Add an ecosystem by extending declaration parsing plus the registry client contract. Preserve the three-state model and never convert transport errors into confirmed existence. Test scoped/new declarations and registry status classes.
+
+## Additional behavior since 3.0.6
+
+In a Git checkout, `ImportChecks` also examines imports newly added to Python, JavaScript, TypeScript, Java and Go source. It skips relative imports, runtime built-ins, local names, names mentioned by manifests or build configuration, and imports already present at the base commit. Python and JavaScript names are checked in PyPI or npm, Java classes in Maven Central's class index, and Go imports against the modules in `go.mod`.
+
+An unknown import produces the advisory rule `package-existence.unknown-import`. Set `check_imports: false` to disable this check. Registry reads are deduplicated and use at most `max_parallel` concurrent calls (default 8, maximum 16).
 
 ## Tests and build
 

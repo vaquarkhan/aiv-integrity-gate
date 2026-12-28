@@ -17,12 +17,14 @@ ChangedFile -> extension dispatch -> parser/tool -> ValidationResult -> GateResu
 | `.java` | JavaParser at Java 21 language level | no |
 | `.yaml`, `.yml` | SnakeYAML safe constructor | no |
 | ordinary `.json` | strict RFC 8259 `JsonLite` | no |
-| `.py` | configured Python `ast.parse` | yes |
+| `.py` | configured Python `ast.parse`, up to 200 files per invocation | yes |
 | `.js`, `.mjs`, `.cjs` | `node --check` | yes |
-| `.ts`, `.mts` | Node experimental strip-types + check when supported | yes |
-| `.go` | `gofmt` on stdin | yes |
+| `.ts`, `.mts`, `.cts`, `.tsx`, `.jsx` | embedded SWC (`swc4j`) | no |
+| `.go` | `gofmt`, up to 200 files per invocation | yes |
 
-`tsconfig*.json`, JSX/TSX without a transform, templated YAML/JSON, hash-prefixed Java-like files, JavaScript that Node cannot parse (JSX in `.js`, `import defer` / `import source`, decorators, V8 `%Name(`), fixture and vendored trees, and a modified file whose base version already failed produce `syntax.unverified` rather than a false parse claim.
+`tsconfig*.json`, TypeScript, JSX or TSX when the embedded parser is unavailable and no fallback can confirm the file, templated YAML/JSON, hash-prefixed Java-like files, JavaScript that Node cannot parse (JSX in `.js`, `import defer` / `import source`, decorators, V8 `%Name(`), fixture and vendored trees, and a modified file whose base version already failed produce `syntax.unverified` rather than a false parse claim.
+
+Only an error that SWC labels `SyntaxError` produces `syntax.parse`. If SWC cannot load, `.ts`, `.mts` and `.cts` fall back to Node's type stripping, which can confirm a file but does not fail it. If a Python or Go batch result cannot be read back with certainty, each file is checked individually.
 
 ## Strict JSON
 
@@ -82,7 +84,7 @@ passes. This blocks:
 {foo: bar}
 ```
 
-A `.tsx` file without a configured transform returns `syntax.unverified`; it is never described as parsed.
+A `.tsx` file is parsed by the embedded SWC parser. If that parser is unavailable on the current platform, the file returns `syntax.unverified`.
 
 ## Interactions
 
@@ -96,6 +98,7 @@ Implement `SourceValidator` for another language and return `ValidationResult.ok
 
 - `SyntaxGateTest`: formats, strict JSON, unverified/strict behavior, locations.
 - Python/Node/Go validator tests: commands, failures, unsupported modes.
+- `SwcSyntaxValidatorTest`, `BatchSyntaxTest`: embedded parsing, fallback, and batched checks.
 - `ProcessCommandExecutorTest`: missing executable, timeout, process kill, diagnostics cap, cleanup.
 
 ```bash

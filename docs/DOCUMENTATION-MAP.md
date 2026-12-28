@@ -4,12 +4,15 @@ This map separates authored product guidance from examples, benchmark evidence, 
 
 ## Start here
 
-1. [README](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/README.md): product overview and entry points.
-2. [Quick start](TUTORIAL.md): build, choose a profile, run locally/strictly.
-3. [Hello World](HELLO-WORLD.md): exercise all 23 gates one by one.
-4. [Gate map](GATES.md): open one gate.
-5. [Module adoption guide](MODULE-ADOPTION-GUIDE.md): mandatory/optional modules and profiles.
-6. [Architecture](ARCHITECTURE.md): the system diagrams, redrawn as readable SVGs.
+1. [Local product site](index.html): current product shape, GitHub surfaces, install path, and measured evidence.
+2. [Frozen 100-PR benchmark](benchmark/): dataset, detailed results, and claim limits.
+3. [93-slide evidence deck](slides/): end-to-end technical and operational walkthrough.
+4. [README](https://github.com/vaquarkhan/aiv-integrity-gate/blob/main/README.md): product overview and entry points.
+5. [Quick start](TUTORIAL.md): build, choose a profile, run locally/strictly.
+6. [Hello World](HELLO-WORLD.md): exercise all 23 gates one by one.
+7. [Gate map](GATES.md): open one gate.
+8. [Module adoption guide](MODULE-ADOPTION-GUIDE.md): mandatory/optional modules and profiles.
+9. [Architecture](ARCHITECTURE.md): system, routing, trust, and publication diagrams.
 
 ## Public product guides
 

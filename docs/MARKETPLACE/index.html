@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Publishing the Action to GitHub Marketplace | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="publishing-the-action-to-github-marketplace">Publishing the Action to GitHub Marketplace</h1>
+<p>Marketplace publication is a manual step in the GitHub UI. No workflow in this repository publishes the listing, and <code>action.yml</code> alone does not create it. Do it only after the release checks in <a href="RELEASE-CANDIDATE/">RELEASE-CANDIDATE.md</a> pass.</p>
+<h2 id="requirements">Requirements</h2>
+<p>GitHub lists an action without review when:</p>
+<ul>
+<li>the repository is public;</li>
+<li>the repository root has exactly one action metadata file (<code>action.yml</code>);</li>
+<li>the <code>name</code> in <code>action.yml</code> (<code>AIV Integrity Gate</code>) is unique on Marketplace and does not match a GitHub user, organization or category;</li>
+<li>the repository owner has accepted the GitHub Marketplace Developer Agreement;</li>
+<li>the person publishing uses two-factor authentication.</li>
+</ul>
+<p>See GitHub's <a href="https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace">Publishing actions in GitHub Marketplace</a>.</p>
+<h2 id="what-the-listing-shows">What the listing shows</h2>
+<table>
+<thead>
+<tr>
+<th>Listing field</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Title</td>
+<td><code>name</code> in <code>action.yml</code> at the published tag</td>
+</tr>
+<tr>
+<td>Short description</td>
+<td><code>description</code> in <code>action.yml</code> at the published tag</td>
+</tr>
+<tr>
+<td>Icon and color</td>
+<td><code>branding</code> in <code>action.yml</code></td>
+</tr>
+<tr>
+<td>Page body</td>
+<td><code>README.md</code> at the published tag</td>
+</tr>
+<tr>
+<td>Version</td>
+<td>the release tag, for example <code>v3.0.6</code></td>
+</tr>
+<tr>
+<td>Categories</td>
+<td>chosen in the release form</td>
+</tr>
+</tbody>
+</table>
+<p>The title, description and page body are read from the tagged commit. Changing them needs a new release; editing <code>main</code> does not update an existing listing.</p>
+<h2 id="publish-a-release-to-marketplace">Publish a release to Marketplace</h2>
+<ol>
+<li>Open <strong>Releases</strong> and edit the verified release (for example <code>v3.0.6</code>), or draft a release for a new tag.</li>
+<li>Under <strong>Release Action</strong>, select <strong>Publish this Action to the GitHub Marketplace</strong>. If the box is disabled, the repository owner must first accept the Marketplace Developer Agreement from the link shown there.</li>
+<li>Fix any metadata errors the form reports until it shows <strong>Everything looks good!</strong></li>
+<li>Choose the categories: primary <strong>Code quality</strong>, secondary <strong>Continuous integration</strong>.</li>
+<li>Keep the existing tag and title. Do not move or recreate a published tag.</li>
+<li>Click <strong>Update release</strong> (or <strong>Publish release</strong>).</li>
+</ol>
+<p>Each later release must be published to Marketplace the same way, or the listing stays on the older version.</p>
+<h2 id="listing-wording">Listing wording</h2>
+<p>Describe what AIV checks, not who wrote the change:</p>
+<ul>
+<li>Deterministic pull-request integrity checks with JSON and SARIF evidence.</li>
+<li>Shadow mode for adoption before anything blocks.</li>
+<li>Policy read from the protected base commit.</li>
+<li>Every report states what was not checked.</li>
+</ul>
+<p>Do not describe AIV as an AI-authorship or "AI slop" detector, and do not claim it replaces secret scanners, SAST tools or code review. Do not quote savings or percentages that are not measured and published in this repository.</p>
+<p>In the workflow examples on the page body, pin the Action to the full release commit SHA, as in <a href="GITHUB-QUICKSTART/">GITHUB-QUICKSTART.md</a>.</p>
+<h2 id="remove-a-listing">Remove a listing</h2>
+<p>Edit each release published to Marketplace, clear <strong>Publish this Action to the GitHub Marketplace</strong>, and click <strong>Update release</strong>. Removing the listing does not delete releases, tags or Maven Central artifacts, and pinned workflows keep working.</p></main><footer class="site"><p>Rendered from <code>MARKETPLACE.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

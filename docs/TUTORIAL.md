@@ -8,7 +8,7 @@ This page gets the current source build running on one repository. For a guided 
 
 ## 1. Build the current source version
 
-Release 3.0.5 includes the policy snapshot, schema-v2 verify, strict JSON, the AI-DLC plugin, and the hardened Action. Build tag `v3.0.5`, or download `aiv-cli-3.0.5.jar` from Maven Central.
+Release 3.0.6 includes the policy snapshot, schema-v2 verify, strict JSON, the AI-DLC plugin, and the hardened Action. Build tag `v3.0.6`, or download `aiv-cli-3.0.6.jar` from Maven Central.
 
 ```bash
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git

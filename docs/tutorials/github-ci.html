@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add AIV to GitHub CI | Tutorial</title><meta name="description" content="Add AIV to GitHub Actions with dynamic Maven release discovery, permissions, reports, labels, comments, and branch protection."><link rel="stylesheet" href="../assets/site.css?v=11"><style>.code{background:#071525;color:#d7f9ec;border-radius:12px;padding:16px;overflow:auto}.code pre{margin:0}.warn{border-left:7px solid var(--orange);background:#fff7ed;padding:14px 18px;border-radius:10px}.ok{border-left:7px solid var(--green);background:#ecfdf5;padding:14px 18px;border-radius:10px}</style></head><body><script src="../assets/site-nav.js?v=6" data-depth="1" data-page="tutorials"></script><main class="aiv-shell"><p class="aiv-eyebrow">Tutorial 3 · GitHub Actions</p><h1>Add AIV to pull-request CI</h1><p class="aiv-lede">Discover the current Maven release during setup, verify its checksum, then pin the tested CLI version and immutable Action commit in a shadow-mode workflow.</p><figure class="aiv-figure"><img src="../images/github-pr-surfaces.svg" alt="AIV GitHub Check, disposition label, sticky ticket, complete artifacts, and job-summary fallback"><figcaption>Labels route. Checks enforce objective evidence. Comments explain. Artifacts preserve the complete record.</figcaption></figure>
+<section class="aiv-panel"><h2>1. Resolve, verify, and pin the release</h2><p>Run this once during setup or an approved dependency-update process:</p><div class="code"><pre><code>metadata="https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml"
+AIV_VERSION=$(curl -fsSL "$metadata" | sed -n 's:.*&lt;release&gt;\(.*\)&lt;/release&gt;.*:\1:p')
+test -n "$AIV_VERSION"
+
+base="https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/$AIV_VERSION"
+jar="aiv-cli-$AIV_VERSION.jar"
+curl -fsSL -o "$jar" "$base/$jar"
+expected=$(curl -fsSL "$base/$jar.sha256" | awk '{print $1}')
+actual=$(sha256sum "$jar" | awk '{print $1}')
+test -n "$expected"
+test "$actual" = "$expected"
+
+printf 'Verified AIV %s with SHA-256 %s\n' "$AIV_VERSION" "$actual"
+echo "Resolve the matching immutable Action commit SHA from the tested release."</code></pre></div><p>Record the verified version, Maven Central JAR SHA-256 value, and immutable Action commit SHA in the dependency-update record. Pin all three values so pull-request runs cannot float to newly published executable code. Then create <code>.github/workflows/aiv.yml</code> with those fixed values:</p><div class="code"><pre><code>name: AIV Integrity Gate
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+  security-events: write
+
+jobs:
+  aiv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@&lt;PINNED_CHECKOUT_COMMIT_SHA&gt;
+        with:
+          fetch-depth: 0
+
+      - name: Run AIV
+        uses: vaquarkhan/aiv-integrity-gate@&lt;PINNED_AIV_ACTION_COMMIT_SHA&gt;
+        with:
+          aiv-version: "&lt;RESOLVED_AIV_VERSION&gt;"
+          cli-jar-sha256: "&lt;PUBLISHED_JAR_SHA256&gt;"
+          base-ref: origin/${{ github.base_ref }}
+          mode: shadow
+          publish-github-checks: "true"
+          comment-deterministic-findings: "true"
+          label-review-disposition: "true"
+          max-seconds: "600"
+
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@&lt;PINNED_CODEQL_ACTION_COMMIT_SHA&gt;
+        if: always()
+        with:
+          sarif_file: aiv-results.sarif
+
+      - name: Upload AIV receipt
+        uses: actions/upload-artifact@&lt;PINNED_UPLOAD_ARTIFACT_COMMIT_SHA&gt;
+        if: always()
+        with:
+          name: aiv-evidence
+          path: |
+            aiv-report.json
+            aiv-results.sarif</code></pre></div><div class="warn"><strong>Why the example pins:</strong> this job has write permissions. A moved Action tag or automatically changing CLI must not alter executable code in the same repository commit.</div></section>
+<section class="aiv-panel"><h2>2. Understand the permissions</h2><table><thead><tr><th>Permission</th><th>Why it is needed</th></tr></thead><tbody><tr><td><code>contents: read</code></td><td>Checkout and protected-base policy.</td></tr><tr><td><code>checks: write</code></td><td>Publish the AIV Check and annotations.</td></tr><tr><td><code>pull-requests: write</code></td><td>Update one sticky comment and one disposition label.</td></tr><tr><td><code>security-events: write</code></td><td>Upload SARIF. Remove it if you do not upload SARIF.</td></tr></tbody></table><div class="warn"><strong>Fork pull requests:</strong> GitHub often supplies a read-only token. AIV keeps the verdict and writes the review ticket to the job summary when it cannot comment or label.</div></section>
+<section class="aiv-panel"><h2>3. Start in shadow mode</h2><ol class="aiv-steps"><li>Open several representative pull requests.</li><li>Check the disposition, visible findings, runtime, and <code>not_checked</code> list.</li><li>Ask maintainers to mark each ticket useful, noisy, wrong, or redundant.</li><li>Tune repository policy in the protected base branch.</li><li>Move to <code>mode: gate</code> only for objective rules your team accepts.</li></ol><p>Do not require advisory routing labels as a merge verdict. They select workflow, not quality.</p></section>
+<section class="aiv-panel"><h2>4. Update deliberately</h2><p>Use the release-discovery command in a separate dependency-update change. Review release notes, update the pinned version, checksum, and Action commit SHA together, then rerun the shadow cohort. This keeps the documentation current without making each pull-request run float to new executable code.</p><div class="ok"><strong>Done:</strong> every pull request now gets deterministic evidence, one review disposition, machine-readable artifacts, and fork-safe fallback.</div><p>Next: <a href="configure-project.html">configure project policy</a> and <a href="read-results.html">learn every result surface</a>.</p></section></main><footer class="site"><p>GitHub CI tutorial · dynamic discovery, production pinning.</p></footer></body></html>

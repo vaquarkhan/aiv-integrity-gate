@@ -1,13 +1,16 @@
 # Five-minute GitHub setup
 
-This guide lets a repository run the released AIV CLI without building Maven or copying AIV source. The examples are pinned to release 3.0.5: CLI `3.0.5` from Maven Central and Action commit `a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75` (tag `v3.0.5`).
+This guide resolves the current AIV CLI release from Maven Central metadata, then shows how to record and pin what production runs. It does not hardcode a patch version that becomes stale.
 
 ## Before you begin
 
 - Your repository uses GitHub Actions.
 - You can create `.aiv/config.yaml` and a workflow file.
 - The workflow can check out full Git history.
-- For a later release, take the version and the full Action commit SHA from that release's notes.
+- During evaluation, the workflow may resolve the current Maven release automatically.
+- For production, record the resolved CLI version and checksum and pin the Action to the tested immutable commit SHA.
+
+The latest published release is 3.0.6, which includes the embedded parser, review dispositions, and run budget described here. The immutable Action and checksum pins below are updated after the published artifacts are verified.
 
 ## 1. Create an explicit policy
 
@@ -48,7 +51,7 @@ Commit the policy to the base branch. Strict AIV runs read policy from that prot
 
 ## 2. Add the workflow
 
-From CLI 3.0.2 on, `java -jar aiv-cli.jar init --workflow` writes a starter `.github/workflows/aiv.yml` pinned to that CLI version. To write it by hand, create `.github/workflows/aiv.yml`. The Action is pinned to the full commit SHA of `v3.0.5`, so a moved tag cannot change what runs.
+The workflow below resolves the latest Maven Central `<release>` at setup time. The Action is pinned to the full commit SHA of `v3.0.5`. The Action verifies the downloaded CLI against the checksum published with that release.
 
 ```yaml
 name: AIV
@@ -69,14 +72,21 @@ jobs:
         with:
           fetch-depth: 0
 
+      - id: aiv-release
+        shell: bash
+        run: |
+          metadata="https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml"
+          version=$(curl -fsSL "$metadata" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Run AIV
         id: aiv
         continue-on-error: true
         uses: vaquarkhan/aiv-integrity-gate@a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75 # v3.0.5
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: "3.0.5"
-          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
+          aiv-version: ${{ steps.aiv-release.outputs.version }}
           output-json: aiv-report.json
           output-sarif: aiv-results.sarif
           publish-github-checks: "true"
@@ -92,6 +102,17 @@ jobs:
         run: test "${{ steps.aiv.outcome }}" = success
 ```
 
+### Pin a production release
+
+For production, replace the dynamic `aiv-version` line in the workflow with the recorded version and checksum:
+
+```yaml
+          aiv-version: "3.0.5"
+          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c
+```
+
+See [Maven version selection](MAVEN-VERSION.md).
+
 ## 3. Open a pull request
 
 AIV reads the complete base-to-head diff, freezes the `.aiv` policy from the protected base ref, and emits:
@@ -100,7 +121,8 @@ AIV reads the complete base-to-head diff, freezes the `.aiv` policy from the pro
 - JSON evidence;
 - SARIF 2.1.0 for code-scanning upload;
 - optional GitHub Check annotations;
-- optional advisory, deterministic-findings, or review-tier labels.
+- optional advisory, deterministic-findings, review-tier, or shape-first disposition labels;
+- the same review ticket in the GitHub job summary, including on fork PRs whose token cannot comment.
 
 Make the AIV check required in branch protection or a repository ruleset. A pull request can edit or delete workflow files, and GitHub runs the workflow from the pull request. AIV can only block a merge when its check is required. To see workflow and test-suite edits in the report, enable `build-smell` (`build-smell.ci-weakened`); `test-adequacy.weakened-test` is on by default.
 
@@ -116,6 +138,9 @@ Add `pull-requests: write` only if needed. Then add these Action inputs:
           deterministic-findings-label: "aiv:findings"
           comment-deterministic-findings: "true"
           label-review-tier: "true"
+          label-review-disposition: "true"
+          max-seconds: "600"
+          git-capture-max-mb: "64"
 ```
 
 The findings comment opens with a summary: whether the change is blocked and by which gates, the advisory count, anything AIV did not check, and the next step. The full findings table is collapsed below it. A passing Check also names what was not checked in its title, so a green check never implies full coverage.

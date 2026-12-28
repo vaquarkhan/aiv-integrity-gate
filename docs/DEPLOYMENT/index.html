@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Deploy AIV into a repository | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="deploy-aiv-into-a-repository">Deploy AIV into a repository</h1>
+<p>AIV is a local/CI executable, not a long-running server. Deployment means placing a compatible CLI jar in the workflow, committing explicit <code>.aiv/</code> policy, and selecting the result surfaces required by the repository.</p>
+<p><img alt="AIV deployment topology" src="images/aiv-deployment-map.svg" /></p>
+<p><strong>Figure 1: Three deployment surfaces share one engine.</strong> Developers run a small profile before commit. CI runs a strict policy-bound profile and publishes machine evidence. Agents and lifecycle tools call the schema-v2 verify contract.</p>
+<h2 id="1-choose-a-distribution-channel">1. Choose a distribution channel</h2>
+<h3 id="release-305">Release 3.0.5</h3>
+<p>Tag <code>v3.0.5</code> and the Action input <code>aiv-version: 3.0.5</code> are this release. Maven Central serves <code>io.github.vaquarkhan:aiv-cli:3.0.5</code>, and the GitHub release carries the same version with a <code>.sha256</code> file and a provenance attestation.</p>
+<p>From 3.0.5 the two channels hold the <strong>same bytes</strong>. Verify the JAR against the published checksum, and make the check fail on a mismatch:</p>
+<pre><code class="language-bash">V=3.0.5
+REL=&quot;https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v$V&quot;
+curl -fsSL -o aiv-cli.jar &quot;$REL/aiv-cli-$V.jar&quot;
+curl -fsSL -o aiv-cli.jar.sha256 &quot;$REL/aiv-cli-$V.jar.sha256&quot;
+echo &quot;$(cut -d' ' -f1 aiv-cli.jar.sha256)  aiv-cli.jar&quot; | sha256sum -c -
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Channel (3.0.5)</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub release asset</td>
+<td><code>65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c</code></td>
+</tr>
+<tr>
+<td>Maven Central</td>
+<td><code>65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c</code></td>
+</tr>
+</tbody>
+</table>
+<p>In the Action, pin 3.0.5 with <code>cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c</code> (the Maven Central JAR it downloads), or use <code>cli-jar-url</code> with the GitHub asset and its checksum.</p>
+<p>From 3.0.5 the build is reproducible: both channels hold identical bytes, and with <code>aiv-version</code> and no <code>cli-jar-sha256</code> the Action checks the Maven Central JAR against the <code>.sha256</code> published on the GitHub release and stops on a mismatch or a missing checksum. An explicit <code>cli-jar-sha256</code> always takes precedence.</p>
+<h3 id="verify-provenance-and-use-the-container-image-302-and-later">Verify provenance and use the container image (3.0.2 and later)</h3>
+<p>Each GitHub Release built by <code>.github/workflows/release-github.yml</code> attaches <code>aiv-cli-&lt;version&gt;.jar.sha256</code> next to the JAR and records a SLSA build-provenance attestation for the JAR. The same JAR is published as a container image, <code>ghcr.io/vaquarkhan/aiv-cli:&lt;version&gt;</code>, with its own attestation. Verify either with the GitHub CLI:</p>
+<pre><code class="language-bash">gh attestation verify aiv-cli-&lt;version&gt;.jar --repo vaquarkhan/aiv-integrity-gate
+gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:&lt;version&gt; --repo vaquarkhan/aiv-integrity-gate
+</code></pre>
+<p>Run the image against a checkout with full history; no JDK is needed on the host:</p>
+<pre><code class="language-bash">docker run --rm -v &quot;$PWD:/workspace&quot; ghcr.io/vaquarkhan/aiv-cli:&lt;version&gt; --diff origin/main --head HEAD
+</code></pre>
+<p>The attestation proves which workflow and commit built the artifact. It does not prove who reviewed the code. The Maven Central JAR is built by a separate workflow from the same tag. Up to 3.0.4 its bytes differ from the GitHub asset; from 3.0.5 the fixed <code>project.build.outputTimestamp</code> makes the two builds byte-identical, so the GitHub <code>.sha256</code> and attestation also cover the Central JAR.</p>
+<p>If a release exists but its image was not pushed, run <code>.github/workflows/publish-image.yml</code> (Actions, "Publish image (GHCR)") with the release version. It downloads the JAR attached to that release, checks it against the attached <code>.sha256</code>, then builds, smoke-tests, pushes and attests the image. The repository needs Write access to the <code>aiv-cli</code> package under Package settings, Manage Actions access.</p>
+<h3 id="build-tag-v305">Build tag v3.0.5</h3>
+<pre><code class="language-bash">git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
+cd aiv-integrity-gate
+git checkout v3.0.5
+mvn clean verify
+export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar&quot;
+java -jar &quot;$AIV_JAR&quot; verify --capabilities
+</code></pre>
+<p>A compatible jar reports a successful capability handshake containing <code>trusted-policy</code> and <code>policy-tree-digest</code>.</p>
+<p>For consumer CI, pass that jar through <code>cli-jar-path</code> or <code>cli-jar-url</code>, or set <code>aiv-version: 3.0.5</code>. Do not clone a mutable default branch in every consumer build.</p>
+<h2 id="2-choose-an-explicit-profile">2. Choose an explicit profile</h2>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; init --preset minimal --workspace /path/to/project
+java -jar &quot;$AIV_JAR&quot; init --preset java-ci --workspace /path/to/project
+java -jar &quot;$AIV_JAR&quot; init --preset agent-paste-strict --workspace /path/to/project
+java -jar &quot;$AIV_JAR&quot; init --preset oss-maintainer --workspace /path/to/project
+</code></pre>
+<p>All presets explicitly name all 23 gates. Add <code>--workflow</code> (3.0.2 and later) to also write a starter <code>.github/workflows/aiv.yml</code> pinned to the CLI version. <code>oss-maintainer</code> turns on advisory PR metadata, change-policy, and review-routing. See <a href="MODULE-ADOPTION-GUIDE/">MODULE-ADOPTION-GUIDE.md</a> for gate/module prerequisites and profile matrices. Replay a pull-request policy with <a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a> before applying labels.</p>
+<h2 id="3-commit-policy">3. Commit policy</h2>
+<pre><code class="language-text">.aiv/
+  config.yaml
+  design-rules.yaml
+  doc-rules.yaml
+  baseline.txt
+  rules/team.yaml
+</code></pre>
+<p>Keep policy inputs under <code>.aiv/</code>. Commit them to the primary branch and protect changes through review. AIV pins the base ref to one commit OID and materializes those Git blobs into an immutable snapshot for each run.</p>
+<h2 id="4-local-developer-path">4. Local developer path</h2>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; --workspace . --diff origin/main --head HEAD
+</code></pre>
+<p>For staged/pre-commit setup, see <a href="PRE-COMMIT/">PRE-COMMIT.md</a>. Local profiles should stay small enough to give useful feedback without depending on services that are unavailable on developer machines.</p>
+<h2 id="5-strict-ci-command">5. Strict CI command</h2>
+<pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; \
+  --workspace . \
+  --diff origin/main \
+  --head HEAD \
+  --require-trusted-config \
+  --output-json aiv-report.json \
+  --output-sarif aiv-results.sarif \
+  --audit-log .aiv/audit.log
+</code></pre>
+<p>Strict mode fails when base policy is unavailable, the live <code>.aiv</code> tree differs, ignored extras exist, a symlink/path escape is present, or a blocking gate fails.</p>
+<h2 id="6-hardened-composite-action">6. Hardened composite Action</h2>
+<p>The current source Action intentionally has no unsafe default release version. Supply a compatible jar:</p>
+<pre><code class="language-yaml">name: AIV
+on: [pull_request]
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+jobs:
+  aiv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.5
+        with:
+          base-ref: origin/${{ github.base_ref }}
+          aiv-version: &quot;3.0.5&quot;
+          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
+          publish-github-checks: &quot;true&quot;
+          label-pr-on-advisory: &quot;true&quot;
+          mode: gate                    # or shadow: comment and label, never block
+</code></pre>
+<p>Prefer a release tag or an immutable commit SHA for <code>uses:</code>. <code>aiv-version: 3.0.5</code> pulls the Central jar, and <code>cli-jar-sha256</code> makes the Action stop if its bytes differ from the published <code>.sha256</code>. <code>mode: shadow</code> (3.0.2 and later) is useful for a trial period before the check is required.</p>
+<p>The Action:</p>
+<ol>
+<li>sets up Java,</li>
+<li>resolves the jar from path/URL/version,</li>
+<li>requires a positive <code>verify --capabilities</code> handshake,</li>
+<li>runs with <code>--require-trusted-config</code>,</li>
+<li>writes JSON and SARIF,</li>
+<li>optionally publishes Checks/labels/comments.</li>
+</ol>
+<h2 id="7-github-permissions">7. GitHub permissions</h2>
+<p>Grant only what is used:</p>
+<pre><code class="language-yaml">permissions:
+  contents: read
+  checks: write          # only for --publish-github-checks
+  pull-requests: write   # only for labels/comments
+</code></pre>
+<p>Fork PR tokens may not have write permission. Explicit publication errors are reported; the gate result remains separate from publication.</p>
+<h2 id="8-other-ci-systems">8. Other CI systems</h2>
+<p>Any system that can run Java can execute AIV:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar --workspace . --diff &quot;$BASE_REF&quot; --head &quot;$HEAD_REF&quot; \
+  --require-trusted-config --output-json aiv-report.json --output-sarif aiv-results.sarif
+</code></pre>
+<p>The requirements are:</p>
+<ul>
+<li>full Git history/base ref available,</li>
+<li>JDK 17+,</li>
+<li>compatible AIV jar,</li>
+<li><code>.aiv/</code> policy on the base branch,</li>
+<li>optional external tool/registry/model prerequisites for enabled gates.</li>
+</ul>
+<p>See <a href="CI-SNIPPETS/">CI-SNIPPETS.md</a>.</p>
+<h2 id="9-agent-and-mcp-style-integration">9. Agent and MCP-style integration</h2>
+<pre><code class="language-bash">java -jar aiv-cli.jar verify --request change.json --workspace . \
+  --policy-ref origin/main --require-trusted-policy
+</code></pre>
+<p>Stdout is one JSON object; stderr contains diagnostics. See <a href="MCP/">MCP.md</a>.</p>
+<h2 id="10-ai-dlc-integration">10. AI-DLC integration</h2>
+<p>Use the complete plugin under <code>integrations/aidlc/plugin/</code>. Advisory file mode gives fast feedback; blocking full-request mode requires trusted policy and rejects undeclared external inputs. See <a href="AIDLC/">AIDLC.md</a>.</p>
+<h2 id="11-evidence-retention">11. Evidence retention</h2>
+<p><code>--audit-log</code> writes an OS-locked hash chain. Preserve the returned head outside the log for independent verification:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar audit verify .aiv/audit.log --expect-head &lt;head&gt;
+java -jar aiv-cli.jar report --audit-log .aiv/audit.log --out aiv-evidence.html
+</code></pre>
+<p>Choose retention/access control based on the paths/messages/metadata your records contain.</p>
+<h2 id="12-deployment-checklist">12. Deployment checklist</h2>
+<ul>
+<li>[ ] compatible jar passes <code>verify --capabilities</code></li>
+<li>[ ] explicit profile lists all 23 gates</li>
+<li>[ ] policy sidecars live under <code>.aiv/</code></li>
+<li>[ ] <code>.aiv/</code> is committed to the primary branch</li>
+<li>[ ] CI fetches complete base history/ref</li>
+<li>[ ] strict CI uses <code>--require-trusted-config</code></li>
+<li>[ ] the AIV check is required in branch protection or a ruleset (AIV cannot block when the check is optional or its workflow is removed)</li>
+<li>[ ] <code>build-smell</code> is enabled if CI weakening (<code>|| true</code>, <code>continue-on-error</code>, removed test steps) should be reported</li>
+<li>[ ] external gate tools are pinned/installed</li>
+<li>[ ] registry/model dependencies are intentional</li>
+<li>[ ] JSON/SARIF artifacts are retained as needed</li>
+<li>[ ] GitHub permissions are least privilege</li>
+<li>[ ] audit head is externally anchored if tamper evidence is required</li>
+<li>[ ] project has documented suppression/override review</li>
+</ul>
+<h2 id="13-verification">13. Verification</h2>
+<p>Run a clean change and one intentional failure. Confirm:</p>
+<ul>
+<li>expected exit code,</li>
+<li>finding rule/path/line,</li>
+<li>SARIF severity,</li>
+<li>policy commit/source in verify output,</li>
+<li>Action capability handshake,</li>
+<li>audit chain verification.</li>
+</ul>
+<p>Full lab: <a href="HELLO-WORLD/">HELLO-WORLD.md</a>.</p>
+<p><strong>Author:</strong> Viquar Khan</p></main><footer class="site"><p>Rendered from <code>DEPLOYMENT.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

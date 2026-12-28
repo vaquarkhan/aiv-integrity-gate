@@ -138,6 +138,12 @@ Repository tests use a fake transport and a local HTTP server. They do not call
 the TypeSafe service, validate a hosted model's calibration, or establish field
 accuracy.
 
+## Additional behavior since 3.0.6
+
+With `adjudicate: true`, `JevAdjudicator` asks the decision model to rate existing advisory findings, one request per finding and at most 20 per run. This is off by default. Each request contains the rule ID, AIV's message and the surrounding code lines; it does not contain the pull request title, body or comments.
+
+Answers are mapped to `LIKELY_REAL`, `LIKELY_NOISE` or `UNSURE`. `hide_rules` is empty by default. Only findings from explicitly allowlisted rules can be moved from the review ticket to the hidden count. Blocking findings are never sent and cannot be hidden. Requests use `max_parallel` concurrent calls (default 4, maximum 8) under `total_timeout_seconds` (default 60). Any failure counts as `UNSURE`.
+
 ## Tests and build
 
 `JevGateTest` covers service loading, the off state, request shape,

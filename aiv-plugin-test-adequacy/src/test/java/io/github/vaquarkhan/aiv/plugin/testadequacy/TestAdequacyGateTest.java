@@ -145,6 +145,23 @@ class TestAdequacyGateTest {
     }
 
     @Test
+    void productionChangeCoveredByConsolidatedTestFilePasses(@TempDir Path ws) {
+        assertTrue(TestAdequacyGate.changedTestReferences("src/main/java/x/HttpRegistryClient.java",
+                List.of("class PackageExistenceGateTest { HttpRegistryClient client; }")));
+        assertFalse(TestAdequacyGate.changedTestReferences("src/main/java/x/HttpRegistryClient.java",
+                List.of("class OtherTest {}")));
+        assertFalse(TestAdequacyGate.changedTestReferences("", List.of("x")));
+        GateResult r = new TestAdequacyGate().evaluate(ctx(ws, Map.of(), "",
+                added("src/main/java/x/HttpRegistryClient.java", "class HttpRegistryClient {}"),
+                added("src/test/java/x/PackageExistenceGateTest.java", """
+                        class PackageExistenceGateTest {
+                          @Test void registry() { assertNotNull(new HttpRegistryClient()); }
+                        }
+                        """)));
+        assertTrue(r.isPassed(), r.getMessage());
+    }
+
+    @Test
     void productionChangeCoveredByExistingWorkspaceTestPasses(@TempDir Path ws) throws IOException {
         Files.createDirectories(ws.resolve("tests"));
         Files.writeString(ws.resolve("tests/test_foo.py"), "def test_a():\n    assert True\n");
@@ -372,6 +389,32 @@ class TestAdequacyGateTest {
         assertTrue(AssertionScanner.scan("ATest.java", null, true, none).isEmpty());
         // MODIFIED file without diff index: nothing is "added", nothing flagged
         assertTrue(AssertionScanner.scan("ATest.java", ASSERTION_FREE_TEST, false, none).isEmpty());
+    }
+
+    @Test
+    void junitArrayAssertionCountsAsAnAssertion() {
+        String source = """
+                class PackageJsonMapsTest {
+                  @Test
+                  void dependencyLineMarking() {
+                    String[] lines = {"a", "b"};
+                    assertArrayEquals(new boolean[] {false, true}, marker(lines));
+                  }
+                }
+                """;
+        assertTrue(AssertionScanner.scan("PackageJsonMapsTest.java", source, true, AddedLines.parse(""))
+                .isEmpty());
+    }
+
+    @Test
+    void actualPackageJsonMappingTestIsRecognized() throws Exception {
+        java.nio.file.Path source = java.nio.file.Path.of("..", "aiv-plugin-package-existence", "src", "test", "java",
+                "io", "github", "vaquarkhan", "aiv", "plugin", "pkgexist", "PackageJsonMapsTest.java");
+        if (java.nio.file.Files.isRegularFile(source)) {
+            String content = java.nio.file.Files.readString(source);
+            List<Finding> findings = AssertionScanner.scan("PackageJsonMapsTest.java", content, true, AddedLines.parse(""));
+            assertTrue(findings.isEmpty(), findings.stream().map(Finding::getMessage).toList().toString());
+        }
     }
 
     @Test
@@ -751,6 +794,35 @@ class TestAdequacyGateTest {
         boolean[] sample = AssertionScanner.textBlockLines(host.split("\n", -1));
         assertTrue(sample[9]);
         assertFalse(sample[1]);
+    }
+
+    @Test
+    void braceBodyMasksEscapedBackticksInsideTemplateLiterals() {
+        String body = AssertionScanner.braceBody(new String[]{
+                "function sample() {",
+                "const value = `before \\` } assertTrue(false)",
+                "after`;",
+                "work();",
+                "}",
+                "outside();"}, 0);
+        assertTrue(body.contains("work()"), body);
+        assertFalse(body.contains("assertTrue"), body);
+        assertFalse(body.contains("outside()"), body);
+    }
+
+    @Test
+    void braceBodyMasksAssertionsInsideStringsAndComments() {
+        String masked = AssertionScanner.braceBody(new String[]{
+                "void a() {", "String x = \"} assertEquals(1, 1)\";", "/* } assertTrue(true); */",
+                "String json = \"{\"; // }", "assertArrayEquals(a, b);", "}"}, 0);
+        assertNotNull(masked);
+        assertFalse(masked.contains("assertEquals"), masked);
+        assertFalse(masked.contains("assertTrue"), masked);
+        assertTrue(masked.contains("assertArrayEquals"), masked);
+        assertTrue(masked.endsWith("}"), masked);
+        assertNotNull(AssertionScanner.braceBody(new String[]{"void a() {", "String x = `template { }`;", "}"}, 0));
+        assertNotNull(AssertionScanner.braceBody(new String[]{"void a() {", "String x = \"\"\"", "{ }", "\"\"\";", "}"}, 0));
+        assertNotNull(AssertionScanner.braceBody(new String[]{"void a() {", "String x = \"escaped \\\" }\";", "}"}, 0));
     }
 
     // ---------------- AddedLines ----------------

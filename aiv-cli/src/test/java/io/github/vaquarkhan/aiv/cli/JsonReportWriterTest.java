@@ -8,6 +8,7 @@ package io.github.vaquarkhan.aiv.cli;
 import io.github.vaquarkhan.aiv.model.AIVResult;
 import io.github.vaquarkhan.aiv.model.Finding;
 import io.github.vaquarkhan.aiv.model.GateResult;
+import io.github.vaquarkhan.aiv.model.ReviewDisposition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -69,6 +70,17 @@ class JsonReportWriterTest {
                 + "\"reason\": \"a.tsx SKIPPED: \\\"strip-types\\\"\"},\n"), s);
         assertTrue(s.contains("{\"gate\": \"jev\", \"rule_id\": \"jev.skipped\", \"file\": null, "
                 + "\"reason\": \"key not set\"}\n  ]"), s);
+    }
+
+    @Test
+    void writesReviewDispositionObject(@TempDir Path dir) throws Exception {
+        Path out = dir.resolve("review.json");
+        var review = new ReviewDisposition("rollup", ReviewDisposition.WAITING_ON_CI,
+                List.of("pull request shape: rollup"), "wait for CI", 12);
+        JsonReportWriter.write(new AIVResult(true, List.of(), List.of(review.toNotice())), out, "1.0.0");
+        String s = Files.readString(out);
+        assertTrue(s.contains("\"review\": {\"shape\":\"rollup\""), s);
+        assertTrue(s.contains("\"hidden_finding_count\":12"), s);
     }
 
     @Test

@@ -316,6 +316,16 @@ public final class InvariantGate implements QualityGate {
         return added.markerOnAddedLine(f.getPath(), content, pattern);
     }
 
+    /** True on the added surface after string literals are blanked but comments are preserved. */
+    private static boolean matchesOnAddedSurfaceIgnoringStrings(
+            AddedLineIndex added, ChangedFile f, java.util.regex.Pattern pattern) {
+        String masked = CodeMasker.maskStrings(f.getPath(), f.getContent());
+        if (f.getChangeType() == ChangedFile.ChangeType.ADDED) {
+            return pattern.matcher(masked).find();
+        }
+        return added.maskedMarkerOnAddedLine(f.getPath(), f.getContent(), masked, pattern);
+    }
+
     /** Like {@link #matchesOnAddedSurface} for {@link #PLACEHOLDER_TEST}, ignoring strings and comments. */
     private static boolean placeholderTestOnAddedSurface(AddedLineIndex added, ChangedFile f) {
         String masked = CodeMasker.mask(f.getPath(), f.getContent());
@@ -328,6 +338,13 @@ public final class InvariantGate implements QualityGate {
     @Override
     public String getId() {
         return "invariant";
+    }
+
+    private static final Pattern VENDORED_PATH = Pattern.compile(
+            "(?i)(?:^|/)(?:vendor|third[_-]party|deps)(?:/|$)");
+
+    static boolean isVendoredPath(String path) {
+        return path != null && VENDORED_PATH.matcher(path.replace('\\', '/')).find();
     }
 
     @Override
@@ -370,8 +387,9 @@ public final class InvariantGate implements QualityGate {
                 continue;
             }
             boolean conflictEligible = isCodeFile(f.getPath(), s.conflictExtensions());
-            boolean coherentConflict = MERGE_CONFLICT_BLOCK.matcher(content).find();
-            boolean conflictOnAddedSurface = matchesOnAddedSurface(added, f, MERGE_CONFLICT_MARKER);
+            String stringsMasked = CodeMasker.maskStrings(f.getPath(), content);
+            boolean coherentConflict = MERGE_CONFLICT_BLOCK.matcher(stringsMasked).find();
+            boolean conflictOnAddedSurface = matchesOnAddedSurfaceIgnoringStrings(added, f, MERGE_CONFLICT_MARKER);
             if (s.enabled("merge-conflict") && conflictEligible && coherentConflict && conflictOnAddedSurface) {
                 String msg = "Unresolved merge conflict block found on the added surface of " + f.getPath();
                 failures.add(msg);
@@ -379,13 +397,19 @@ public final class InvariantGate implements QualityGate {
             }
             // Placeholders / AI artifacts: added-lines only when rawDiff is available, which avoids
             // false positives on pre-existing FIXME or legacy comments in touched files.
-            if (s.enabled("placeholder") && matchesOnAddedSurface(added, f, s.placeholder())) {
-                String msg = "Placeholder marker found in " + f.getPath();
+            if (s.enabled("placeholder") && matchesOnAddedSurfaceIgnoringStrings(added, f, s.placeholder())) {
+                boolean vendored = isVendoredPath(f.getPath());
+                String msg = "Placeholder marker found in " + f.getPath()
+                        + (vendored ? " (vendored source: review at the upstream component; advisory only)" : "");
                 failures.add(msg);
-                findings.add(Finding.atLine("invariant.placeholder", f.getPath(), 1, msg));
+                findings.add(Finding.atLine(vendored ? "invariant.placeholder-vendored" : "invariant.placeholder",
+                        f.getPath(), 1, msg));
             }
             boolean code = isCodeFile(f.getPath(), s.codeExtensions());
-            if (s.enabled("ai-edit-artifact") && code && matchesOnAddedSurface(added, f, AI_EDIT_ARTIFACT)) {
+            // Test fixtures may quote assistant text; production strings must still be checked.
+            if (s.enabled("ai-edit-artifact") && code && (isTestPath(f.getPath())
+                    ? matchesOnAddedSurfaceIgnoringStrings(added, f, AI_EDIT_ARTIFACT)
+                    : matchesOnAddedSurface(added, f, AI_EDIT_ARTIFACT))) {
                 String msg = "AI edit-artifact / elision marker found in " + f.getPath();
                 failures.add(msg);
                 findings.add(Finding.atLine("invariant.ai-edit-artifact", f.getPath(), 1, msg));
@@ -399,7 +423,7 @@ public final class InvariantGate implements QualityGate {
                     }
                 }
             }
-            if (s.enabled("ai-provenance") && matchesOnAddedSurface(added, f, AI_PROVENANCE_TRAILER)) {
+            if (s.enabled("ai-provenance") && matchesOnAddedSurfaceIgnoringStrings(added, f, AI_PROVENANCE_TRAILER)) {
                 String msg = "AI provenance trailer pasted into " + f.getPath();
                 failures.add(msg);
                 findings.add(Finding.atLine("invariant.ai-provenance", f.getPath(), 1, msg));
@@ -413,6 +437,7 @@ public final class InvariantGate implements QualityGate {
         if (failures.isEmpty()) {
             return GateResult.pass(getId());
         }
-        return GateResult.fail(getId(), String.join("\n", failures), findings);
+        return new GateResult(getId(), false, String.join("\n", failures), true, findings,
+                Set.of("invariant.placeholder-vendored"));
     }
 }

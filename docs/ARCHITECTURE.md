@@ -14,6 +14,12 @@ For a hands-on walkthrough, start with [HELLO-WORLD.md](HELLO-WORLD.md). For the
 
 **Figure 2: Complete product architecture.** Five entry points call the same composition root: developer/pre-commit, CI/Action, agent/MCP-style wrapper, AI-DLC sensor, and a policy host. The CLI separates the source workspace from the policy boundary. It resolves policy once, freezes it, runs the configured gates, and publishes one result to terminal, JSON, SARIF, GitHub, audit, and report surfaces.
 
+![AIV review funnel authority](images/aiv-end-to-end-v7.svg)
+
+**Figure 3: Review funnel authority.** Objective hard findings can fail CI. Pull-request shape and supplied queue facts select one workflow disposition. Only visible advisory findings from explicitly allowlisted rule families can enter bounded JEV on Amazon Bedrock. A model cannot dismiss a hard finding, and the maintainer retains merge authority. `hide_rules` is empty by default.
+
+The frozen 100-PR replay measured this complete path across 30 repositories: 71 normal review, 25 deep review, 2 waiting on CI, and 2 return to author. It compressed 5,759 raw advisories into 18 visible packets and listed incomplete coverage for 13 PRs. These are sample results, not universal repository rates. See [benchmark results](benchmark/results.html) and [limits](benchmark/limits.html).
+
 The central design principle is simple: AIV computes evidence, while the repository or orchestration platform decides how that evidence controls workflow. A hard gate can block CI; an advisory gate focuses review; a host can consume `aiv verify` and make its own allow, deny, or human-routing decision.
 
 ### Design goals
@@ -32,7 +38,7 @@ The central design principle is simple: AIV computes evidence, while the reposit
 
 ![AIV module dependency map](images/aiv-module-map.svg)
 
-**Figure 3: Module dependency map.** The reactor contains one parent/aggregator and 31 child modules. `aiv-api` is the contract foundation. `aiv-core` runs the gate lifecycle. Twenty-two plugin modules contribute 23 gate ids because `aiv-plugin-design` contains both `design` and `cohesion`. The Git and GitHub adapters connect the kernel to repositories and review surfaces. Audit, report, and proposal modules provide evidence services. `aiv-cli` bundles the runtime dependency graph into one shaded jar. `aiv-governance` is a separate library and is not bundled into the CLI.
+**Figure 4: Module dependency map.** The reactor contains one parent/aggregator and 31 child modules. `aiv-api` is the contract foundation. `aiv-core` runs the gate lifecycle. Twenty-two plugin modules contribute 23 gate ids because `aiv-plugin-design` contains both `design` and `cohesion`. The Git and GitHub adapters connect the kernel to repositories and review surfaces. Audit, report, and proposal modules provide evidence services. `aiv-cli` bundles the runtime dependency graph into one shaded jar. `aiv-governance` is a separate library and is not bundled into the CLI.
 
 ### Exact project count
 
@@ -77,6 +83,8 @@ The dependency graph stays one-way. Gate plugins depend on API contracts and nev
 | `DiffProvider` | Git or memory adapter | `Orchestrator` |
 | `ConfigProvider` | workspace YAML or pinned Git provider | `Orchestrator` |
 | `QualityGate` | plugin modules | `ServiceLoader` / `Orchestrator` |
+| `FindingAdjudicator` | optional JEV plugin | `Orchestrator`; advisory findings only, rule allowlist required for hiding |
+| `ReviewDisposition` | review-shape analyzer | CLI and GitHub publishers |
 | `ReportPublisher` | stdout/custom adapters | `Orchestrator` |
 | `AIVContext` | `Orchestrator` | every gate |
 | `GateResult` / `Finding` | every gate | core, reports, publishers, baselines |
@@ -88,7 +96,7 @@ The dependency graph stays one-way. Gate plugins depend on API contracts and nev
 
 ![AIV pipeline flow](images/fig-pipeline-flow.svg)
 
-**Figure 4: One AIV run.** The earlier runtime picture keeps the source workspace and the policy workspace separate. The pipeline picture shows the same run from the Git diff and base-ref config through the hard and advisory lanes to one report. The CLI first parses arguments strictly and selects a Git or memory diff. It resolves the policy source, pins a symbolic ref to one commit OID, and freezes the policy. The core then evaluates gates using two roots: the live source workspace for code/repository evidence and the immutable policy workspace for rules and baselines. Publishers receive the already-computed result. The snapshot is removed after evaluation.
+**Figure 5: One AIV run.** The earlier runtime picture keeps the source workspace and the policy workspace separate. The pipeline picture shows the same run from the Git diff and base-ref config through the hard and advisory lanes to one report. The CLI first parses arguments strictly and selects a Git or memory diff. It resolves the policy source, pins a symbolic ref to one commit OID, and freezes the policy. The core then evaluates gates using two roots: the live source workspace for code/repository evidence and the immutable policy workspace for rules and baselines. Publishers receive the already-computed result. The snapshot is removed after evaluation.
 
 ### Phase 1: parse and choose the change source
 
@@ -190,7 +198,7 @@ A gate must use the policy workspace when it reads something that changes what i
 
 ![AIV gate catalog](images/aiv-gate-catalog.svg)
 
-**Figure 5: Gate catalog.** The figure shows all 23 gate ids, including `review-routing`, `change-policy`, `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`. Change-integrity and behavioral-evidence gates contain the strongest blocking candidates. Review-focus gates are advisory. Governance surfaces are opt-in or advisory. Every gate still uses the same `QualityGate` contract, stable findings, severity pipeline, and report surfaces.
+**Figure 6: Gate catalog.** The figure shows all 23 gate ids, including `review-routing`, `change-policy`, `deadcode`, `build-smell`, `tangled-change`, `review-effort`, and `change-category`. Change-integrity and behavioral-evidence gates contain the strongest blocking candidates. Review-focus gates are advisory. Governance surfaces are opt-in or advisory. Every gate still uses the same `QualityGate` contract, stable findings, severity pipeline, and report surfaces.
 
 ### Change integrity
 
@@ -243,7 +251,7 @@ The detailed algorithm, configuration, examples, and test map for each gate live
 
 ![AIV trust boundary comparison](images/fig-trust-boundary.png)
 
-**Figure 6: Trust chain.** The comparison picture is the earlier fail-closed boundary. `/aiv skip` is never honored: every attempt emits `[SKIP-IGNORED]` and all gates run. The proposed change is untrusted. A symbolic policy ref is pinned once to an immutable commit. The `.aiv` tree is materialized from those Git blobs into a frozen snapshot. The verdict is bound to request/config/sidecar/commit evidence. An optional OS-locked hash-chain record produces a head that can be anchored outside the log.
+**Figure 7: Trust chain.** The comparison picture is the earlier fail-closed boundary. `/aiv skip` is never honored: every attempt emits `[SKIP-IGNORED]` and all gates run. The proposed change is untrusted. A symbolic policy ref is pinned once to an immutable commit. The `.aiv` tree is materialized from those Git blobs into a frozen snapshot. The verdict is bound to request/config/sidecar/commit evidence. An optional OS-locked hash-chain record produces a head that can be anchored outside the log.
 
 ### Evidence digest
 

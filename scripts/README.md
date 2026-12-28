@@ -13,10 +13,21 @@ Small utilities used by contributors and documentation - not installed as part o
 
 **Requirements:** JDK 17, Maven 3.9+, Git.
 
-The JAR name includes the **current Maven project version** (for example `aiv-cli-3.0.5-SNAPSHOT.jar` on main).
+The JAR name includes the **current Maven project version** (for example `aiv-cli-3.0.6.jar` on main).
 
 ## print-maven-version
 
 **`print-maven-version.sh`** (Linux, macOS, Git Bash) prints the reactor root `<version>` from [`pom.xml`](../pom.xml) using `mvn help:evaluate`. Use it in scripts so download URLs stay aligned with the POM (see [docs/MAVEN-VERSION.md](../docs/MAVEN-VERSION.md)).
+
+## render-docs-html
+
+After editing a Markdown guide that has a generated HTML page, run from the repository root:
+
+```bash
+python scripts/render-docs-html.py
+python scripts/render-docs-html.py --check
+```
+
+Requires the Python `markdown` package. The `--check` option reports stale generated pages without changing them.
 
 **Author:** Viquar Khan

@@ -27,6 +27,40 @@ final class CodeMasker {
     private CodeMasker() {
     }
 
+    /**
+     * Blanks only string literals, while preserving comments. Placeholder and edit-artifact rules look for
+     * comment text, but a test fixture such as {@code "// FIXME"} must not become a finding.
+     */
+    static String maskStrings(String path, String content) {
+        String lower = path == null ? "" : path.toLowerCase(Locale.ROOT);
+        boolean python = lower.endsWith(".py");
+        boolean rawTriple = lower.endsWith(".scala") || lower.endsWith(".sc")
+                || lower.endsWith(".kt") || lower.endsWith(".kts");
+        int n = content.length();
+        StringBuilder out = new StringBuilder(n);
+        int i = 0;
+        while (i < n) {
+            char c = content.charAt(i);
+            if (python ? c == '#' : content.startsWith("//", i)) {
+                int newline = content.indexOf('\n', i);
+                int end = newline < 0 ? n : newline;
+                out.append(content, i, end);
+                i = end;
+            } else if (!python && content.startsWith("/*", i)) {
+                int close = content.indexOf("*/", i + 2);
+                int end = close < 0 ? n : close + 2;
+                out.append(content, i, end);
+                i = end;
+            } else if (c == '"' || c == '\'' || c == '`' && !python) {
+                i = string(out, content, i, c, python, rawTriple);
+            } else {
+                out.append(c);
+                i++;
+            }
+        }
+        return out.toString();
+    }
+
     static String mask(String path, String content) {
         String lower = path == null ? "" : path.toLowerCase(Locale.ROOT);
         boolean python = lower.endsWith(".py");

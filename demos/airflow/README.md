@@ -14,8 +14,8 @@ into your own Airflow repo and turn it on in GitHub.
 
 ```bash
 # 1. get AIV (download the released program) and check it is the published file
-curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.5/aiv-cli-3.0.5.jar"
-curl -fsSL -o aiv-cli.jar.sha256 "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.5/aiv-cli-3.0.5.jar.sha256"
+curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.6/aiv-cli-3.0.6.jar"
+curl -fsSL -o aiv-cli.jar.sha256 "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.6/aiv-cli-3.0.6.jar.sha256"
 echo "$(cut -d' ' -f1 aiv-cli.jar.sha256)  aiv-cli.jar" | sha256sum -c -   # macOS: shasum -a 256 -c
 
 # 2. run the demo (from inside this demos/airflow folder)
@@ -71,13 +71,13 @@ AIV is a single Java program. You either **download** it or **build** it.
 ### Option A ,  download the released jar (easiest)
 
 ```bash
-curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.5/aiv-cli-3.0.5.jar"
-curl -fsSL -o aiv-cli.jar.sha256 "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.5/aiv-cli-3.0.5.jar.sha256"
+curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.6/aiv-cli-3.0.6.jar"
+curl -fsSL -o aiv-cli.jar.sha256 "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.6/aiv-cli-3.0.6.jar.sha256"
 echo "$(cut -d' ' -f1 aiv-cli.jar.sha256)  aiv-cli.jar" | sha256sum -c -   # macOS: shasum -a 256 -c
 java -jar aiv-cli.jar --version
 ```
 The `sha256sum` line must print `aiv-cli.jar: OK`. The value is the `.sha256` file published next to the JAR on Maven Central; if it fails, delete the file and download again.
-Expected: it prints `aiv-cli 3.0.5`. Remember where `aiv-cli.jar` is; you will
+Expected: it prints `aiv-cli 3.0.6`. Remember where `aiv-cli.jar` is; you will
 point at it below.
 
 ### Option B ,  build from source (gets the newest gates)
@@ -279,8 +279,8 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - name: Download AIV
         run: |
-          curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.5/aiv-cli-3.0.5.jar"
-          curl -fsSL -o aiv-cli.jar.sha256 "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.5/aiv-cli-3.0.5.jar.sha256"
+          curl -fsSL -o aiv-cli.jar "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.6/aiv-cli-3.0.6.jar"
+          curl -fsSL -o aiv-cli.jar.sha256 "https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/3.0.6/aiv-cli-3.0.6.jar.sha256"
           echo "$(cut -d' ' -f1 aiv-cli.jar.sha256)  aiv-cli.jar" | sha256sum -c -
       - name: Run AIV
         env:

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIV compared with GitHub, PMD, CI, Copilot and Apache Magpie</title>
+<title>AIV compared with GitHub, linters, CI, model review, and Apache Magpie</title>
 <style>
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
@@ -42,8 +42,8 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 </div></header>
 
 <main>
-<h1>Why not just GitHub, PMD, CI, Copilot, or Apache Magpie?</h1>
-<p class="lede">You should keep all of them. Each answers a different question about a pull request. AIV answers one narrow question in CI, on every PR, without a model: <em>does this diff carry objective evidence that it is not ready for a human?</em> This page shows where each tool is strong, where it is blind, and how they chain together.</p>
+<h1>How AIV fits with GitHub, linters, CI, model review, and Apache Magpie</h1>
+<p class="lede">Keep the controls that already work. AIV adds a narrow authority layer: objective diff evidence may fail CI, deterministic shape and queue facts route review, calibrated advisory packets may enter optional JEV, and a human retains merge authority.</p>
 
 <div class="callout">
 <p><strong>Short answers.</strong></p>
@@ -51,69 +51,14 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 <li><strong>GitHub alone</strong> gives you the plumbing (required checks, branch protection, templates, CODEOWNERS) but checks nothing inside the diff.</li>
 <li><strong>PMD, ruff, semgrep, gitleaks</strong> are rule engines for one language or one concern. AIV can run them through its <code>external</code> gate (any tool that writes SARIF) and add the checks they do not have: partial AI pastes, PR text, undeclared imports, review effort and routing.</li>
 <li><strong>CI build and tests</strong> prove the code compiles and existing tests pass. A test that asserts nothing also passes, so CI is green on exactly the PRs reviewers complain about.</li>
-<li><strong>Copilot code review</strong> reads the change with a model and can spot logic bugs. Its output is probabilistic, needs seats and credits, and is not a gate.</li>
+<li><strong>AIV</strong> runs 23 deterministic gates, emits one review disposition, accepts bounded queue facts, and can send only rule-allowlisted advisory packets to optional JEV. Hard findings never enter model dismissal.</li>
+<li><strong>Model review tools</strong> can spot logic and design concerns. Their probabilistic output remains advisory and outside AIV's hard-gate authority.</li>
 <li><strong>Apache Magpie</strong> runs in a maintainer's own agent session and drafts triage and reviews for the maintainer to confirm. It consumes CI results; AIV produces one of them.</li>
 </ul>
 </div>
 
 <h2>The blind spot: why GitHub + CI alone are not enough</h2>
-<figure class="diagram">
-<svg viewBox="0 0 980 230" width="100%" role="img" aria-label="Pipeline diagram showing GitHub, CI, AIV, Copilot, and Apache Magpie">
-  <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f3a93"/>
-    </marker>
-    <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b42318"/>
-    </marker>
-  </defs>
-
-  <!-- Stage 1 -->
-  <rect x="10" y="20" width="195" height="125" rx="8" fill="#eef1f7" stroke="#1f3a93" stroke-width="1.5"/>
-  <text x="107" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f3a93">1. GitHub + CI</text>
-  <text x="107" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Branch rules, CODEOWNERS</text>
-  <text x="107" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Build + unit tests</text>
-  <text x="107" y="106" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#b42318">Blind to: assert True,</text>
-  <text x="107" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#b42318">AI pastes, empty PR text</text>
-
-  <line x1="205" y1="82" x2="245" y2="82" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr)"/>
-
-  <!-- Stage 2: AIV -->
-  <rect x="250" y="12" width="230" height="142" rx="8" fill="#fff7f1" stroke="#d9480f" stroke-width="2.5"/>
-  <text x="365" y="38" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#d9480f">2. AIV Integrity Gate</text>
-  <text x="365" y="60" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">22 deterministic gates + optional jev</text>
-  <text x="365" y="78" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Syntax, AI pastes, test assertions,</text>
-  <text x="365" y="96" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">undeclared imports, secrets, PR text</text>
-  <text x="365" y="116" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1f3a93">Emits: check, labels, JSON, SARIF</text>
-  <text x="365" y="136" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#4b5160">+ wraps PMD / ruff / semgrep via external</text>
-
-  <!-- Hard block exit -->
-  <line x1="365" y1="154" x2="365" y2="184" stroke="#b42318" stroke-width="2" marker-end="url(#arr-red)"/>
-  <rect x="240" y="188" width="250" height="32" rx="6" fill="#fbeaea" stroke="#b42318" stroke-width="1.5"/>
-  <text x="365" y="209" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b42318">Hard defect -> Block + label (stops here)</text>
-
-  <line x1="480" y1="82" x2="520" y2="82" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr)"/>
-
-  <!-- Stage 3: Copilot -->
-  <rect x="525" y="20" width="205" height="125" rx="8" fill="#e7f6ee" stroke="#1b7a46" stroke-width="1.5"/>
-  <text x="627" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1b7a46">3. Copilot Code Review</text>
-  <text x="627" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Optional, advisory only</text>
-  <text x="627" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Runs after AIV passes</text>
-  <text x="627" y="106" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1b7a46">Strength: logic bugs,</text>
-  <text x="627" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1b7a46">edge cases, design review</text>
-
-  <line x1="730" y1="82" x2="770" y2="82" stroke="#1f3a93" stroke-width="2" marker-end="url(#arr)"/>
-
-  <!-- Stage 4: Magpie + Human -->
-  <rect x="775" y="20" width="195" height="125" rx="8" fill="#f4f6fb" stroke="#1f3a93" stroke-width="1.5"/>
-  <text x="872" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f3a93">4. Apache Magpie + Human</text>
-  <text x="872" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Reads AIV check + labels</text>
-  <text x="872" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1b1f2a">Express lane for review-lite</text>
-  <text x="872" y="106" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1f3a93">Maintainer confirms</text>
-  <text x="872" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1f3a93">draft, close, or merge</text>
-</svg>
-<figcaption>Figure 1. End-to-end PR pipeline. AIV filters mechanical defects before AI credits or maintainer time are spent.</figcaption>
-</figure>
+<figure class="diagram"><img src="../images/aiv-end-to-end-v7.svg" alt="AIV deterministic evidence, review disposition, optional rule-scoped JEV on Amazon Bedrock, and human merge authority" style="width:100%;height:auto"><figcaption>Current authority flow. Deterministic evidence and routing precede optional rule-scoped model advice.</figcaption></figure>
 
 <h2>Capability grid</h2>
 <p>Green: designed for it. Yellow: partly, or only with extra setup. Red: not designed for it. Rows are the problems maintainers describe in the <a href="../oss-discussions/index.html">public discussions</a>.</p>
@@ -161,7 +106,7 @@ footer.site { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; color:
 <tbody>
 <tr><td>Where it runs</td><td>In a maintainer's agent session (Claude Code, Codex, Copilot and others), on demand</td><td>In CI, on every pull request, with no session</td></tr>
 <tr><td>Decision maker</td><td>Maintainer confirms each drafted action</td><td>Fixed rules; hard findings fail the check, advisory findings label</td></tr>
-<tr><td>Uses a model</td><td>Yes, for code review findings and drafting</td><td>No</td></tr>
+<tr><td>Uses a model</td><td>Yes, for code review findings and drafting</td><td>Optional JEV only; deterministic gates and routing do not</td></tr>
 <tr><td>Acts on PRs</td><td>Yes, after confirmation: draft, close, comment, label, review</td><td>Labels, one findings comment, and a check; never drafts or closes</td></tr>
 <tr><td>Strength</td><td>Judgment, tone, and the full triage workflow</td><td>Repeatable evidence at file and line, the same on every run</td></tr>
 </tbody>

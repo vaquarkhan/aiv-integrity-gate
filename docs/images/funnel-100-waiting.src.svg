@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Time to first human review in the frozen sample</title>
+  <desc>Among 53 selected pull requests with a first human review timestamp, half received review within 3.74 hours, while the slowest quarter waited at least 26.85 hours.</desc>
+  <defs>
+    <style>
+      .title{font-size:28px;font-weight:700;fill:#0f2742}.sub{font-size:16px;fill:#526277}.label{font-size:16px;font-weight:600;fill:#0f2742}.value{font-size:18px;font-weight:700;fill:#0f2742}.axis{font-size:13px;fill:#526277}.note{font-size:14px;fill:#526277}.grid{stroke:#d9e2ec;stroke-width:1}.bar{fill:#167d70}.bar2{fill:#e16a2d}.baseline{stroke:#0f2742;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1280" height="720" fill="#ffffff"/>
+  <text class="title" x="64" y="68">Time to first human review</text>
+  <text class="sub" x="64" y="100">53 selected Phase 0 pull requests with an exact first-review timestamp</text>
+  <line class="grid" x1="280" y1="152" x2="280" y2="584"/><line class="grid" x1="448" y1="152" x2="448" y2="584"/><line class="grid" x1="616" y1="152" x2="616" y2="584"/><line class="grid" x1="784" y1="152" x2="784" y2="584"/><line class="grid" x1="952" y1="152" x2="952" y2="584"/><line class="grid" x1="1120" y1="152" x2="1120" y2="584"/>
+  <line class="baseline" x1="280" y1="584" x2="1120" y2="584"/>
+  <text class="axis" x="280" y="612" text-anchor="middle">0 h</text><text class="axis" x="448" y="612" text-anchor="middle">40 h</text><text class="axis" x="616" y="612" text-anchor="middle">80 h</text><text class="axis" x="784" y="612" text-anchor="middle">120 h</text><text class="axis" x="952" y="612" text-anchor="middle">160 h</text><text class="axis" x="1120" y="612" text-anchor="middle">200 h</text>
+  <text class="label" x="248" y="200" text-anchor="end">p50</text><rect class="bar" x="280" y="172" width="16" height="44" rx="4"/><text class="value" x="312" y="201">3.74 h</text>
+  <text class="label" x="248" y="304" text-anchor="end">p75</text><rect class="bar" x="280" y="276" width="113" height="44" rx="4"/><text class="value" x="409" y="305">26.85 h</text>
+  <text class="label" x="248" y="408" text-anchor="end">p90</text><rect class="bar2" x="280" y="380" width="504" height="44" rx="4"/><text class="value" x="800" y="409">120.06 h</text>
+  <text class="label" x="248" y="512" text-anchor="end">p95</text><rect class="bar2" x="280" y="484" width="767" height="44" rx="4"/><text class="value" x="1063" y="513">182.71 h</text>
+  <rect x="64" y="644" width="1152" height="44" fill="#f3f7fa" stroke="#d9e2ec"/>
+  <text class="note" x="84" y="672">Stratified sample. These values describe the selected PRs and do not estimate repository-wide prevalence or causal time savings.</text>
+</svg>

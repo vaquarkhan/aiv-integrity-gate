@@ -6,7 +6,7 @@
 
     <groupId>io.github.vaquarkhan</groupId>
     <artifactId>aiv-gate</artifactId>
-    <version>3.0.6-SNAPSHOT</version>
+    <version>3.0.6</version>
     <packaging>pom</packaging>
     <name>AIV Gate - Automated Integrity Validation</name>
     <description>Deterministic, diff-scoped integrity evidence for pull requests, coding agents, and AI-driven development workflows. Local gates can be combined with explicitly declared registry, external-tool, and advisory model inputs.</description>
@@ -42,6 +42,7 @@
         <maven.compiler.target>17</maven.compiler.target>
         <junit.version>5.10.2</junit.version>
         <jacoco.version>0.8.12</jacoco.version>
+        <swc4j.version>2.4.0</swc4j.version>
         <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
         <maven-javadoc-plugin.version>3.6.3</maven-javadoc-plugin.version>
         <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>

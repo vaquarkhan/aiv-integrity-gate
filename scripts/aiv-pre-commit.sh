@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "${AIV_WORKSPACE:-.}"
 
-VERSION="${AIV_VERSION:-3.0.5}"
+VERSION="${AIV_VERSION:-3.0.6}"
 JAR="${AIV_CLI_JAR:-}"
 EXPECTED_SHA256="$(printf '%s' "${AIV_CLI_JAR_SHA256:-}" | tr 'A-F' 'a-f')"
 
@@ -70,7 +70,19 @@ fi
 
 BASE="${AIV_DIFF_BASE:-}"
 HEAD_REF="${AIV_DIFF_HEAD:-}"
-
+# pre-push stage: pre-commit passes the pushed range. Gate every commit being pushed, not the index.
+if [[ -z "$BASE" && -z "$HEAD_REF" && -n "${PRE_COMMIT_TO_REF:-}" ]]; then
+  HEAD_REF="$PRE_COMMIT_TO_REF"
+  BASE="${PRE_COMMIT_FROM_REF:-}"
+  if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+    # New branch: compare with where it forked from the remote default branch.
+    BASE="$(git merge-base "$(git rev-parse -q --verify origin/HEAD || echo HEAD~1)" "$HEAD_REF" 2>/dev/null || true)"
+  fi
+  if [[ -z "$BASE" || "$BASE" == "$(git rev-parse "$HEAD_REF")" ]]; then
+    echo "AIV: nothing to compare for this push; skipping."
+    exit 0
+  fi
+fi
 if [[ -z "$BASE" || -z "$HEAD_REF" ]]; then
   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "AIV: not a git repo; set AIV_DIFF_BASE and AIV_DIFF_HEAD" >&2

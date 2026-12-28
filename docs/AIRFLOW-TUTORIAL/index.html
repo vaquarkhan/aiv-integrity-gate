@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>Tutorial: handling AI-assisted pull requests in Apache Airflow with AIV | AIV Integrity Gate</title>
+<link rel="stylesheet" href="assets/site.css?v=11"><style>.md-page{max-width:1080px;margin:0 auto;padding:32px 24px 72px}.md-page pre{background:#071525;color:#d7f9ec;padding:16px;border-radius:10px;overflow:auto}.md-page table{display:block;overflow:auto}.md-page img{max-width:100%;height:auto}.md-page blockquote{border-left:6px solid #167d70;background:#ecfdf5;margin:18px 0;padding:10px 18px}</style></head>
+<body><script src="assets/site-nav.js?v=6" data-depth="1" data-page="docs"></script><main class="md-page"><h1 id="tutorial-handling-ai-assisted-pull-requests-in-apache-airflow-with-aiv">Tutorial: handling AI-assisted pull requests in Apache Airflow with AIV</h1>
+<p>This tutorial shows how a project with Apache Airflow's contribution volume can use AIV to give maintainers deterministic evidence before they spend review time. It uses Airflow's own published process as the reference point and is written for a maintainer or release manager who wants to pilot AIV without changing the project's merge policy.</p>
+<p>AIV is not an Apache project. Nothing here replaces Airflow's existing tooling (<code>prek</code>, ruff, mypy, Magpie triage, the open-PR limit). AIV adds one layer: evidence about the code in the diff, produced on the contributor's machine and in CI, before a human reads the PR.</p>
+<p><strong>Author:</strong> Viquar Khan</p>
+<hr />
+<h2 id="1-the-problem-airflow-documents">1. The problem Airflow documents</h2>
+<p>Airflow's contributing docs describe the situation directly: the project could promise a first review when it had around 100 open pull requests; it exceeded 1,000 with hundreds never reviewed. The maintainers' response is public:</p>
+<ul>
+<li>a limit of five open pull requests per contributor without write access, enforced through <code>.asf.yaml</code>;</li>
+<li>six quality criteria (descriptive title, imperative mood, meaningful body, passing static checks, Gen-AI disclosure, coherent changes), with non-compliant PRs converted to draft;</li>
+<li>a <code>Generated-by:</code> disclosure block in the PR template;</li>
+<li>two-stage triage: a deterministic first pass over CI status, conflicts, unresolved threads and staleness, then human review.</li>
+</ul>
+<p>What the first stage does not check is the code itself. A PR can pass CI, have a tidy description and a disclosure line, and still contain a test that asserts nothing, a dependency that does not exist, a copied block, or a secret. Finding those by reading is the expensive part. That is the gap AIV fills.</p>
+<h2 id="2-what-aiv-adds-mapped-to-airflows-criteria">2. What AIV adds, mapped to Airflow's criteria</h2>
+<table>
+<thead>
+<tr>
+<th>Airflow criterion or pain</th>
+<th>AIV gate</th>
+<th>Result type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Descriptive title, imperative mood, meaningful body</td>
+<td><code>pr-metadata</code> (<code>min_title_words</code>, template detection)</td>
+<td>advisory in a pilot</td>
+</tr>
+<tr>
+<td>Gen-AI disclosure present</td>
+<td><code>pr-metadata</code> with <code>require_disclosure: true</code></td>
+<td>advisory in a pilot</td>
+</tr>
+<tr>
+<td>Coherent changes only</td>
+<td><code>cohesion</code> (<code>max_areas</code>)</td>
+<td>advisory</td>
+</tr>
+<tr>
+<td>Tests that prove nothing</td>
+<td><code>test-adequacy.assertion-free-test</code>, <code>invariant.placeholder-test</code></td>
+<td>hard</td>
+</tr>
+<tr>
+<td>Production change without any test</td>
+<td><code>test-adequacy.missing-tests</code></td>
+<td>advisory</td>
+</tr>
+<tr>
+<td>Test deleted, disabled, or stripped of assertions</td>
+<td><code>test-adequacy.weakened-test</code></td>
+<td>advisory</td>
+</tr>
+<tr>
+<td>Invented or misspelled dependency in <code>pyproject.toml</code> or <code>requirements*.txt</code></td>
+<td><code>package-existence</code></td>
+<td>hard</td>
+</tr>
+<tr>
+<td>Leftover agent paste, conflict markers, provenance trailers inside source</td>
+<td><code>invariant</code></td>
+<td>hard</td>
+</tr>
+<tr>
+<td>Credentials in the diff</td>
+<td><code>security</code></td>
+<td>hard</td>
+</tr>
+<tr>
+<td>Copied blocks</td>
+<td><code>duplication</code></td>
+<td>advisory</td>
+</tr>
+<tr>
+<td>DAGs that import cleanly and fail in the scheduler (<code>start_date=datetime.now()</code>, no <code>catchup=</code>, hollow <code>execute()</code>, <code>echo TODO</code> tasks, <code>example_*</code> ids, sensors without <code>timeout=</code>, imports removed in Airflow 3)</td>
+<td><code>rules</code> with the shipped <code>airflow</code> pack (<code>rules.airflow.*</code>); add your own checks in <code>.aiv/rules/*.yaml</code> with the same engine</td>
+<td>advisory in a pilot</td>
+</tr>
+<tr>
+<td>Ruff <code>AIR</code> rules, in the same receipt as everything above</td>
+<td><code>external</code> (runs <code>ruff check --select AIR</code>, reads SARIF)</td>
+<td>advisory in a pilot</td>
+</tr>
+<tr>
+<td>Other static checks</td>
+<td>leave to <code>prek</code>, ruff and mypy; do not duplicate</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Rules Airflow already enforces elsewhere stay where they are. The one exception is ruff's <code>AIR</code> family: it is pulled into the AIV comment through the <code>external</code> gate so a reviewer sees one list, not two. AIV runs in seconds on the diff and its output is machine-readable, so the triage stage can consume it.</p>
+<h2 id="3-pilot-configuration">3. Pilot configuration</h2>
+<p>The shortest route is the shipped preset:</p>
+<pre><code class="language-bash">java -jar aiv-cli.jar init --workspace . --preset airflow
+</code></pre>
+<p>It writes the configuration below to <code>.aiv/config.yaml</code>. Start advisory. Promote a rule to blocking only after it has produced zero false positives on the last 90 days of merged pull requests. Commit the file on <code>main</code>; AIV reads it from the base ref, so a PR cannot loosen it for itself.</p>
+<pre><code class="language-yaml">schema_version: 1
+fail_fast: false
+exclude_paths:
+  - &quot;docs/**&quot;
+  - &quot;*.md&quot;
+  - &quot;chart/**&quot;
+  - &quot;generated/**&quot;
+
+# Publication: label and comment carry evidence, never an authorship claim.
+deterministic_findings_pr_label: aiv:findings
+deterministic_findings_pr_comment: true
+deterministic_findings_label_gates: [rules, invariant, security, package-existence, test-adequacy, external]
+
+gates:
+  # Generic rule engine loading the shipped &quot;airflow&quot; rule pack (rules.airflow.*).
+  - id: rules
+    enabled: true
+    severity: warn
+    config:
+      packs: [airflow]
+      rules_files: [&quot;.aiv/rules/*.yaml&quot;]
+      params:
+        example_dag_id_pattern: &quot;^(example|test|my|sample|demo)_&quot;
+        # known_conn_ids: [aws_default, google_cloud_default]
+  - id: external
+    enabled: true
+    severity: warn
+    config:
+      tools:
+        - id: ruff-airflow
+          command: [&quot;ruff&quot;, &quot;check&quot;, &quot;--select&quot;, &quot;AIR&quot;, &quot;--output-format&quot;, &quot;sarif&quot;, &quot;--exit-zero&quot;, &quot;{files}&quot;]
+          sarif: stdout
+          severity: warn
+          file_extensions: [.py]
+          on_missing: skip
+  - id: invariant
+    enabled: true
+    severity: warn
+    config:
+      placeholder_words: [TBD, FIXME, XXX]
+  - id: test-adequacy
+    enabled: true
+    severity: warn
+    config:
+      check_assertions: true
+      require_tests: true
+  - id: package-existence
+    enabled: true
+    severity: warn
+    config:
+      allow: [apache-airflow, apache-airflow-providers-common-sql]
+  - id: security
+    enabled: true
+    severity: warn
+    config:
+      allow_patterns: [&quot;tests/.*/fixtures/&quot;]
+  - id: pr-metadata
+    enabled: true
+    severity: warn
+    config:
+      min_title_words: 3
+      require_disclosure: false
+  - id: cohesion
+    enabled: true
+    severity: warn
+    config:
+      max_areas: 3
+      area_depth: 2
+  - id: duplication
+    enabled: true
+    severity: warn
+  # Covered by prek/ruff/mypy in Airflow CI; keep off to avoid duplicate signals.
+  - id: syntax
+    enabled: false
+  - id: dependency
+    enabled: false
+  - id: design
+    enabled: false
+  - id: density
+    enabled: false
+  - id: license-header
+    enabled: false
+  - id: doc-integrity
+    enabled: false
+</code></pre>
+<p>Why these choices:</p>
+<ul>
+<li><code>severity: warn</code> everywhere during the pilot. The exit code stays 0, the evidence still reaches the PR.</li>
+<li><code>package-existence.allow</code> lists first-party distributions so provider PRs do not trigger registry lookups for names the project owns.</li>
+<li><code>syntax</code> and <code>dependency</code> are off because Airflow's own static checks cover them better for Python.</li>
+<li><code>rules</code> is a generic engine; nothing in the jar is Airflow-specific except the <code>airflow</code> rule pack it loads. <code>known_conn_ids</code> is commented out: fill it from <code>airflow connections list</code> on your deployment and the <code>unknown-conn-id</code> rule starts reporting typos in <code>conn_id=</code>. Your own checks go in <code>.aiv/rules/*.yaml</code> (schema in <a href="DEVELOPER-CONFIGURATION/">DEVELOPER-CONFIGURATION.md</a>, section <code>rules</code>); for example a <code>call</code> rule that requires <code>retries=</code> on every <code>PythonOperator(</code>, or a <code>pattern</code> rule banning <code>schedule_interval=</code> in favour of <code>schedule=</code>.</li>
+<li><code>external</code> runs ruff with <code>--exit-zero</code> so the verdict comes from the SARIF results, not from ruff's exit code. <code>on_missing: skip</code> means a contributor without ruff installed sees <code>SKIPPED ruff-airflow</code> in the summary instead of a failure; CI has ruff, so the backstop still runs it.</li>
+</ul>
+<p>What this looks like on a flawed DAG (<code>dags/hello.py</code> with <code>start_date=datetime.now()</code>, no <code>catchup</code>, an <code>echo TODO</code> task, a sensor without <code>timeout</code>, and a <code>requirements.txt</code> naming a package that does not exist on PyPI):</p>
+<pre><code class="language-text">rules: passed=False blocks=False
+    rules.airflow.start-date-now    dags/hello.py:7
+    rules.airflow.missing-catchup   dags/hello.py:7
+    rules.airflow.example-dag-id    dags/hello.py:7
+    rules.airflow.placeholder-task  dags/hello.py:8
+    rules.airflow.removed-import    dags/hello.py:5
+    rules.airflow.sensor-no-timeout dags/hello.py:9
+external: passed=False blocks=False :: ruff-airflow: 4 findings
+    external.ruff-airflow.AIR311    dags/hello.py:7
+    external.ruff-airflow.AIR001    dags/hello.py:8
+    external.ruff-airflow.AIR312    dags/hello.py:8
+package-existence: passed=False blocks=False
+    package-existence.unknown-package requirements.txt:2
+</code></pre>
+<p>Exit code 0 because the preset is advisory; the same findings land in the PR comment and on the <code>aiv:findings</code> label when the publishers are enabled.</p>
+<h2 id="4-wire-it-as-a-prek-hook-contributor-machine">4. Wire it as a <code>prek</code> hook (contributor machine)</h2>
+<p>Airflow uses <code>prek</code> as its pre-commit runner. Add AIV so contributors see the evidence before they push:</p>
+<pre><code class="language-yaml"># .pre-commit-config.yaml (excerpt)
+repos:
+  - repo: https://github.com/vaquarkhan/aiv-integrity-gate
+    rev: v3.0.6
+    hooks:
+      - id: aiv-gate
+</code></pre>
+<p>A contributor who runs <code>prek run --from-ref main</code> now sees, for example:</p>
+<pre><code class="language-text">test-adequacy: FAIL - tests/providers/x/test_hook.py:41 Test added without any assertion/expectation/verification: 'def test_connection(self):'
+package-existence: FAIL - pyproject.toml:118 Dependency 'ghost-sdk' does not exist in the pypi registry
+</code></pre>
+<p>They fix it locally. The maintainer never sees that version of the PR.</p>
+<h2 id="5-wire-it-in-github-actions-ci-backstop">5. Wire it in GitHub Actions (CI backstop)</h2>
+<pre><code class="language-yaml">name: AIV evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  aiv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.5
+        with:
+          base-ref: origin/${{ github.base_ref }}
+          aiv-version: 3.0.5
+          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
+          label-deterministic-findings: 'true'
+          comment-deterministic-findings: 'true'
+</code></pre>
+<p>What happens on each push:</p>
+<ol>
+<li>AIV pins <code>origin/main</code> to one commit, materializes its complete <code>.aiv/</code> policy tree, and rejects policy drift in the hardened Action.</li>
+<li>Gates run on the diff. In the pilot every finding is advisory, so CI stays green.</li>
+<li>If any selected finding exists, the PR gets the <code>aiv:findings</code> label and one comment listing the findings. The comment is updated in place on later pushes and deleted when the findings are gone.</li>
+<li>The JSON report (<code>--output-json</code>) can be uploaded as an artifact for the triage stage.</li>
+</ol>
+<p>The label name is a project choice. Some projects prefer <code>needs-evidence</code> to avoid any implication about authorship; the comment body always says the findings are deterministic and do not determine who wrote the change.</p>
+<h2 id="6-feed-the-triage-stage">6. Feed the triage stage</h2>
+<p>Airflow's triage skill runs deterministic checks and proposes a disposition. AIV's JSON report has the shape it needs:</p>
+<pre><code class="language-json">{
+  &quot;passed&quot;: true,
+  &quot;gates&quot;: [
+    {&quot;id&quot;: &quot;test-adequacy&quot;, &quot;passed&quot;: false, &quot;blocks_ci&quot;: false,
+     &quot;findings&quot;: [{&quot;rule_id&quot;: &quot;test-adequacy.assertion-free-test&quot;, &quot;file&quot;: &quot;tests/x/test_hook.py&quot;, &quot;start_line&quot;: 41, &quot;message&quot;: &quot;...&quot;}]}
+  ],
+  &quot;notices&quot;: [&quot;[CONFIG-CHANGE] .aiv/config.yaml&quot;]
+}
+</code></pre>
+<p>A triage rule such as "convert to draft when <code>test-adequacy.assertion-free-test</code> or <code>package-existence.unknown-package</code> is present and the author has no write access" is deterministic, explainable to the contributor, and reversible by fixing the code.</p>
+<h2 id="7-calibrate-before-blocking">7. Calibrate before blocking</h2>
+<p>Before any gate becomes <code>severity: fail</code>:</p>
+<ol>
+<li>Check out the last 90 days of merged PRs (these are the "known good" set).</li>
+<li>Run <code>java -jar aiv-cli.jar --workspace . --diff &lt;merge-base&gt; --head &lt;merge-commit&gt; --output-json out/&lt;pr&gt;.json</code> for each.</li>
+<li>Count findings per rule. Any rule that fires on merged PRs is either a real latent defect or a false positive; inspect each one.</li>
+<li>Promote only rules with zero false positives. Keep the rest advisory.</li>
+</ol>
+<p>The public <code>aiv-airflow-bench</code> repository and <code>benchmarks/airflow-bench-compare/</code> in this repository show this procedure end to end, including two false positives that were found and fixed this way (ruff rule codes read as package names, and a multi-line <code>pytest.mark.parametrize</code> signature ending a test body early).</p>
+<h2 id="8-what-reviewers-save">8. What reviewers save</h2>
+<p>With the pilot in place, a maintainer opening a PR sees in the first screen:</p>
+<ul>
+<li>whether the tests added by the PR assert anything;</li>
+<li>whether every new dependency exists;</li>
+<li>whether the PR carries paste artifacts, conflict markers or secrets;</li>
+<li>whether the PR touches more areas than the project allows;</li>
+<li>whether the PR tried to change the gate configuration or skip the gate.</li>
+</ul>
+<p>Each item links to a file and line. The maintainer still reads the code for design and correctness; AIV removes the mechanical checks from that reading and documents them.</p>
+<h2 id="9-what-aiv-does-not-do-for-airflow">9. What AIV does not do for Airflow</h2>
+<ul>
+<li>It does not decide whether a contributor used an AI tool. Disclosure is the contributor's responsibility and is checked only for presence when <code>require_disclosure</code> is on.</li>
+<li>It does not run the test suite, type-check, or execute contracts. Airflow CI does that.</li>
+<li>It does not prove that code which compiles and passes tests is semantically correct. No diff-scoped tool can.</li>
+<li>It does not replace the open-PR limit, Magpie triage, or human review.</li>
+</ul>
+<h2 id="10-checklist">10. Checklist</h2>
+<ul>
+<li>[ ] <code>.aiv/config.yaml</code> committed on <code>main</code> with every gate advisory</li>
+<li>[ ] <code>prek</code> hook added so contributors run AIV locally</li>
+<li>[ ] Action added with <code>pull-requests: write</code> and the label and comment enabled</li>
+<li>[ ] 90-day merged-PR calibration run recorded, with per-rule counts</li>
+<li>[ ] Rules with zero false positives promoted to <code>fail</code>, one at a time</li>
+<li>[ ] Triage rules updated to read the JSON report</li>
+</ul></main><footer class="site"><p>Rendered from <code>AIRFLOW-TUTORIAL.md</code>. The Markdown file remains the source of truth.</p></footer></body></html>

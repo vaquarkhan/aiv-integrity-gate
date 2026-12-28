@@ -1,0 +1,2070 @@
+{
+  "schema": "aiv-funnel-repository-history/1",
+  "repositories": [
+    {
+      "repository": "apache/arrow",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "NORMAL_REVIEW": 6
+      },
+      "non_normal": 0,
+      "fully_checked": 5,
+      "raw_findings": 7,
+      "visible_findings": 0,
+      "closed_without_human_review": 1,
+      "human_reviewed": 5,
+      "runtime_median_ms": 8477,
+      "runtime_p95_ms": 16892,
+      "primary_languages": {
+        "Docs": 1,
+        "Other": 2,
+        "C / C++": 2,
+        "Config / data": 1
+      },
+      "pull_requests": [
+        {
+          "number": 50928,
+          "title": "MINOR: [Docs] Update nanoarrow implementation status",
+          "url": "https://github.com/apache/arrow/pull/50928",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 10,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        },
+        {
+          "number": 48852,
+          "title": "Fix error with Boost::headers when building with Thrift",
+          "url": "https://github.com/apache/arrow/pull/48852",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 4,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 39264,
+          "title": "GH-39149: [C++] replace_substring_regex hangs indefinitely for negative max_replacements",
+          "url": "https://github.com/apache/arrow/pull/39264",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 9,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        },
+        {
+          "number": 49799,
+          "title": "docs: add safety warning to Array.from_buffers docstring",
+          "url": "https://github.com/apache/arrow/pull/49799",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 6,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 49722,
+          "title": "MINOR: [CI] Bump actions/github-script from 8 to 9",
+          "url": "https://github.com/apache/arrow/pull/49722",
+          "historical_outcome": "merged",
+          "source_label": "automation-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 4,
+          "lines": 12,
+          "fully_checked": false,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 50927,
+          "title": "GH-50623: [C++][IPC] Fix extension-wrapped union IPC roundtrip",
+          "url": "https://github.com/apache/arrow/pull/50927",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "NORMAL_REVIEW",
+          "files": 6,
+          "lines": 144,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        }
+      ]
+    },
+    {
+      "repository": "apache/beam",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "NORMAL_REVIEW": 5,
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 6,
+      "raw_findings": 13,
+      "visible_findings": 0,
+      "closed_without_human_review": 1,
+      "human_reviewed": 5,
+      "runtime_median_ms": 13676,
+      "runtime_p95_ms": 79772,
+      "primary_languages": {
+        "Other": 2,
+        "JVM": 2,
+        "Python": 1,
+        "Config / data": 1
+      },
+      "pull_requests": [
+        {
+          "number": 38022,
+          "title": "Add GNU time to ARC runner image",
+          "url": "https://github.com/apache/beam/pull/38022",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 2,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 37634,
+          "title": "Update gcp libraries bom version",
+          "url": "https://github.com/apache/beam/pull/37634",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 8,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        },
+        {
+          "number": 37593,
+          "title": "TaggedOutput function annotations update compat.",
+          "url": "https://github.com/apache/beam/pull/37593",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 50,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 37447,
+          "title": "Fix python postcommit",
+          "url": "https://github.com/apache/beam/pull/37447",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 6,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 37657,
+          "title": "Bump go.mongodb.org/mongo-driver from 1.17.8 to 1.17.9 in /sdks",
+          "url": "https://github.com/apache/beam/pull/37657",
+          "historical_outcome": "merged",
+          "source_label": "automation-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 6,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 39906,
+          "title": "[#36841] Add streaming dispatch seam to the Spark Structured Streaming runner",
+          "url": "https://github.com/apache/beam/pull/39906",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "DEEP_REVIEW",
+          "files": 8,
+          "lines": 171,
+          "fully_checked": true,
+          "raw_findings": 7,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        }
+      ]
+    },
+    {
+      "repository": "apache/flink",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "NORMAL_REVIEW": 2,
+        "DEEP_REVIEW": 4
+      },
+      "non_normal": 4,
+      "fully_checked": 6,
+      "raw_findings": 40,
+      "visible_findings": 10,
+      "closed_without_human_review": 2,
+      "human_reviewed": 4,
+      "runtime_median_ms": 27756,
+      "runtime_p95_ms": 46764,
+      "primary_languages": {
+        "JVM": 4,
+        "Other": 1,
+        "Config / data": 1
+      },
+      "pull_requests": [
+        {
+          "number": 27830,
+          "title": "[FLINK-39326][runtime] Fix DispatcherApplicationTest.testJobResultNot\u2026",
+          "url": "https://github.com/apache/flink/pull/27830",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 14,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        },
+        {
+          "number": 28531,
+          "title": "[FLINK-39132] [e2e] Stabilize Kubernetes materialized table test",
+          "url": "https://github.com/apache/flink/pull/28531",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 19,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 28835,
+          "title": "[FLINK-39876][tests] Migrate flink-streaming-java assertions to AssertJ",
+          "url": "https://github.com/apache/flink/pull/28835",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "DEEP_REVIEW",
+          "files": 10,
+          "lines": 719,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        },
+        {
+          "number": 27721,
+          "title": "[FLINK-39173][runtime] Support application-level blob storage",
+          "url": "https://github.com/apache/flink/pull/27721",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "DEEP_REVIEW",
+          "files": 33,
+          "lines": 2759,
+          "fully_checked": true,
+          "raw_findings": 18,
+          "visible_findings": 5,
+          "primary_language": "JVM"
+        },
+        {
+          "number": 29358,
+          "title": "Bump brace-expansion from 1.1.18 to 1.1.21 in /flink-runtime-web/web-dashboard",
+          "url": "https://github.com/apache/flink/pull/29358",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "automation-control",
+          "disposition": "DEEP_REVIEW",
+          "files": 1,
+          "lines": 455,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 27350,
+          "title": "[FLINK-38760][runtime] Add REST APIs for application query and cancellation",
+          "url": "https://github.com/apache/flink/pull/27350",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "DEEP_REVIEW",
+          "files": 32,
+          "lines": 2635,
+          "fully_checked": true,
+          "raw_findings": 18,
+          "visible_findings": 5,
+          "primary_language": "JVM"
+        }
+      ]
+    },
+    {
+      "repository": "apache/kafka",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "DEEP_REVIEW": 3,
+        "NORMAL_REVIEW": 3
+      },
+      "non_normal": 3,
+      "fully_checked": 6,
+      "raw_findings": 21,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 6,
+      "runtime_median_ms": 18482,
+      "runtime_p95_ms": 104792,
+      "primary_languages": {
+        "Config / data": 1,
+        "JVM": 5
+      },
+      "pull_requests": [
+        {
+          "number": 21642,
+          "title": "KAFKA-20254: Add integration tests for group migration with compaction and broker restart",
+          "url": "https://github.com/apache/kafka/pull/21642",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "DEEP_REVIEW",
+          "files": 2,
+          "lines": 356,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 22358,
+          "title": "Fix typo 'amd' -> 'and' in CompletableEventReaperTest comments",
+          "url": "https://github.com/apache/kafka/pull/22358",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 6,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        },
+        {
+          "number": 23124,
+          "title": "KAFKA-20915: Fix for fetch buffer wake ups in AsyncConsumer",
+          "url": "https://github.com/apache/kafka/pull/23124",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "DEEP_REVIEW",
+          "files": 3,
+          "lines": 211,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        },
+        {
+          "number": 22855,
+          "title": "KAFKA-20808: StreamThread dies with fatal InvalidStateStoreException after TaskCorruptedException",
+          "url": "https://github.com/apache/kafka/pull/22855",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 31,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        },
+        {
+          "number": 22093,
+          "title": "KAFKA-20297 Move OperatingSystem, Java, Exit... into internal",
+          "url": "https://github.com/apache/kafka/pull/22093",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "DEEP_REVIEW",
+          "files": 132,
+          "lines": 285,
+          "fully_checked": true,
+          "raw_findings": 15,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        },
+        {
+          "number": 22311,
+          "title": "KAFKA-20497: Add readOnly(IsolationLevel) to ChangeLogging stores",
+          "url": "https://github.com/apache/kafka/pull/22311",
+          "historical_outcome": "merged",
+          "source_label": "fallback-6",
+          "disposition": "NORMAL_REVIEW",
+          "files": 6,
+          "lines": 71,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "JVM"
+        }
+      ]
+    },
+    {
+      "repository": "basicmachines-co/basic-memory",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "NORMAL_REVIEW": 1
+      },
+      "non_normal": 0,
+      "fully_checked": 1,
+      "raw_findings": 2,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 11184,
+      "runtime_p95_ms": 11184,
+      "primary_languages": {
+        "Python": 1
+      },
+      "pull_requests": [
+        {
+          "number": 567,
+          "title": "feat: isolate default sqlite db by config dir",
+          "url": "https://github.com/basicmachines-co/basic-memory/pull/567",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "NORMAL_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        }
+      ]
+    },
+    {
+      "repository": "castorini/rank_llm",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 1,
+      "raw_findings": 7,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 10949,
+      "runtime_p95_ms": 10949,
+      "primary_languages": {
+        "Python": 1
+      },
+      "pull_requests": [
+        {
+          "number": 350,
+          "title": "Adopt uv-first packaging workflow for RankLLM",
+          "url": "https://github.com/castorini/rank_llm/pull/350",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "DEEP_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 7,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        }
+      ]
+    },
+    {
+      "repository": "curl/curl",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "NORMAL_REVIEW": 6
+      },
+      "non_normal": 0,
+      "fully_checked": 4,
+      "raw_findings": 9,
+      "visible_findings": 0,
+      "closed_without_human_review": 2,
+      "human_reviewed": 2,
+      "runtime_median_ms": 8495,
+      "runtime_p95_ms": 12143,
+      "primary_languages": {
+        "C / C++": 2,
+        "Python": 1,
+        "Docs": 1,
+        "Config / data": 2
+      },
+      "pull_requests": [
+        {
+          "number": 20761,
+          "title": "mprintf: use `_snprintf()` when compiled with VS2013 and older",
+          "url": "https://github.com/curl/curl/pull/20761",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 5,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        },
+        {
+          "number": 22305,
+          "title": "tests: match tcpdump RSTs to the data connection port pair",
+          "url": "https://github.com/curl/curl/pull/22305",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 5,
+          "lines": 40,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 20111,
+          "title": "clarify unintended URL globbing behavior",
+          "url": "https://github.com/curl/curl/pull/20111",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 5,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        },
+        {
+          "number": 21323,
+          "title": "",
+          "url": "https://github.com/curl/curl/pull/21323",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 3,
+          "lines": 0,
+          "fully_checked": false,
+          "raw_findings": 4,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 20379,
+          "title": "GHA: Update dependency cloudflare/quiche to v0.24.8",
+          "url": "https://github.com/curl/curl/pull/20379",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "automation-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 2,
+          "fully_checked": false,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 21715,
+          "title": "units: tidy up begin/end blocks",
+          "url": "https://github.com/curl/curl/pull/21715",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "NORMAL_REVIEW",
+          "files": 8,
+          "lines": 117,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        }
+      ]
+    },
+    {
+      "repository": "django/django",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "NORMAL_REVIEW": 6
+      },
+      "non_normal": 0,
+      "fully_checked": 6,
+      "raw_findings": 7,
+      "visible_findings": 0,
+      "closed_without_human_review": 1,
+      "human_reviewed": 5,
+      "runtime_median_ms": 8877,
+      "runtime_p95_ms": 11616,
+      "primary_languages": {
+        "Python": 3,
+        "Docs": 2,
+        "Other": 1
+      },
+      "pull_requests": [
+        {
+          "number": 21820,
+          "title": "Fixed #37296 -- Included the invalid view type in path()/re_path() error.",
+          "url": "https://github.com/django/django/pull/21820",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 3,
+          "lines": 9,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 21001,
+          "title": "Improve documentation for Form.errors.get_json_data",
+          "url": "https://github.com/django/django/pull/21001",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 6,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        },
+        {
+          "number": 21090,
+          "title": "Fixed #37029 -- Moved endblock tag outside changelist-footer div.",
+          "url": "https://github.com/django/django/pull/21090",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 2,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 22035,
+          "title": "Fixed typo in docs/releases/6.1.2.txt.",
+          "url": "https://github.com/django/django/pull/22035",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 3,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        },
+        {
+          "number": 21516,
+          "title": "Fixed #37101, #37174 -- Used netstring delimiter to prevent collisions in cache keys.",
+          "url": "https://github.com/django/django/pull/21516",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "NORMAL_REVIEW",
+          "files": 5,
+          "lines": 74,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 20623,
+          "title": "Refs #36865 -- Fixed test_exact_lookup_validates_each_field_independently() crash.",
+          "url": "https://github.com/django/django/pull/20623",
+          "historical_outcome": "merged",
+          "source_label": "fallback-6",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 1,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        }
+      ]
+    },
+    {
+      "repository": "dlorenc/multiclaude",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 1,
+      "raw_findings": 3,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 7493,
+      "runtime_p95_ms": 7493,
+      "primary_languages": {
+        "Go": 1
+      },
+      "pull_requests": [
+        {
+          "number": 325,
+          "title": "fix(lint): Apply De Morgan's law to character validation",
+          "url": "https://github.com/dlorenc/multiclaude/pull/325",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "DEEP_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 3,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        }
+      ]
+    },
+    {
+      "repository": "fastapi/fastapi",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "NORMAL_REVIEW": 4,
+        "DEEP_REVIEW": 2
+      },
+      "non_normal": 2,
+      "fully_checked": 6,
+      "raw_findings": 6,
+      "visible_findings": 0,
+      "closed_without_human_review": 2,
+      "human_reviewed": 1,
+      "runtime_median_ms": 9650,
+      "runtime_p95_ms": 43845,
+      "primary_languages": {
+        "Docs": 2,
+        "Python": 3,
+        "Other": 1
+      },
+      "pull_requests": [
+        {
+          "number": 15998,
+          "title": "\ud83c\udf10 Update translations for ja (update-outdated)",
+          "url": "https://github.com/fastapi/fastapi/pull/15998",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 6,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        },
+        {
+          "number": 16690,
+          "title": "\ud83d\udc1b Fix ServerSentEvent(data=BaseModel) ignoring field aliases and response_model_* options",
+          "url": "https://github.com/fastapi/fastapi/pull/16690",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 81,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 14751,
+          "title": "\ud83d\udcdd Clarify required but nullable request body fields",
+          "url": "https://github.com/fastapi/fastapi/pull/14751",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 3,
+          "lines": 66,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 15422,
+          "title": "Add SSE streaming response with disconnect handling and helpers",
+          "url": "https://github.com/fastapi/fastapi/pull/15422",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "DEEP_REVIEW",
+          "files": 4,
+          "lines": 667,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 16743,
+          "title": "\u2b06 Bump opentelemetry-api from 1.45.1 to 1.45.2",
+          "url": "https://github.com/fastapi/fastapi/pull/16743",
+          "historical_outcome": "merged",
+          "source_label": "automation-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 42,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 15176,
+          "title": "\ud83c\udf10 Update translations for zh-hant (add-missing)",
+          "url": "https://github.com/fastapi/fastapi/pull/15176",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "DEEP_REVIEW",
+          "files": 6,
+          "lines": 522,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        }
+      ]
+    },
+    {
+      "repository": "gastownhall/gastown",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 1,
+      "raw_findings": 38,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 9557,
+      "runtime_p95_ms": 9557,
+      "primary_languages": {
+        "Go": 1
+      },
+      "pull_requests": [
+        {
+          "number": 3230,
+          "title": "feat: pluggable PushStrategy interface for gt done submission path",
+          "url": "https://github.com/gastownhall/gastown/pull/3230",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "DEEP_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 38,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        }
+      ]
+    },
+    {
+      "repository": "godotengine/godot",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "NORMAL_REVIEW": 5,
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 6,
+      "raw_findings": 8,
+      "visible_findings": 0,
+      "closed_without_human_review": 1,
+      "human_reviewed": 5,
+      "runtime_median_ms": 7550,
+      "runtime_p95_ms": 12708,
+      "primary_languages": {
+        "Other": 1,
+        "C / C++": 5
+      },
+      "pull_requests": [
+        {
+          "number": 121171,
+          "title": "GDScript: Forbid scripts from inheriting their own inner classes",
+          "url": "https://github.com/godotengine/godot/pull/121171",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 8,
+          "lines": 102,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 125686,
+          "title": "\ud83e\udd16 Don't store discardable attachments in pipeline-only render passes",
+          "url": "https://github.com/godotengine/godot/pull/125686",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 7,
+          "lines": 32,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        },
+        {
+          "number": 113545,
+          "title": "Fix PropertyEditor height bug.",
+          "url": "https://github.com/godotengine/godot/pull/113545",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 3,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        },
+        {
+          "number": 113108,
+          "title": "Change Theme to EditorDock and add `closable` property",
+          "url": "https://github.com/godotengine/godot/pull/113108",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 7,
+          "lines": 77,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        },
+        {
+          "number": 117935,
+          "title": "Add a power-of-2 hotkeys to the 3D scene grid.",
+          "url": "https://github.com/godotengine/godot/pull/117935",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "upper-size-quartile",
+          "disposition": "DEEP_REVIEW",
+          "files": 3,
+          "lines": 305,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        },
+        {
+          "number": 118913,
+          "title": "Fix infinite loop in GDScriptWorkspace::find_usages_in_file",
+          "url": "https://github.com/godotengine/godot/pull/118913",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "fallback-6",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 6,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        }
+      ]
+    },
+    {
+      "repository": "huggingface/transformers",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 1,
+      "raw_findings": 1,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 15731,
+      "runtime_p95_ms": 15731,
+      "primary_languages": {
+        "Python": 1
+      },
+      "pull_requests": [
+        {
+          "number": 44140,
+          "title": "Refactor megatron_bert to use automatic output tracing",
+          "url": "https://github.com/huggingface/transformers/pull/44140",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "DEEP_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        }
+      ]
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "DEEP_REVIEW": 3,
+        "NORMAL_REVIEW": 3
+      },
+      "non_normal": 3,
+      "fully_checked": 6,
+      "raw_findings": 5230,
+      "visible_findings": 0,
+      "closed_without_human_review": 3,
+      "human_reviewed": 3,
+      "runtime_median_ms": 12585,
+      "runtime_p95_ms": 17046,
+      "primary_languages": {
+        "Go": 6
+      },
+      "pull_requests": [
+        {
+          "number": 141029,
+          "title": "Verify PodGroupCycleState availability discriminates sync from async Unreserve",
+          "url": "https://github.com/kubernetes/kubernetes/pull/141029",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "DEEP_REVIEW",
+          "files": 1,
+          "lines": 249,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        },
+        {
+          "number": 135672,
+          "title": "cpumanager/static policy ensures atomic operation of writing to check\u2026",
+          "url": "https://github.com/kubernetes/kubernetes/pull/135672",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 3,
+          "lines": 43,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        },
+        {
+          "number": 135181,
+          "title": "Add component initialization checks for the watchdog",
+          "url": "https://github.com/kubernetes/kubernetes/pull/135181",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 3,
+          "lines": 134,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        },
+        {
+          "number": 136741,
+          "title": "fix(kube-proxy): skip topology hints logging when no ready endpoints exist",
+          "url": "https://github.com/kubernetes/kubernetes/pull/136741",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 16,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        },
+        {
+          "number": 144163,
+          "title": "kubelet: sort pod IPs in kuberuntime.determinePodSandboxIPs",
+          "url": "https://github.com/kubernetes/kubernetes/pull/144163",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "DEEP_REVIEW",
+          "files": 7,
+          "lines": 529,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        },
+        {
+          "number": 143477,
+          "title": "kube-proxy: make conntrack sizing cap configurable",
+          "url": "https://github.com/kubernetes/kubernetes/pull/143477",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "fallback-6",
+          "disposition": "DEEP_REVIEW",
+          "files": 11,
+          "lines": 203,
+          "fully_checked": true,
+          "raw_findings": 5224,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        }
+      ]
+    },
+    {
+      "repository": "marin-community/marin",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "NORMAL_REVIEW": 1
+      },
+      "non_normal": 0,
+      "fully_checked": 0,
+      "raw_findings": 2,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 7386,
+      "runtime_p95_ms": 7386,
+      "primary_languages": {
+        "Python": 1
+      },
+      "pull_requests": [
+        {
+          "number": 1759,
+          "title": "Factor tests by GCP dependency",
+          "url": "https://github.com/marin-community/marin/pull/1759",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "NORMAL_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": false,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        }
+      ]
+    },
+    {
+      "repository": "microsoft/vscode",
+      "cohort": "Phase 0",
+      "prs": 6,
+      "dispositions": {
+        "DEEP_REVIEW": 2,
+        "NORMAL_REVIEW": 4
+      },
+      "non_normal": 2,
+      "fully_checked": 6,
+      "raw_findings": 13,
+      "visible_findings": 2,
+      "closed_without_human_review": 2,
+      "human_reviewed": 2,
+      "runtime_median_ms": 11813,
+      "runtime_p95_ms": 16188,
+      "primary_languages": {
+        "JavaScript / TypeScript": 5,
+        "Unknown": 1
+      },
+      "pull_requests": [
+        {
+          "number": 331737,
+          "title": "Fix client-side Copilot token handling and add tests",
+          "url": "https://github.com/microsoft/vscode/pull/331737",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "DEEP_REVIEW",
+          "files": 11,
+          "lines": 501,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "JavaScript / TypeScript"
+        },
+        {
+          "number": 310479,
+          "title": "Fix: add missing comma after 'When enabled' in 28 localize strings",
+          "url": "https://github.com/microsoft/vscode/pull/310479",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 3,
+          "lines": 56,
+          "fully_checked": true,
+          "raw_findings": 5,
+          "visible_findings": 0,
+          "primary_language": "JavaScript / TypeScript"
+        },
+        {
+          "number": 297456,
+          "title": "Split combined /create-* tip into focused agent, prompt, and skill tips",
+          "url": "https://github.com/microsoft/vscode/pull/297456",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 85,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "JavaScript / TypeScript"
+        },
+        {
+          "number": 304329,
+          "title": "Disable failing tests",
+          "url": "https://github.com/microsoft/vscode/pull/304329",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 6,
+          "fully_checked": true,
+          "raw_findings": 3,
+          "visible_findings": 2,
+          "primary_language": "JavaScript / TypeScript"
+        },
+        {
+          "number": 335753,
+          "title": "[WIP] Fix failing GitHub Actions job Screenshots & Tests",
+          "url": "https://github.com/microsoft/vscode/pull/335753",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "automation-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 0,
+          "lines": 0,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Unknown"
+        },
+        {
+          "number": 332496,
+          "title": "chat: summarize the Agent Merge prompt as a widget",
+          "url": "https://github.com/microsoft/vscode/pull/332496",
+          "historical_outcome": "merged",
+          "source_label": "upper-size-quartile",
+          "disposition": "DEEP_REVIEW",
+          "files": 13,
+          "lines": 1728,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "JavaScript / TypeScript"
+        }
+      ]
+    },
+    {
+      "repository": "milady-ai/milady",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 0,
+      "raw_findings": 28,
+      "visible_findings": 4,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 20685,
+      "runtime_p95_ms": 20685,
+      "primary_languages": {
+        "JavaScript / TypeScript": 1
+      },
+      "pull_requests": [
+        {
+          "number": 1154,
+          "title": "release: integrate green hardening for develop",
+          "url": "https://github.com/milady-ai/milady/pull/1154",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "DEEP_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": false,
+          "raw_findings": 28,
+          "visible_findings": 4,
+          "primary_language": "JavaScript / TypeScript"
+        }
+      ]
+    },
+    {
+      "repository": "nodejs/node",
+      "cohort": "Phase 0",
+      "prs": 5,
+      "dispositions": {
+        "NORMAL_REVIEW": 4,
+        "WAITING_ON_CI": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 5,
+      "raw_findings": 37,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 5,
+      "runtime_median_ms": 7054,
+      "runtime_p95_ms": 21048,
+      "primary_languages": {
+        "Docs": 2,
+        "JavaScript / TypeScript": 2,
+        "C / C++": 1
+      },
+      "pull_requests": [
+        {
+          "number": 64888,
+          "title": "doc: document quic stopSending() and resetStream()",
+          "url": "https://github.com/nodejs/node/pull/64888",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 49,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        },
+        {
+          "number": 62274,
+          "title": "doc: clarify dns.lookup callback signature when options.all is enabled",
+          "url": "https://github.com/nodejs/node/pull/62274",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 34,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        },
+        {
+          "number": 61382,
+          "title": "lib: fix TypeScript support check in jitless mode",
+          "url": "https://github.com/nodejs/node/pull/61382",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 4,
+          "lines": 26,
+          "fully_checked": true,
+          "raw_findings": 3,
+          "visible_findings": 0,
+          "primary_language": "JavaScript / TypeScript"
+        },
+        {
+          "number": 66608,
+          "title": "benchmark: fix input passed to subtle.digest in webcrypto-digest",
+          "url": "https://github.com/nodejs/node/pull/66608",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 2,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "JavaScript / TypeScript"
+        },
+        {
+          "number": 62595,
+          "title": "deps: update ngtcp2 to 1.22.0",
+          "url": "https://github.com/nodejs/node/pull/62595",
+          "historical_outcome": "merged",
+          "source_label": "automation-control",
+          "disposition": "WAITING_ON_CI",
+          "files": 114,
+          "lines": 9555,
+          "fully_checked": true,
+          "raw_findings": 30,
+          "visible_findings": 0,
+          "primary_language": "C / C++"
+        }
+      ]
+    },
+    {
+      "repository": "onflow/cadence",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "NORMAL_REVIEW": 1
+      },
+      "non_normal": 0,
+      "fully_checked": 1,
+      "raw_findings": 1,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 9186,
+      "runtime_p95_ms": 9186,
+      "primary_languages": {
+        "Go": 1
+      },
+      "pull_requests": [
+        {
+          "number": 4293,
+          "title": "Add JSON-CDC support for TypeValue of AttachmentType",
+          "url": "https://github.com/onflow/cadence/pull/4293",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "NORMAL_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        }
+      ]
+    },
+    {
+      "repository": "openclaw/openclaw",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 1,
+      "raw_findings": 4,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 12777,
+      "runtime_p95_ms": 12777,
+      "primary_languages": {
+        "JavaScript / TypeScript": 1
+      },
+      "pull_requests": [
+        {
+          "number": 48336,
+          "title": "feat(gateway): add general per-IP request rate limiter",
+          "url": "https://github.com/openclaw/openclaw/pull/48336",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "DEEP_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 4,
+          "visible_findings": 0,
+          "primary_language": "JavaScript / TypeScript"
+        }
+      ]
+    },
+    {
+      "repository": "openhome-dev/abilities",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "RETURN_TO_AUTHOR": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 0,
+      "raw_findings": 79,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 23456,
+      "runtime_p95_ms": 23456,
+      "primary_languages": {
+        "Python": 1
+      },
+      "pull_requests": [
+        {
+          "number": 204,
+          "title": "feat: AquaPrime voice RPG + wallet ability (server-side rewrite)",
+          "url": "https://github.com/openhome-dev/abilities/pull/204",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "RETURN_TO_AUTHOR",
+          "files": null,
+          "lines": null,
+          "fully_checked": false,
+          "raw_findings": 79,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        }
+      ]
+    },
+    {
+      "repository": "pandas-dev/pandas",
+      "cohort": "Phase 0",
+      "prs": 5,
+      "dispositions": {
+        "NORMAL_REVIEW": 5
+      },
+      "non_normal": 0,
+      "fully_checked": 4,
+      "raw_findings": 6,
+      "visible_findings": 0,
+      "closed_without_human_review": 2,
+      "human_reviewed": 2,
+      "runtime_median_ms": 7456,
+      "runtime_p95_ms": 10345,
+      "primary_languages": {
+        "Python": 4,
+        "Config / data": 1
+      },
+      "pull_requests": [
+        {
+          "number": 64113,
+          "title": "BUG: groupby.agg behavior changes in the present of args/kwargs",
+          "url": "https://github.com/pandas-dev/pandas/pull/64113",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 4,
+          "lines": 86,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 65720,
+          "title": "F22: Add dummy test for pandas utility",
+          "url": "https://github.com/pandas-dev/pandas/pull/65720",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 5,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 63226,
+          "title": "ENH: Fixing some types",
+          "url": "https://github.com/pandas-dev/pandas/pull/63226",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 42,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 65018,
+          "title": "PERF: Optimize CSV categorical parsing when categories are known",
+          "url": "https://github.com/pandas-dev/pandas/pull/65018",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 3,
+          "lines": 106,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Python"
+        },
+        {
+          "number": 66314,
+          "title": "Bump github/codeql-action/autobuild from 4.36.3 to 4.37.0",
+          "url": "https://github.com/pandas-dev/pandas/pull/66314",
+          "historical_outcome": "merged",
+          "source_label": "automation-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 2,
+          "fully_checked": false,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        }
+      ]
+    },
+    {
+      "repository": "prometheus/prometheus",
+      "cohort": "Phase 0",
+      "prs": 5,
+      "dispositions": {
+        "NORMAL_REVIEW": 5
+      },
+      "non_normal": 0,
+      "fully_checked": 3,
+      "raw_findings": 9,
+      "visible_findings": 0,
+      "closed_without_human_review": 2,
+      "human_reviewed": 3,
+      "runtime_median_ms": 5671,
+      "runtime_p95_ms": 7838,
+      "primary_languages": {
+        "Docs": 1,
+        "Go": 1,
+        "Other": 2,
+        "Config / data": 1
+      },
+      "pull_requests": [
+        {
+          "number": 17704,
+          "title": "Propose Bryan Boreham as release shepherd for 3.9",
+          "url": "https://github.com/prometheus/prometheus/pull/17704",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 3,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        },
+        {
+          "number": 19317,
+          "title": "scrape: log failed scrapes at warn level",
+          "url": "https://github.com/prometheus/prometheus/pull/19317",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 101,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Go"
+        },
+        {
+          "number": 18574,
+          "title": "chore: Add OpenAPI viewer",
+          "url": "https://github.com/prometheus/prometheus/pull/18574",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 3,
+          "lines": 62,
+          "fully_checked": false,
+          "raw_findings": 3,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        },
+        {
+          "number": 19171,
+          "title": "ci: skip broken pnpm 11.12.0 in Publish UI job",
+          "url": "https://github.com/prometheus/prometheus/pull/19171",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 5,
+          "fully_checked": false,
+          "raw_findings": 3,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 18666,
+          "title": "Update module go.opentelemetry.io/otel/sdk to v1.43.0 [SECURITY] - autoclosed",
+          "url": "https://github.com/prometheus/prometheus/pull/18666",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "automation-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 28,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        }
+      ]
+    },
+    {
+      "repository": "rryam/VecturaKit",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "NORMAL_REVIEW": 1
+      },
+      "non_normal": 0,
+      "fully_checked": 1,
+      "raw_findings": 2,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 7121,
+      "runtime_p95_ms": 7121,
+      "primary_languages": {
+        "Swift": 1
+      },
+      "pull_requests": [
+        {
+          "number": 65,
+          "title": "Package.swift dependency traits",
+          "url": "https://github.com/rryam/VecturaKit/pull/65",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "NORMAL_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Swift"
+        }
+      ]
+    },
+    {
+      "repository": "rust-lang/rust",
+      "cohort": "Phase 0",
+      "prs": 5,
+      "dispositions": {
+        "NORMAL_REVIEW": 3,
+        "DEEP_REVIEW": 1,
+        "WAITING_ON_CI": 1
+      },
+      "non_normal": 2,
+      "fully_checked": 5,
+      "raw_findings": 46,
+      "visible_findings": 0,
+      "closed_without_human_review": 2,
+      "human_reviewed": 2,
+      "runtime_median_ms": 8886,
+      "runtime_p95_ms": 20217,
+      "primary_languages": {
+        "Rust": 5
+      },
+      "pull_requests": [
+        {
+          "number": 153280,
+          "title": "Add regression test for `doc(fake_variadic)` on reexports",
+          "url": "https://github.com/rust-lang/rust/pull/153280",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 18,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Rust"
+        },
+        {
+          "number": 152643,
+          "title": "Add docs: warn that reading uninitialized POD is undefined behavior",
+          "url": "https://github.com/rust-lang/rust/pull/152643",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 17,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Rust"
+        },
+        {
+          "number": 154272,
+          "title": "Migrate test files from `tests/ui/issues` to relevant directories",
+          "url": "https://github.com/rust-lang/rust/pull/154272",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 2,
+          "lines": 3,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Rust"
+        },
+        {
+          "number": 155817,
+          "title": "validate `#[link_name = \"...\"]` & `#[link(name = \"...\")]` parameters",
+          "url": "https://github.com/rust-lang/rust/pull/155817",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "DEEP_REVIEW",
+          "files": 6,
+          "lines": 171,
+          "fully_checked": true,
+          "raw_findings": 4,
+          "visible_findings": 0,
+          "primary_language": "Rust"
+        },
+        {
+          "number": 157893,
+          "title": "Rollup of 3 pull requests",
+          "url": "https://github.com/rust-lang/rust/pull/157893",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "upper-size-quartile",
+          "disposition": "WAITING_ON_CI",
+          "files": 95,
+          "lines": 843,
+          "fully_checked": true,
+          "raw_findings": 38,
+          "visible_findings": 0,
+          "primary_language": "Rust"
+        }
+      ]
+    },
+    {
+      "repository": "steipete/CodexBar",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "NORMAL_REVIEW": 1
+      },
+      "non_normal": 0,
+      "fully_checked": 1,
+      "raw_findings": 3,
+      "visible_findings": 1,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 5553,
+      "runtime_p95_ms": 5553,
+      "primary_languages": {
+        "Swift": 1
+      },
+      "pull_requests": [
+        {
+          "number": 396,
+          "title": "OpenRouter provider follow-up",
+          "url": "https://github.com/steipete/CodexBar/pull/396",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "NORMAL_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 3,
+          "visible_findings": 1,
+          "primary_language": "Swift"
+        }
+      ]
+    },
+    {
+      "repository": "vercel/next.js",
+      "cohort": "Phase 0",
+      "prs": 5,
+      "dispositions": {
+        "NORMAL_REVIEW": 5
+      },
+      "non_normal": 0,
+      "fully_checked": 2,
+      "raw_findings": 8,
+      "visible_findings": 1,
+      "closed_without_human_review": 2,
+      "human_reviewed": 3,
+      "runtime_median_ms": 8224,
+      "runtime_p95_ms": 9308,
+      "primary_languages": {
+        "Config / data": 3,
+        "JavaScript / TypeScript": 2
+      },
+      "pull_requests": [
+        {
+          "number": 89125,
+          "title": "Add full adapters E2E tests to workflow",
+          "url": "https://github.com/vercel/next.js/pull/89125",
+          "historical_outcome": "merged",
+          "source_label": "merged-human-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 6,
+          "lines": 99,
+          "fully_checked": false,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 90551,
+          "title": "CI/CD Security Test",
+          "url": "https://github.com/vercel/next.js/pull/90551",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-external-zero-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 2,
+          "fully_checked": false,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        },
+        {
+          "number": 88687,
+          "title": "fix(server-actions): case-insensitive origin matching for CSRF protection ",
+          "url": "https://github.com/vercel/next.js/pull/88687",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "closed-human-with-inline-review",
+          "disposition": "NORMAL_REVIEW",
+          "files": 4,
+          "lines": 119,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "JavaScript / TypeScript"
+        },
+        {
+          "number": 93465,
+          "title": "[test] Add test for static metadata files and `generateStaticParams`",
+          "url": "https://github.com/vercel/next.js/pull/93465",
+          "historical_outcome": "merged",
+          "source_label": "aiv-evidence-bearing",
+          "disposition": "NORMAL_REVIEW",
+          "files": 6,
+          "lines": 0,
+          "fully_checked": false,
+          "raw_findings": 3,
+          "visible_findings": 1,
+          "primary_language": "JavaScript / TypeScript"
+        },
+        {
+          "number": 87782,
+          "title": "Update Rspack development test manifest",
+          "url": "https://github.com/vercel/next.js/pull/87782",
+          "historical_outcome": "closed_unmerged",
+          "source_label": "automation-control",
+          "disposition": "NORMAL_REVIEW",
+          "files": 1,
+          "lines": 148,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        }
+      ]
+    },
+    {
+      "repository": "wheels-dev/wheels",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 1,
+      "raw_findings": 2,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 7654,
+      "runtime_p95_ms": 7654,
+      "primary_languages": {
+        "Config / data": 1
+      },
+      "pull_requests": [
+        {
+          "number": 1993,
+          "title": "feat: CockroachDB RETURNING clause identity select and adapter tests",
+          "url": "https://github.com/wheels-dev/wheels/pull/1993",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "DEEP_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 2,
+          "visible_findings": 0,
+          "primary_language": "Config / data"
+        }
+      ]
+    },
+    {
+      "repository": "WorkflowAI/WorkflowAI",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "DEEP_REVIEW": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 1,
+      "raw_findings": 1,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 5847,
+      "runtime_p95_ms": 5847,
+      "primary_languages": {
+        "Other": 1
+      },
+      "pull_requests": [
+        {
+          "number": 401,
+          "title": "Handle unicode in JSONStreamParser",
+          "url": "https://github.com/WorkflowAI/WorkflowAI/pull/401",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "DEEP_REVIEW",
+          "files": null,
+          "lines": null,
+          "fully_checked": true,
+          "raw_findings": 1,
+          "visible_findings": 0,
+          "primary_language": "Other"
+        }
+      ]
+    },
+    {
+      "repository": "zeroclaw-labs/zeroclaw",
+      "cohort": "Agent duplicate/replacement",
+      "prs": 1,
+      "dispositions": {
+        "RETURN_TO_AUTHOR": 1
+      },
+      "non_normal": 1,
+      "fully_checked": 0,
+      "raw_findings": 126,
+      "visible_findings": 0,
+      "closed_without_human_review": 0,
+      "human_reviewed": 0,
+      "runtime_median_ms": 20985,
+      "runtime_p95_ms": 20985,
+      "primary_languages": {
+        "Docs": 1
+      },
+      "pull_requests": [
+        {
+          "number": 1745,
+          "title": "[supersede #1678] feat(ci): add MUSL static binaries for Alpine Linux support",
+          "url": "https://github.com/zeroclaw-labs/zeroclaw/pull/1745",
+          "historical_outcome": "Not collected",
+          "source_label": "duplicate-or-replacement-label",
+          "disposition": "RETURN_TO_AUTHOR",
+          "files": null,
+          "lines": null,
+          "fully_checked": false,
+          "raw_findings": 126,
+          "visible_findings": 0,
+          "primary_language": "Docs"
+        }
+      ]
+    }
+  ]
+}

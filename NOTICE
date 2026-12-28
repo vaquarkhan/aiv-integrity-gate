@@ -3,3 +3,11 @@ Copyright 2026 Vaquar Khan
 
 This product includes software developed for the AIV Integrity Gate project
 (https://github.com/vaquarkhan/aiv-integrity-gate).
+
+Third-party components bundled in the aiv-cli JAR
+
+- swc4j (https://github.com/caoccao/swc4j), Apache License 2.0, Copyright Sam Cao. Includes the SWC
+  compiler (https://github.com/swc-project/swc, Apache License 2.0) as a native library. Used by the syntax
+  gate to parse TypeScript, TSX and JSX.
+- The list aiv-plugin-package-existence/src/main/resources/.../python-import-names.txt contains the keys of
+  the pipreqs import-name mapping (https://github.com/bndr/pipreqs, Apache License 2.0).

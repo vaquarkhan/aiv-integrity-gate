@@ -50,6 +50,22 @@ class PrivateKeyBodyTest {
     }
 
     @Test
+    void inlineAndQuotedKeyBodiesAreRecognized() {
+        String header = begin("");
+        String[] inline = {header + body()};
+        assertTrue(SecurityGate.hasInlineOrQuotedKeyBody(inline, 0, header.length()));
+        assertTrue(SecurityGate.hasKeyBody(inline, 0, header.length()));
+
+        String[] quoted = {header, "", "Proc-Type: 4,ENCRYPTED", "\"" + opensshBody() + "\""};
+        assertTrue(SecurityGate.hasInlineOrQuotedKeyBody(quoted, 0, header.length()));
+
+        String[] headerOnly = {header, "", "ordinary text"};
+        assertFalse(SecurityGate.hasInlineOrQuotedKeyBody(headerOnly, 0, header.length()));
+        String[] shortValue = {header + "abcd"};
+        assertFalse(SecurityGate.hasInlineOrQuotedKeyBody(shortValue, 0, header.length()));
+    }
+
+    @Test
     void keyDataOnNextLineBlocks() {
         var r = new SecurityGate().evaluate(ctx(begin("RSA ") + "\n" + body() + "\n"));
         assertFalse(r.isPassed());
