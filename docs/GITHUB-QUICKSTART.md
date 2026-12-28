@@ -10,7 +10,7 @@ This guide resolves the current AIV CLI release from Maven Central metadata, the
 - During evaluation, the workflow may resolve the current Maven release automatically.
 - For production, record the resolved CLI version and checksum and pin the Action to the tested immutable commit SHA.
 
-The latest published release is 3.0.6, which includes the embedded parser, review dispositions, and run budget described here. The immutable Action and checksum pins below are updated after the published artifacts are verified.
+The latest published release is 3.0.6, which includes the embedded parser, review dispositions, and run budget described here.
 
 ## 1. Create an explicit policy
 
@@ -51,7 +51,7 @@ Commit the policy to the base branch. Strict AIV runs read policy from that prot
 
 ## 2. Add the workflow
 
-The workflow below resolves the latest Maven Central `<release>` at setup time. The Action is pinned to the full commit SHA of `v3.0.5`. The Action verifies the downloaded CLI against the checksum published with that release.
+The workflow below resolves the latest Maven Central `<release>` at setup time. The Action is pinned to the full commit SHA of `v3.0.6`. The Action verifies the downloaded CLI against the checksum published with that release.
 
 ```yaml
 name: AIV
@@ -83,7 +83,7 @@ jobs:
       - name: Run AIV
         id: aiv
         continue-on-error: true
-        uses: vaquarkhan/aiv-integrity-gate@a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75 # v3.0.5
+        uses: vaquarkhan/aiv-integrity-gate@a07985245c860b00cab2f5458e02d35b34c8564c # v3.0.6
         with:
           base-ref: origin/${{ github.base_ref }}
           aiv-version: ${{ steps.aiv-release.outputs.version }}
@@ -107,8 +107,8 @@ jobs:
 For production, replace the dynamic `aiv-version` line in the workflow with the recorded version and checksum:
 
 ```yaml
-          aiv-version: "3.0.5"
-          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c
+          aiv-version: "3.0.6"
+          cli-jar-sha256: 6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175
 ```
 
 See [Maven version selection](MAVEN-VERSION.md).

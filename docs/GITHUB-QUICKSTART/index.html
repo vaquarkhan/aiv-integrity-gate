@@ -12,7 +12,7 @@
 <li>During evaluation, the workflow may resolve the current Maven release automatically.</li>
 <li>For production, record the resolved CLI version and checksum and pin the Action to the tested immutable commit SHA.</li>
 </ul>
-<p>The latest published release is 3.0.6, which includes the embedded parser, review dispositions, and run budget described here. The immutable Action and checksum pins below are updated after the published artifacts are verified.</p>
+<p>The latest published release is 3.0.6, which includes the embedded parser, review dispositions, and run budget described here.</p>
 <h2 id="1-create-an-explicit-policy">1. Create an explicit policy</h2>
 <p>Run the released CLI once locally or add this starter policy directly:</p>
 <pre><code class="language-yaml"># .aiv/config.yaml
@@ -46,7 +46,7 @@ gates:
 </code></pre>
 <p>Commit the policy to the base branch. Strict AIV runs read policy from that protected base commit, not from a proposed pull request. For a high-volume queue, <code>aiv init --preset oss-maintainer</code> writes an advisory review-readiness profile. Replay a pull-request policy with <a href="TRIAGE-REPLAY/">TRIAGE-REPLAY.md</a> before enabling any live label apply.</p>
 <h2 id="2-add-the-workflow">2. Add the workflow</h2>
-<p>The workflow below resolves the latest Maven Central <code>&lt;release&gt;</code> at setup time. The Action is pinned to the full commit SHA of <code>v3.0.5</code>. The Action verifies the downloaded CLI against the checksum published with that release.</p>
+<p>The workflow below resolves the latest Maven Central <code>&lt;release&gt;</code> at setup time. The Action is pinned to the full commit SHA of <code>v3.0.6</code>. The Action verifies the downloaded CLI against the checksum published with that release.</p>
 <pre><code class="language-yaml">name: AIV
 
 on:
@@ -76,7 +76,7 @@ jobs:
       - name: Run AIV
         id: aiv
         continue-on-error: true
-        uses: vaquarkhan/aiv-integrity-gate@a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75 # v3.0.5
+        uses: vaquarkhan/aiv-integrity-gate@a07985245c860b00cab2f5458e02d35b34c8564c # v3.0.6
         with:
           base-ref: origin/${{ github.base_ref }}
           aiv-version: ${{ steps.aiv-release.outputs.version }}
@@ -96,8 +96,8 @@ jobs:
 </code></pre>
 <h3 id="pin-a-production-release">Pin a production release</h3>
 <p>For production, replace the dynamic <code>aiv-version</code> line in the workflow with the recorded version and checksum:</p>
-<pre><code class="language-yaml">          aiv-version: &quot;3.0.5&quot;
-          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c
+<pre><code class="language-yaml">          aiv-version: &quot;3.0.6&quot;
+          cli-jar-sha256: 6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175
 </code></pre>
 <p>See <a href="MAVEN-VERSION/">Maven version selection</a>.</p>
 <h2 id="3-open-a-pull-request">3. Open a pull request</h2>

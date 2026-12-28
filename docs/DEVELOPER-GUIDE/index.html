@@ -218,11 +218,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { fetch-depth: 0 }
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.5
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.6
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: 3.0.5
-          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
+          aiv-version: 3.0.6
+          cli-jar-sha256: 6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175   # aiv-cli-3.0.6.jar on Maven Central
           label-deterministic-findings: 'true'
           comment-deterministic-findings: 'true'
 </code></pre>

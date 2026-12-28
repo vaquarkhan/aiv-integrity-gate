@@ -199,7 +199,7 @@ You are done when a pull request runs AIV and prints a verdict.
          - id: aiv-gate
    ```
 
-4. **Wire CI** - follow the [hardened deployment guide](docs/DEPLOYMENT.md). Resolve the current Maven `<release>` during setup, pin the resolved CLI version and checksum in production, and use the immutable Action commit `a91e551d7e4ef63c6fb6eb7e4cbf2e25b84d9f75` (`v3.0.5`). To see findings before anything blocks, set `mode: shadow`; switch to `mode: gate` and require the check once the findings look right. See [GitHub quickstart](docs/GITHUB-QUICKSTART.md).
+4. **Wire CI** - follow the [hardened deployment guide](docs/DEPLOYMENT.md). Resolve the current Maven `<release>` during setup, pin the resolved CLI version and checksum in production, and use the immutable Action commit `a07985245c860b00cab2f5458e02d35b34c8564c` (`v3.0.6`). To see findings before anything blocks, set `mode: shadow`; switch to `mode: gate` and require the check once the findings look right. See [GitHub quickstart](docs/GITHUB-QUICKSTART.md).
 
 5. **Open a pull request** - see a verdict. Start with [Quick start](docs/TUTORIAL.md), then run the [complete all-gates Hello World](docs/HELLO-WORLD.md).
 
