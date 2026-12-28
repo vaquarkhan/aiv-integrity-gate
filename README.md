@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/vaquarkhan/aiv-integrity-gate/actions/workflows/aiv.yml"><img src="https://img.shields.io/github/actions/workflow/status/vaquarkhan/aiv-integrity-gate/aiv.yml?label=CI&style=flat-square" alt="CI status" /></a>
-  <a href="https://central.sonatype.com/artifact/io.github.vaquarkhan/aiv-cli/3.0.6"><img src="https://img.shields.io/badge/Maven%20Central-3.0.6-blue?style=flat-square" alt="Maven Central 3.0.6" /></a>
+  <a href="https://central.sonatype.com/artifact/io.github.vaquarkhan/aiv-cli/3.0.7"><img src="https://img.shields.io/badge/Maven%20Central-3.0.7-blue?style=flat-square" alt="Maven Central 3.0.7" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square" alt="Apache 2.0" /></a>
   <a href="https://vaquarkhan.github.io/aiv-integrity-gate/"><img src="https://img.shields.io/badge/Docs-GitHub%20Pages-0F766E?style=flat-square" alt="Docs" /></a>
 </p>
@@ -16,7 +16,7 @@
 
 <p align="center">Evidence-based PR integrity and triage policy automation: block objective diff defects, replay maintainer policy against PR history, and propose only the actions a team can audit.</p>
 
-> **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli`. The latest published release is **3.0.6**, which includes review dispositions, the run budget, and embedded SWC parsing. Resolve the current `<release>` from [Maven metadata](https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml), then record the resolved version and checksum. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
+> **Release channels:** Maven Central coordinate `io.github.vaquarkhan:aiv-cli`. The latest published release is **3.0.7**, which includes review dispositions, the run budget, embedded SWC parsing, and the pull-request fact, adjudication-budget, and parser-error fixes. Resolve the current `<release>` from [Maven metadata](https://repo1.maven.org/maven2/io/github/vaquarkhan/aiv-cli/maven-metadata.xml), then record the resolved version and checksum. The GitHub release asset is the fallback for `cli-jar-path` / `cli-jar-url`.
 
 <p align="center"><img src="docs/images/aiv-end-to-end-v7.svg" alt="AIV end to end: pull request, 23 deterministic gates, one review disposition, optional rule-scoped JEV on Amazon Bedrock, and human merge authority" width="900" /></p>
 
@@ -194,7 +194,7 @@ You are done when a pull request runs AIV and prints a verdict.
    ```yaml
    repos:
      - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-       rev: v3.0.6
+       rev: v3.0.7
        hooks:
          - id: aiv-gate
    ```

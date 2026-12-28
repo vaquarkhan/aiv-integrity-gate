@@ -138,7 +138,7 @@ Repository tests use a fake transport and a local HTTP server. They do not call
 the TypeSafe service, validate a hosted model's calibration, or establish field
 accuracy.
 
-## Additional behavior since 3.0.6
+## Additional behavior since 3.0.7
 
 With `adjudicate: true`, `JevAdjudicator` asks the decision model to rate existing advisory findings, one request per finding and at most 20 per run. This is off by default. Each request contains the rule ID, AIV's message and the surrounding code lines; it does not contain the pull request title, body or comments.
 

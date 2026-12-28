@@ -10,7 +10,7 @@ This guide resolves the current AIV CLI release from Maven Central metadata, the
 - During evaluation, the workflow may resolve the current Maven release automatically.
 - For production, record the resolved CLI version and checksum and pin the Action to the tested immutable commit SHA.
 
-The latest published release is 3.0.6, which includes the embedded parser, review dispositions, and run budget described here.
+The latest published release is 3.0.7, which includes the 3.0.6 parser and routing features and the pull-request fact, run-budget, and parser-error fixes. The immutable Action and checksum pins below are updated after the published artifacts are verified.
 
 ## 1. Create an explicit policy
 

@@ -104,7 +104,7 @@ Add a gate by implementing `QualityGate` in a separate module and registering it
 
 Custom embedders can supply their own diff/config/publisher implementations without depending on the CLI.
 
-## Additional behavior since 3.0.6
+## Additional behavior since 3.0.7
 
 `RunBudget` enforces both the overall run budget and each gate's `gate_timeout_seconds`. The overall budget defaults to 600 seconds (`max_seconds`). Gates that do not finish or do not start within it are reported as `SKIPPED` and listed in `not_checked`. Optional adjudication receives only the remaining time, and its findings remain visible if the budget ends. Cheap blocking gates (`invariant`, `security`, `syntax`) run first, and the slowest advisory gates (`duplication`, `deadcode`, `tangled-change`) run last.
 

@@ -22,14 +22,14 @@ See GitHub's [Publishing actions in GitHub Marketplace](https://docs.github.com/
 | Short description | `description` in `action.yml` at the published tag |
 | Icon and color | `branding` in `action.yml` |
 | Page body | `README.md` at the published tag |
-| Version | the release tag, for example `v3.0.6` |
+| Version | the release tag, for example `v3.0.7` |
 | Categories | chosen in the release form |
 
 The title, description and page body are read from the tagged commit. Changing them needs a new release; editing `main` does not update an existing listing.
 
 ## Publish a release to Marketplace
 
-1. Open **Releases** and edit the verified release (for example `v3.0.6`), or draft a release for a new tag.
+1. Open **Releases** and edit the verified release (for example `v3.0.7`), or draft a release for a new tag.
 2. Under **Release Action**, select **Publish this Action to the GitHub Marketplace**. If the box is disabled, the repository owner must first accept the Marketplace Developer Agreement from the link shown there.
 3. Fix any metadata errors the form reports until it shows **Everything looks good!**
 4. Choose the categories: primary **Code quality**, secondary **Continuous integration**.

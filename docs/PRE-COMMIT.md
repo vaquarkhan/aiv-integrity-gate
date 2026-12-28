@@ -13,12 +13,12 @@ Pre-commit gives developers and coding agents immediate feedback on staged chang
 - pre-commit (for the hook-repository option).
 - curl/PowerShell only when a script downloads a released jar, plus `sha256sum` or `shasum` for the bash script to check it.
 
-## Release 3.0.6 hook
+## Release 3.0.7 hook
 
 ```yaml
 repos:
   - repo: https://github.com/vaquarkhan/aiv-integrity-gate
-    rev: v3.0.6
+    rev: v3.0.7
     hooks:
       - id: aiv-gate
       # - id: aiv-gate-windows
@@ -30,7 +30,7 @@ repos:
 pre-commit install --hook-type pre-push
 ```
 
-`aiv-gate-push` gates every commit being pushed (`PRE_COMMIT_FROM_REF` to `PRE_COMMIT_TO_REF`). A new branch is compared with the merge base against `origin/HEAD`. An empty range prints `AIV: nothing to compare` and passes. Release 3.0.6 includes `aiv-gate`, `aiv-gate-windows`, `aiv-gate-push` and `aiv-gate-push-windows`.
+`aiv-gate-push` gates every commit being pushed (`PRE_COMMIT_FROM_REF` to `PRE_COMMIT_TO_REF`). A new branch is compared with the merge base against `origin/HEAD`. An empty range prints `AIV: nothing to compare` and passes. Release 3.0.7 includes `aiv-gate`, `aiv-gate-windows`, `aiv-gate-push` and `aiv-gate-push-windows`.
 
 ```bash
 pre-commit install
@@ -48,18 +48,18 @@ AIV_DIFF_BASE=origin/main AIV_DIFF_HEAD=HEAD pre-commit run aiv-gate
 
 ## Local jar
 
-To run a jar built from tag `v3.0.6`, point the wrapper at it:
+To run a jar built from tag `v3.0.7`, point the wrapper at it:
 
 ```bash
 mvn -pl aiv-cli -am clean package
-export AIV_CLI_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar"
+export AIV_CLI_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.7.jar"
 ./scripts/aiv-pre-commit.sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-$env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.6.jar").Path
+$env:AIV_CLI_JAR = (Resolve-Path "aiv-cli\target\aiv-cli-3.0.7.jar").Path
 .\scripts\aiv-pre-commit.ps1
 ```
 
