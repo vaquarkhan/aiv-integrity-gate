@@ -4,6 +4,11 @@ All notable changes to **AIV Integrity Gate** are documented here. Version numbe
 
 ## Unreleased
 
+### Maintainer-facing
+
+- **Docs pins for 3.0.6:** documentation now pins CLI 3.0.6, the published SHA-256 `6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175`, and Action commit `a07985245c860b00cab2f5458e02d35b34c8564c`.
+- **Development version 3.0.7-SNAPSHOT:** every module is `3.0.7-SNAPSHOT`. The Action default, the triage preset and the `Dockerfile` stay on the published 3.0.6 release.
+
 ## 3.0.6
 
 ### User-facing

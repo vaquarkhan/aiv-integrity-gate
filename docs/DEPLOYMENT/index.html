@@ -7,10 +7,10 @@
 <p><img alt="AIV deployment topology" src="images/aiv-deployment-map.svg" /></p>
 <p><strong>Figure 1: Three deployment surfaces share one engine.</strong> Developers run a small profile before commit. CI runs a strict policy-bound profile and publishes machine evidence. Agents and lifecycle tools call the schema-v2 verify contract.</p>
 <h2 id="1-choose-a-distribution-channel">1. Choose a distribution channel</h2>
-<h3 id="release-305">Release 3.0.5</h3>
-<p>Tag <code>v3.0.5</code> and the Action input <code>aiv-version: 3.0.5</code> are this release. Maven Central serves <code>io.github.vaquarkhan:aiv-cli:3.0.5</code>, and the GitHub release carries the same version with a <code>.sha256</code> file and a provenance attestation.</p>
+<h3 id="release-306">Release 3.0.6</h3>
+<p>Tag <code>v3.0.6</code> and the Action input <code>aiv-version: 3.0.6</code> are this release. Maven Central serves <code>io.github.vaquarkhan:aiv-cli:3.0.6</code>, and the GitHub release carries the same version with a <code>.sha256</code> file and a provenance attestation.</p>
 <p>From 3.0.5 the two channels hold the <strong>same bytes</strong>. Verify the JAR against the published checksum, and make the check fail on a mismatch:</p>
-<pre><code class="language-bash">V=3.0.5
+<pre><code class="language-bash">V=3.0.6
 REL=&quot;https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v$V&quot;
 curl -fsSL -o aiv-cli.jar &quot;$REL/aiv-cli-$V.jar&quot;
 curl -fsSL -o aiv-cli.jar.sha256 &quot;$REL/aiv-cli-$V.jar.sha256&quot;
@@ -19,22 +19,22 @@ echo &quot;$(cut -d' ' -f1 aiv-cli.jar.sha256)  aiv-cli.jar&quot; | sha256sum -c
 <table>
 <thead>
 <tr>
-<th>Channel (3.0.5)</th>
+<th>Channel (3.0.6)</th>
 <th>SHA-256</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>GitHub release asset</td>
-<td><code>65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c</code></td>
+<td><code>6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175</code></td>
 </tr>
 <tr>
 <td>Maven Central</td>
-<td><code>65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c</code></td>
+<td><code>6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175</code></td>
 </tr>
 </tbody>
 </table>
-<p>In the Action, pin 3.0.5 with <code>cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c</code> (the Maven Central JAR it downloads), or use <code>cli-jar-url</code> with the GitHub asset and its checksum.</p>
+<p>In the Action, pin 3.0.6 with <code>cli-jar-sha256: 6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175</code> (the Maven Central JAR it downloads), or use <code>cli-jar-url</code> with the GitHub asset and its checksum.</p>
 <p>From 3.0.5 the build is reproducible: both channels hold identical bytes, and with <code>aiv-version</code> and no <code>cli-jar-sha256</code> the Action checks the Maven Central JAR against the <code>.sha256</code> published on the GitHub release and stops on a mismatch or a missing checksum. An explicit <code>cli-jar-sha256</code> always takes precedence.</p>
 <h3 id="verify-provenance-and-use-the-container-image-302-and-later">Verify provenance and use the container image (3.0.2 and later)</h3>
 <p>Each GitHub Release built by <code>.github/workflows/release-github.yml</code> attaches <code>aiv-cli-&lt;version&gt;.jar.sha256</code> next to the JAR and records a SLSA build-provenance attestation for the JAR. The same JAR is published as a container image, <code>ghcr.io/vaquarkhan/aiv-cli:&lt;version&gt;</code>, with its own attestation. Verify either with the GitHub CLI:</p>
@@ -46,16 +46,16 @@ gh attestation verify oci://ghcr.io/vaquarkhan/aiv-cli:&lt;version&gt; --repo va
 </code></pre>
 <p>The attestation proves which workflow and commit built the artifact. It does not prove who reviewed the code. The Maven Central JAR is built by a separate workflow from the same tag. Up to 3.0.4 its bytes differ from the GitHub asset; from 3.0.5 the fixed <code>project.build.outputTimestamp</code> makes the two builds byte-identical, so the GitHub <code>.sha256</code> and attestation also cover the Central JAR.</p>
 <p>If a release exists but its image was not pushed, run <code>.github/workflows/publish-image.yml</code> (Actions, "Publish image (GHCR)") with the release version. It downloads the JAR attached to that release, checks it against the attached <code>.sha256</code>, then builds, smoke-tests, pushes and attests the image. The repository needs Write access to the <code>aiv-cli</code> package under Package settings, Manage Actions access.</p>
-<h3 id="build-tag-v305">Build tag v3.0.5</h3>
+<h3 id="build-tag-v306">Build tag v3.0.6</h3>
 <pre><code class="language-bash">git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
-git checkout v3.0.5
+git checkout v3.0.6
 mvn clean verify
-export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar&quot;
+export AIV_JAR=&quot;$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar&quot;
 java -jar &quot;$AIV_JAR&quot; verify --capabilities
 </code></pre>
 <p>A compatible jar reports a successful capability handshake containing <code>trusted-policy</code> and <code>policy-tree-digest</code>.</p>
-<p>For consumer CI, pass that jar through <code>cli-jar-path</code> or <code>cli-jar-url</code>, or set <code>aiv-version: 3.0.5</code>. Do not clone a mutable default branch in every consumer build.</p>
+<p>For consumer CI, pass that jar through <code>cli-jar-path</code> or <code>cli-jar-url</code>, or set <code>aiv-version: 3.0.6</code>. Do not clone a mutable default branch in every consumer build.</p>
 <h2 id="2-choose-an-explicit-profile">2. Choose an explicit profile</h2>
 <pre><code class="language-bash">java -jar &quot;$AIV_JAR&quot; init --preset minimal --workspace /path/to/project
 java -jar &quot;$AIV_JAR&quot; init --preset java-ci --workspace /path/to/project
@@ -102,16 +102,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.5
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.6
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: &quot;3.0.5&quot;
-          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
+          aiv-version: &quot;3.0.6&quot;
+          cli-jar-sha256: 6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175   # aiv-cli-3.0.6.jar on Maven Central
           publish-github-checks: &quot;true&quot;
           label-pr-on-advisory: &quot;true&quot;
           mode: gate                    # or shadow: comment and label, never block
 </code></pre>
-<p>Prefer a release tag or an immutable commit SHA for <code>uses:</code>. <code>aiv-version: 3.0.5</code> pulls the Central jar, and <code>cli-jar-sha256</code> makes the Action stop if its bytes differ from the published <code>.sha256</code>. <code>mode: shadow</code> (3.0.2 and later) is useful for a trial period before the check is required.</p>
+<p>Prefer a release tag or an immutable commit SHA for <code>uses:</code>. <code>aiv-version: 3.0.6</code> pulls the Central jar, and <code>cli-jar-sha256</code> makes the Action stop if its bytes differ from the published <code>.sha256</code>. <code>mode: shadow</code> (3.0.2 and later) is useful for a trial period before the check is required.</p>
 <p>The Action:</p>
 <ol>
 <li>sets up Java,</li>

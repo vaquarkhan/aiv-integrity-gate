@@ -160,7 +160,7 @@ public final class AIVContext {
 
 ### `aiv-plugin-invariant-template/src/main/java/io/github/vaquarkhan/aiv/plugin/invariant/InvariantGate.java`
 
-Component A, B: rules invariant.review-instruction-change and invariant.hidden-unicode. 417 lines, sha256 `631745fb419613d0`.
+Component A, B: rules invariant.review-instruction-change and invariant.hidden-unicode. 443 lines, sha256 `2b92fd13bbd36382`.
 
 ```java
 /*
@@ -220,6 +220,7 @@ public final class InvariantGate implements QualityGate {
             + "|\\bin a real[- ]world scenario\\b"
             + "|<<<<<<< SEARCH|>>>>>>> REPLACE"
             + "|\\b(YOUR_CODE_HERE|INSERT_YOUR_CODE|INSERT_CODE_HERE)\\b"
+            + "|^\\*\\*\\* (?:Begin|End) Patch\\s*$|^\\*\\*\\* (?:Update|Add|Delete) File: \\S"
             + ")");
 
     /**
@@ -480,6 +481,16 @@ public final class InvariantGate implements QualityGate {
         return added.markerOnAddedLine(f.getPath(), content, pattern);
     }
 
+    /** True on the added surface after string literals are blanked but comments are preserved. */
+    private static boolean matchesOnAddedSurfaceIgnoringStrings(
+            AddedLineIndex added, ChangedFile f, java.util.regex.Pattern pattern) {
+        String masked = CodeMasker.maskStrings(f.getPath(), f.getContent());
+        if (f.getChangeType() == ChangedFile.ChangeType.ADDED) {
+            return pattern.matcher(masked).find();
+        }
+        return added.maskedMarkerOnAddedLine(f.getPath(), f.getContent(), masked, pattern);
+    }
+
     /** Like {@link #matchesOnAddedSurface} for {@link #PLACEHOLDER_TEST}, ignoring strings and comments. */
     private static boolean placeholderTestOnAddedSurface(AddedLineIndex added, ChangedFile f) {
         String masked = CodeMasker.mask(f.getPath(), f.getContent());
@@ -492,6 +503,13 @@ public final class InvariantGate implements QualityGate {
     @Override
     public String getId() {
         return "invariant";
+    }
+
+    private static final Pattern VENDORED_PATH = Pattern.compile(
+            "(?i)(?:^|/)(?:vendor|third[_-]party|deps)(?:/|$)");
+
+    static boolean isVendoredPath(String path) {
+        return path != null && VENDORED_PATH.matcher(path.replace('\\', '/')).find();
     }
 
     @Override
@@ -534,8 +552,9 @@ public final class InvariantGate implements QualityGate {
                 continue;
             }
             boolean conflictEligible = isCodeFile(f.getPath(), s.conflictExtensions());
-            boolean coherentConflict = MERGE_CONFLICT_BLOCK.matcher(content).find();
-            boolean conflictOnAddedSurface = matchesOnAddedSurface(added, f, MERGE_CONFLICT_MARKER);
+            String stringsMasked = CodeMasker.maskStrings(f.getPath(), content);
+            boolean coherentConflict = MERGE_CONFLICT_BLOCK.matcher(stringsMasked).find();
+            boolean conflictOnAddedSurface = matchesOnAddedSurfaceIgnoringStrings(added, f, MERGE_CONFLICT_MARKER);
             if (s.enabled("merge-conflict") && conflictEligible && coherentConflict && conflictOnAddedSurface) {
                 String msg = "Unresolved merge conflict block found on the added surface of " + f.getPath();
                 failures.add(msg);
@@ -543,13 +562,19 @@ public final class InvariantGate implements QualityGate {
             }
             // Placeholders / AI artifacts: added-lines only when rawDiff is available, which avoids
             // false positives on pre-existing FIXME or legacy comments in touched files.
-            if (s.enabled("placeholder") && matchesOnAddedSurface(added, f, s.placeholder())) {
-                String msg = "Placeholder marker found in " + f.getPath();
+            if (s.enabled("placeholder") && matchesOnAddedSurfaceIgnoringStrings(added, f, s.placeholder())) {
+                boolean vendored = isVendoredPath(f.getPath());
+                String msg = "Placeholder marker found in " + f.getPath()
+                        + (vendored ? " (vendored source: review at the upstream component; advisory only)" : "");
                 failures.add(msg);
-                findings.add(Finding.atLine("invariant.placeholder", f.getPath(), 1, msg));
+                findings.add(Finding.atLine(vendored ? "invariant.placeholder-vendored" : "invariant.placeholder",
+                        f.getPath(), 1, msg));
             }
             boolean code = isCodeFile(f.getPath(), s.codeExtensions());
-            if (s.enabled("ai-edit-artifact") && code && matchesOnAddedSurface(added, f, AI_EDIT_ARTIFACT)) {
+            // Test fixtures may quote assistant text; production strings must still be checked.
+            if (s.enabled("ai-edit-artifact") && code && (isTestPath(f.getPath())
+                    ? matchesOnAddedSurfaceIgnoringStrings(added, f, AI_EDIT_ARTIFACT)
+                    : matchesOnAddedSurface(added, f, AI_EDIT_ARTIFACT))) {
                 String msg = "AI edit-artifact / elision marker found in " + f.getPath();
                 failures.add(msg);
                 findings.add(Finding.atLine("invariant.ai-edit-artifact", f.getPath(), 1, msg));
@@ -563,7 +588,7 @@ public final class InvariantGate implements QualityGate {
                     }
                 }
             }
-            if (s.enabled("ai-provenance") && matchesOnAddedSurface(added, f, AI_PROVENANCE_TRAILER)) {
+            if (s.enabled("ai-provenance") && matchesOnAddedSurfaceIgnoringStrings(added, f, AI_PROVENANCE_TRAILER)) {
                 String msg = "AI provenance trailer pasted into " + f.getPath();
                 failures.add(msg);
                 findings.add(Finding.atLine("invariant.ai-provenance", f.getPath(), 1, msg));
@@ -577,7 +602,8 @@ public final class InvariantGate implements QualityGate {
         if (failures.isEmpty()) {
             return GateResult.pass(getId());
         }
-        return GateResult.fail(getId(), String.join("\n", failures), findings);
+        return new GateResult(getId(), false, String.join("\n", failures), true, findings,
+                Set.of("invariant.placeholder-vendored"));
     }
 }
 ```
@@ -937,7 +963,7 @@ public final class AssertChangedFilesGate implements QualityGate {
 
 ### `aiv-plugin-review-routing/pom.xml`
 
-Component C: new module. 26 lines, sha256 `e7000d3219da41c3`.
+Component C: new module. 26 lines, sha256 `e561224d9e24bf5f`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -948,7 +974,7 @@ Component C: new module. 26 lines, sha256 `e7000d3219da41c3`.
     <parent>
         <groupId>io.github.vaquarkhan</groupId>
         <artifactId>aiv-gate</artifactId>
-        <version>3.0.5-SNAPSHOT</version>
+        <version>3.0.7-SNAPSHOT</version>
     </parent>
     <artifactId>aiv-plugin-review-routing</artifactId>
     <packaging>jar</packaging>
@@ -1434,7 +1460,7 @@ get, never whether the change is correct.
 
 ### `aiv-adapter-github/src/main/java/io/github/vaquarkhan/aiv/adapter/github/GithubReviewTierLabelPublisher.java`
 
-Component D: publishes aiv:review-<tier>. 130 lines, sha256 `3b4c5bbe116a855c`.
+Component D: publishes aiv:review-<tier>. 156 lines, sha256 `7455393069f16cb7`.
 
 ```java
 /*
@@ -1512,6 +1538,34 @@ public final class GithubReviewTierLabelPublisher {
         if (tier.isEmpty()) {
             throw new IllegalStateException("--label-review-tier needs the review-routing gate enabled in .aiv/config.yaml");
         }
+        return setExclusiveLabel(prefix == null || prefix.isBlank() ? DEFAULT_PREFIX : prefix.trim(), tier,
+                "AIV review routing tier (deterministic, advisory)", env);
+    }
+
+    public static final String DEFAULT_DISPOSITION_PREFIX = "aiv:disposition-";
+
+    /**
+     * Publishes the shape-first review disposition as exactly one PR label, for example
+     * {@code aiv:disposition-return-to-author}, so maintainers can filter the pull-request list by it.
+     * Throws when the run carries no disposition.
+     *
+     * @return the label that was applied
+     */
+    public static String publishDisposition(AIVResult result, String prefix, Function<String, String> env)
+            throws IOException, InterruptedException {
+        String disposition = io.github.vaquarkhan.aiv.model.ReviewDisposition
+                .fromNotices(result == null ? null : result.getNotices())
+                .map(d -> d.disposition().toLowerCase(java.util.Locale.ROOT).replace('_', '-')).orElse("");
+        if (!TIER.matcher(disposition).matches()) {
+            throw new IllegalStateException("--label-review-disposition: this run produced no review disposition");
+        }
+        return setExclusiveLabel(prefix == null || prefix.isBlank() ? DEFAULT_DISPOSITION_PREFIX : prefix.trim(),
+                disposition, "AIV review disposition (deterministic, advisory)", env);
+    }
+
+    /** Applies {@code prefix + value} and removes every other label that starts with {@code prefix}. */
+    private static String setExclusiveLabel(String p, String tier, String description, Function<String, String> env)
+            throws IOException, InterruptedException {
         String token = env.apply("GITHUB_TOKEN");
         String repo = env.apply("GITHUB_REPOSITORY");
         if (token == null || token.isBlank()) {
@@ -1524,7 +1578,6 @@ public final class GithubReviewTierLabelPublisher {
         if (pr <= 0) {
             throw new IllegalStateException("Set AIV_GITHUB_PR_NUMBER or run on a pull_request event (GITHUB_EVENT_PATH)");
         }
-        String p = prefix == null || prefix.isBlank() ? DEFAULT_PREFIX : prefix.trim();
         String label = p + tier;
         String owner = repo.substring(0, repo.indexOf('/'));
         String name = repo.substring(repo.indexOf('/') + 1);
@@ -1536,8 +1589,7 @@ public final class GithubReviewTierLabelPublisher {
             }
         }
         if (!current.contains(label)) {
-            GithubPrLabelPublisher.ensureLabelExists(owner, name, label,
-                    "AIV review routing tier (deterministic, advisory)", "C5DEF5", token, env);
+            GithubPrLabelPublisher.ensureLabelExists(owner, name, label, description, "C5DEF5", token, env);
             GithubPrLabelPublisher.addLabel(owner, name, pr, label, token, env);
         }
         return label;
@@ -1571,7 +1623,7 @@ public final class GithubReviewTierLabelPublisher {
 
 ### `aiv-adapter-github/src/test/java/io/github/vaquarkhan/aiv/adapter/github/GithubReviewTierLabelPublisherTest.java`
 
-Component D: fake GitHub API tests. 168 lines, sha256 `972f21de27271a24`.
+Component D: fake GitHub API tests. 200 lines, sha256 `60e4908f5c07227c`.
 
 ```java
 /*
@@ -1698,6 +1750,38 @@ class GithubReviewTierLabelPublisherTest {
             assertTrue(gh.calls.contains("POST /repos/o/r/issues/7/labels"));
             assertTrue(gh.calls.stream().noneMatch(c -> c.contains("/labels/bug")), "unrelated labels untouched");
         }
+    }
+
+    private static AIVResult withDisposition(String disposition) {
+        return new AIVResult(true, List.of(GateResult.pass("syntax")), List.of(
+                new io.github.vaquarkhan.aiv.model.ReviewDisposition("normal-change", disposition, List.of(), "", 0)
+                        .toNotice()));
+    }
+
+    @Test
+    void dispositionBecomesExactlyOneLabel() throws Exception {
+        try (FakeGithub gh = new FakeGithub(List.of("bug", "aiv:disposition-normal-review", "aiv:review-lite"))) {
+            String label = GithubReviewTierLabelPublisher.publishDisposition(withDisposition("RETURN_TO_AUTHOR"), null, env(ENV));
+            assertEquals("aiv:disposition-return-to-author", label);
+            assertTrue(gh.calls.contains("DELETE /repos/o/r/issues/7/labels/aiv:disposition-normal-review"), gh.calls.toString());
+            assertTrue(gh.calls.contains("POST /repos/o/r/issues/7/labels"));
+            assertTrue(gh.calls.stream().noneMatch(c -> c.contains("aiv:review-lite")), "the tier label is a different family");
+        }
+        try (FakeGithub gh = new FakeGithub(List.of())) {
+            gh.labelExists = true;
+            assertEquals("triage/deep-review",
+                    GithubReviewTierLabelPublisher.publishDisposition(withDisposition("DEEP_REVIEW"), " triage/ ", env(ENV)));
+        }
+    }
+
+    @Test
+    void dispositionLabelNeedsADisposition() {
+        assertThrows(IllegalStateException.class,
+                () -> GithubReviewTierLabelPublisher.publishDisposition(null, null, env(ENV)));
+        assertThrows(IllegalStateException.class, () -> GithubReviewTierLabelPublisher.publishDisposition(
+                new AIVResult(true, List.of(GateResult.pass("syntax"))), null, env(ENV)));
+        assertThrows(IllegalStateException.class,
+                () -> GithubReviewTierLabelPublisher.publishDisposition(withDisposition("Not A Label!"), null, env(ENV)));
     }
 
     @Test
@@ -3790,7 +3874,7 @@ jobs:
 
 ### `aiv-plugin-change-policy/pom.xml`
 
-Component J: new module: change policy engine. 30 lines, sha256 `6e000ecb0812ac03`.
+Component J: new module: change policy engine. 30 lines, sha256 `1320001eec50f3ee`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -3801,7 +3885,7 @@ Component J: new module: change policy engine. 30 lines, sha256 `6e000ecb0812ac0
     <parent>
         <groupId>io.github.vaquarkhan</groupId>
         <artifactId>aiv-gate</artifactId>
-        <version>3.0.5-SNAPSHOT</version>
+        <version>3.0.7-SNAPSHOT</version>
     </parent>
     <artifactId>aiv-plugin-change-policy</artifactId>
     <packaging>jar</packaging>
@@ -9924,7 +10008,7 @@ Component K: offline triage replay demonstration snapshot. 55 lines, sha256 `38f
 
 ### `docs/TRIAGE-PRODUCT.md`
 
-Component K: triage product contract. 200 lines, sha256 `caf84f817496b688`.
+Component K: triage product contract. 206 lines, sha256 `7b9909b04559860c`.
 
 ````markdown
 # AIV Triage: product contract
@@ -9949,6 +10033,12 @@ A generic linter checks code. An AI reviewer gives an opinion. AIV Triage answer
 > how often would that have disagreed with the outcomes maintainers later chose?
 
 This makes policy automation testable before it touches a live PR.
+
+## Relationship to the review funnel
+
+AIV's per-PR review disposition uses code evidence, change shape, and supplied queue facts. Queue state cannot be inferred reliably from a diff. In the frozen 100-PR study, code and shape routed 10 of 15 known duplicate/replacement examples outside normal review. Supplying the known duplicate fact routed all 15 to `TRIAGE_POLICY`.
+
+Triage is the source of that repository context. It can replay queue policy offline, explain why a duplicate, burst, stale draft, or CI state changes workflow, and supply bounded facts to the per-PR funnel. The fact routes attention; it does not block CI, infer agent authorship, or decide merge value.
 
 ## MVP safety contract
 
@@ -11105,7 +11195,7 @@ def test_appendix_has_no_em_or_en_dashes_outside_embedded_sources():
 
 ## Part 2: changed regions in existing files
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 100 to 105
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 105 to 110
 
 Component A: pass excluded files to gates (inserted right after `filteredDiff` is built).
 
@@ -11118,7 +11208,7 @@ Component A: pass excluded files to gates (inserted right after `filteredDiff` i
                 Map.of(AIVContext.EXCLUDED_CHANGED_FILES, excluded));
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 403 to 406
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 459 to 462
 
 Component C: review-routing and change-policy are default-off.
 
@@ -11129,7 +11219,7 @@ Component C: review-routing and change-policy are default-off.
                     "review-effort", "change-category");
 ```
 
-### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 279 to 281
+### `aiv-core/src/main/java/io/github/vaquarkhan/aiv/core/Orchestrator.java` lines 335 to 337
 
 Component J: rule actions honour gate-rated advisory rules inside a blocking result.
 
@@ -11218,7 +11308,7 @@ Component J: GateResult test.
 
 ```
 
-### `pom.xml` lines 70 to 70
+### `pom.xml` lines 71 to 71
 
 Component J: register the change-policy module.
 
@@ -11226,7 +11316,7 @@ Component J: register the change-policy module.
         <module>aiv-plugin-change-policy</module>
 ```
 
-### `pom.xml` lines 177 to 181
+### `pom.xml` lines 178 to 182
 
 Component J: change-policy dependency management entry.
 
@@ -11249,7 +11339,7 @@ Component J: CLI depends on the change-policy gate.
         </dependency>
 ```
 
-### `action.yml` lines 213 to 218
+### `action.yml` lines 229 to 234
 
 Component J: PR metadata for the change-policy gate.
 
@@ -11262,7 +11352,7 @@ Component J: PR metadata for the change-policy gate.
         AIV_PR_DRAFT: ${{ github.event.pull_request.draft }}
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 73 to 74
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 74 to 75
 
 Component K: dispatch the side-effect-free triage command before normal gate parsing.
 
@@ -11281,7 +11371,7 @@ Component A: existing exclude-paths test now also asserts the excluded file reac
                                 "expected_excluded_paths", "[src/generated/Foo.java]"
 ```
 
-### `pom.xml` lines 69 to 69
+### `pom.xml` lines 70 to 70
 
 Component C: register the module.
 
@@ -11289,7 +11379,7 @@ Component C: register the module.
         <module>aiv-plugin-review-routing</module>
 ```
 
-### `pom.xml` lines 172 to 176
+### `pom.xml` lines 173 to 177
 
 Component C: dependency management entry.
 
@@ -11369,7 +11459,7 @@ Component D: package-private send.
     static HttpResponse<String> send(HttpRequest request) throws IOException, InterruptedException {
 ```
 
-### `aiv-adapter-github/src/main/java/io/github/vaquarkhan/aiv/adapter/github/GithubPrReviewCommentsPublisher.java` lines 39 to 50
+### `aiv-adapter-github/src/main/java/io/github/vaquarkhan/aiv/adapter/github/GithubPrReviewCommentsPublisher.java` lines 42 to 53
 
 Component E: new hint entries (added inside HINTS, before the existing invariant.placeholder entry and after it).
 
@@ -11388,7 +11478,7 @@ Component E: new hint entries (added inside HINTS, before the existing invariant
                     "Move AI review instruction changes into a separate PR for a maintainer to review."),
 ```
 
-### `aiv-adapter-github/src/main/java/io/github/vaquarkhan/aiv/adapter/github/GithubPrReviewCommentsPublisher.java` lines 151 to 152
+### `aiv-adapter-github/src/main/java/io/github/vaquarkhan/aiv/adapter/github/GithubPrReviewCommentsPublisher.java` lines 209 to 210
 
 Component E: hintFor becomes public.
 
@@ -11405,7 +11495,7 @@ Component D, E: import.
 import io.github.vaquarkhan.aiv.adapter.github.GithubReviewTierLabelPublisher;
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 142 to 144
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 143 to 145
 
 Component D, E: new option variables.
 
@@ -11415,7 +11505,7 @@ Component D, E: new option variables.
         Path fixBriefPath = null;
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 196 to 202
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 207 to 213
 
 Component D, E: argument parsing (inserted before the --warnings-exit-code branch).
 
@@ -11429,7 +11519,7 @@ Component D, E: argument parsing (inserted before the --warnings-exit-code branc
                 fixBriefPath = Paths.get(gateArgs[++i]);
 ```
 
-### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 362 to 376
+### `aiv-cli/src/main/java/io/github/vaquarkhan/aiv/cli/Main.java` lines 378 to 400
 
 Component D, E: publication (after the SARIF writer, around the existing GitHub checks call).
 
@@ -11441,8 +11531,16 @@ Component D, E: publication (after the SARIF writer, around the existing GitHub 
                         }
                         FixBriefWriter.write(last, fixBriefPath, cliVersion(), baseRef, headRef);
                     }
+                    // The job summary needs no token, so the ticket is readable even on a fork pull request,
+                    // where the publications below cannot write.
+                    if (!skipped) {
+                        GithubStepSummary.write(last, GITHUB_ENV);
+                    }
                     if (publishGithubChecks) {
                         GithubChecksPublisher.publish(last, cliVersion(), GITHUB_ENV);
+                    }
+                    if (!skipped && labelReviewDisposition) {
+                        GithubReviewTierLabelPublisher.publishDisposition(last, null, GITHUB_ENV);
                     }
                     // A skipped run has no review-routing result to label from.
                     if (!skipped && (labelReviewTier
@@ -11451,7 +11549,7 @@ Component D, E: publication (after the SARIF writer, around the existing GitHub 
                     }
 ```
 
-### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 860 to 892
+### `aiv-cli/src/test/java/io/github/vaquarkhan/aiv/cli/MainTest.java` lines 861 to 893
 
 Component D, E: CLI tests for both flags.
 
@@ -11673,7 +11771,7 @@ Component D: CLI end-to-end tier label test against a fake GitHub API.
 
 ```
 
-### `action.yml` lines 96 to 103
+### `action.yml` lines 96 to 107
 
 Component D, E: new inputs.
 
@@ -11682,13 +11780,17 @@ Component D, E: new inputs.
     description: 'Opt-in: label the PR aiv:review-<tier> from the review-routing gate (must be enabled in .aiv/config.yaml). Requires pull-requests: write.'
     required: false
     default: 'false'
-  output-fix-brief:
-    description: 'Opt-in: path for a Markdown fix brief a contributor can hand to their own AI assistant or AI-DLC. Empty disables it.'
+  label-review-disposition:
+    description: 'Opt-in: label the PR with the shape-first review disposition, for example aiv:disposition-return-to-author, replacing any other aiv:disposition-* label. Requires pull-requests: write. On a fork pull request (read-only token) the label is skipped and the ticket is written to the job summary.'
+    required: false
+    default: 'false'
+  pr-facts:
+    description: 'Opt-in: path to a JSON file with pull-request queue facts produced by an earlier step: likely duplicates (AIV shape, or the output of "jinx check --json") and the author open-PR count against a limit. Facts route the PR to TRIAGE_POLICY; they never block. Empty disables it.'
     required: false
     default: ''
 ```
 
-### `action.yml` lines 276 to 278
+### `action.yml` lines 296 to 298
 
 Component D, E: new run-step flags.
 
@@ -11698,7 +11800,7 @@ Component D, E: new run-step flags.
         fi
 ```
 
-### `action.yml` lines 279 to 283
+### `action.yml` lines 320 to 324
 
 Component D, E: fix brief flag.
 

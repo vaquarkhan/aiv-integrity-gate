@@ -8,26 +8,26 @@ AIV is a local/CI executable, not a long-running server. Deployment means placin
 
 ## 1. Choose a distribution channel
 
-### Release 3.0.5
+### Release 3.0.6
 
-Tag `v3.0.5` and the Action input `aiv-version: 3.0.5` are this release. Maven Central serves `io.github.vaquarkhan:aiv-cli:3.0.5`, and the GitHub release carries the same version with a `.sha256` file and a provenance attestation.
+Tag `v3.0.6` and the Action input `aiv-version: 3.0.6` are this release. Maven Central serves `io.github.vaquarkhan:aiv-cli:3.0.6`, and the GitHub release carries the same version with a `.sha256` file and a provenance attestation.
 
 From 3.0.5 the two channels hold the **same bytes**. Verify the JAR against the published checksum, and make the check fail on a mismatch:
 
 ```bash
-V=3.0.5
+V=3.0.6
 REL="https://github.com/vaquarkhan/aiv-integrity-gate/releases/download/v$V"
 curl -fsSL -o aiv-cli.jar "$REL/aiv-cli-$V.jar"
 curl -fsSL -o aiv-cli.jar.sha256 "$REL/aiv-cli-$V.jar.sha256"
 echo "$(cut -d' ' -f1 aiv-cli.jar.sha256)  aiv-cli.jar" | sha256sum -c -
 ```
 
-| Channel (3.0.5) | SHA-256 |
+| Channel (3.0.6) | SHA-256 |
 |---|---|
-| GitHub release asset | `65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c` |
-| Maven Central | `65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c` |
+| GitHub release asset | `6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175` |
+| Maven Central | `6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175` |
 
-In the Action, pin 3.0.5 with `cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c` (the Maven Central JAR it downloads), or use `cli-jar-url` with the GitHub asset and its checksum.
+In the Action, pin 3.0.6 with `cli-jar-sha256: 6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175` (the Maven Central JAR it downloads), or use `cli-jar-url` with the GitHub asset and its checksum.
 
 From 3.0.5 the build is reproducible: both channels hold identical bytes, and with `aiv-version` and no `cli-jar-sha256` the Action checks the Maven Central JAR against the `.sha256` published on the GitHub release and stops on a mismatch or a missing checksum. An explicit `cli-jar-sha256` always takes precedence.
 
@@ -50,20 +50,20 @@ The attestation proves which workflow and commit built the artifact. It does not
 
 If a release exists but its image was not pushed, run `.github/workflows/publish-image.yml` (Actions, "Publish image (GHCR)") with the release version. It downloads the JAR attached to that release, checks it against the attached `.sha256`, then builds, smoke-tests, pushes and attests the image. The repository needs Write access to the `aiv-cli` package under Package settings, Manage Actions access.
 
-### Build tag v3.0.5
+### Build tag v3.0.6
 
 ```bash
 git clone https://github.com/vaquarkhan/aiv-integrity-gate.git
 cd aiv-integrity-gate
-git checkout v3.0.5
+git checkout v3.0.6
 mvn clean verify
-export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.5.jar"
+export AIV_JAR="$(pwd)/aiv-cli/target/aiv-cli-3.0.6.jar"
 java -jar "$AIV_JAR" verify --capabilities
 ```
 
 A compatible jar reports a successful capability handshake containing `trusted-policy` and `policy-tree-digest`.
 
-For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.5`. Do not clone a mutable default branch in every consumer build.
+For consumer CI, pass that jar through `cli-jar-path` or `cli-jar-url`, or set `aiv-version: 3.0.6`. Do not clone a mutable default branch in every consumer build.
 
 ## 2. Choose an explicit profile
 
@@ -130,17 +130,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - uses: vaquarkhan/aiv-integrity-gate@v3.0.5
+      - uses: vaquarkhan/aiv-integrity-gate@v3.0.6
         with:
           base-ref: origin/${{ github.base_ref }}
-          aiv-version: "3.0.5"
-          cli-jar-sha256: 65daaaad7651addce6ece5e96bbd2c07d4c34d3964a78cc8fd8f4e581e3cd41c   # aiv-cli-3.0.5.jar on Maven Central
+          aiv-version: "3.0.6"
+          cli-jar-sha256: 6a54c27c5296118a79f56b86a662fd4e7f3b7dc624d6982668689170eb5bc175   # aiv-cli-3.0.6.jar on Maven Central
           publish-github-checks: "true"
           label-pr-on-advisory: "true"
           mode: gate                    # or shadow: comment and label, never block
 ```
 
-   Prefer a release tag or an immutable commit SHA for `uses:`. `aiv-version: 3.0.5` pulls the Central jar, and `cli-jar-sha256` makes the Action stop if its bytes differ from the published `.sha256`. `mode: shadow` (3.0.2 and later) is useful for a trial period before the check is required.
+   Prefer a release tag or an immutable commit SHA for `uses:`. `aiv-version: 3.0.6` pulls the Central jar, and `cli-jar-sha256` makes the Action stop if its bytes differ from the published `.sha256`. `mode: shadow` (3.0.2 and later) is useful for a trial period before the check is required.
 
 The Action:
 
