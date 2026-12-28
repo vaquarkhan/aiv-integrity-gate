@@ -108,6 +108,10 @@ public final class JevAdjudicator implements FindingAdjudicator {
                 tasks.add(() -> one(baseUrl, headers, context, finding, model, contextLines,
                         requestTimeout, noiseAt, realAt, hideRules));
             }
+            // invokeAll can return normally when tasks finish before it notices an interruption.
+            if (Thread.interrupted()) {
+                throw new InterruptedException();
+            }
             List<Future<Answer>> futures = pool.invokeAll(tasks, totalTimeout, TimeUnit.SECONDS);
             for (Future<Answer> future : futures) {
                 if (future.isCancelled()) {
